@@ -7,6 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+ENV PATH="/app/.venv/bin:${PATH}"
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /uvx /bin/
+
 RUN groupadd --system --gid 10001 cloudsec \
     && useradd --system \
        --uid 10001 \
@@ -16,23 +20,26 @@ RUN groupadd --system --gid 10001 cloudsec \
        cloudsec
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends zlib1g \
+    && apt-get install -y --no-install-recommends zlib1g libzstd1=1.5.7+dfsg-1+deb13u1 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN chmod u-s /usr/bin/mount /usr/bin/umount
 
-COPY requirements.txt .
+COPY pyproject.toml uv.lock ./
 
-RUN python -m pip install --no-cache-dir -r requirements.txt \
-    && python -m pip uninstall -y pip --root-user-action=ignore
+RUN uv sync --locked --no-install-project --no-cache \
+    && /usr/local/bin/python -m pip uninstall -y pip --root-user-action=ignore \
+    && rm -f /bin/uv /bin/uvx
 
 COPY --chown=cloudsec:cloudsec app/ ./app/
+
+RUN python -c 'from pathlib import Path; import ssl; ca = Path("/app/app/trust/private-root-ca.crt"); assert ca.is_file() and ca.stat().st_size > 0, "Production CA certificate is missing"; ssl.create_default_context(cafile=str(ca))'
 
 USER 10001:10001
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)" || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["python", "-m", "app.tls_healthcheck"]
 
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]
+CMD ["python", "-m", "app.tls_entrypoint"]
