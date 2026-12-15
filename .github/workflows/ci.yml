@@ -20,6 +20,7 @@ jobs:
   backend:
     name: Backend Tests and Quality (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
@@ -46,15 +47,21 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: requirements-dev.txt
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version-file: pyproject.toml
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          activate-environment: true
 
       - name: Install backend dependencies
+        env:
+          PYTHON_VERSION: ${{ matrix.python-version }}
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
-          python -m pip install ruff==0.17.5
-          python -m pip check
+          uv sync --locked --python "$PYTHON_VERSION" --extra dev --no-install-project
+          uv pip check
 
       - name: Wait for DynamoDB Local
         run: |
@@ -82,16 +89,16 @@ jobs:
           PY
 
       - name: Ruff lint
-        run: ruff check .
+        run: python -m ruff check .
 
       - name: Ruff format check
-        run: ruff format --check .
+        run: python -m ruff format --check .
 
       - name: Python compile check
         run: python -m compileall -q app lambda tests scripts
 
       - name: Run backend test suite
-        run: pytest -q
+        run: python -m pytest -q
 
       - name: Package Lambda functions
         if: matrix.python-version == '3.12'
@@ -100,6 +107,7 @@ jobs:
   frontend:
     name: Frontend Tests and Build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     defaults:
       run:
@@ -131,6 +139,7 @@ jobs:
   terraform:
     name: Terraform Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     defaults:
       run:
@@ -140,9 +149,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Package Lambda functions
-        working-directory: ${{ github.workspace }}
-        run: python scripts/package_lambdas.py
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
 
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
@@ -159,11 +169,59 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: terraform fmt -check -recursive terraform
 
-      - name: Initialize Terraform without backend
-        run: terraform init -backend=false -lockfile=readonly
+      - name: Initialize and validate Terraform bootstrap root
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      - name: Validate Terraform
-        run: terraform validate
+          root="terraform/bootstrap"
+
+          echo "::group::Terraform validation: ${root}"
+          terraform -chdir="${root}" init -backend=false -lockfile=readonly
+          terraform -chdir="${root}" validate -no-color
+          terraform -chdir="${root}" test -no-color
+          echo "::endgroup::"
+
+      - name: Initialize and validate canonical Terraform root
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          root="terraform/environments/dev"
+
+          echo "::group::Terraform validation: ${root}"
+          terraform -chdir="${root}" init -backend=false -lockfile=readonly
+          terraform -chdir="${root}" validate -no-color
+          echo "::endgroup::"
+
+      - name: Run canonical Terraform regression tests
+        working-directory: ${{ github.workspace }}
+        run: terraform -chdir=terraform/environments/dev test -no-color
+
+      - name: Initialize and validate extracted Terraform roots
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          roots=(
+            foundation
+            boundary-administration
+            oidc-administration
+            iam-governance
+            workloads
+          )
+
+          for root_name in "${roots[@]}"; do
+            root="terraform/environments/dev/${root_name}"
+
+            echo "::group::Terraform validation: ${root}"
+            terraform -chdir="${root}" init -backend=false -lockfile=readonly
+            terraform -chdir="${root}" validate -no-color
+            echo "::endgroup::"
+          done
 
       - name: Initialize TFLint plugins
         working-directory: terraform
@@ -178,6 +236,7 @@ jobs:
   container:
     name: Container Build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -192,6 +251,9 @@ jobs:
             --load \
             --tag cloudsec-platform:ci \
             .
+
+      - name: Run container TLS smoke test
+        run: bash scripts/container_tls_smoke_test.sh cloudsec-platform:ci
 
       - name: Verify image metadata
         run: docker image inspect cloudsec-platform:ci
