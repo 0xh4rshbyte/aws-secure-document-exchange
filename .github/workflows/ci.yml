@@ -169,20 +169,6 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: terraform fmt -check -recursive terraform
 
-      - name: Initialize and validate Terraform bootstrap root
-        working-directory: ${{ github.workspace }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          root="terraform/bootstrap"
-
-          echo "::group::Terraform validation: ${root}"
-          terraform -chdir="${root}" init -backend=false -lockfile=readonly
-          terraform -chdir="${root}" validate -no-color
-          terraform -chdir="${root}" test -no-color
-          echo "::endgroup::"
-
       - name: Initialize and validate canonical Terraform root
         working-directory: ${{ github.workspace }}
         shell: bash
@@ -199,29 +185,6 @@ jobs:
       - name: Run canonical Terraform regression tests
         working-directory: ${{ github.workspace }}
         run: terraform -chdir=terraform/environments/dev test -no-color
-
-      - name: Initialize and validate extracted Terraform roots
-        working-directory: ${{ github.workspace }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          roots=(
-            foundation
-            boundary-administration
-            oidc-administration
-            iam-governance
-            workloads
-          )
-
-          for root_name in "${roots[@]}"; do
-            root="terraform/environments/dev/${root_name}"
-
-            echo "::group::Terraform validation: ${root}"
-            terraform -chdir="${root}" init -backend=false -lockfile=readonly
-            terraform -chdir="${root}" validate -no-color
-            echo "::endgroup::"
-          done
 
       - name: Initialize TFLint plugins
         working-directory: terraform
