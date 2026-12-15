@@ -1,0 +1,136 @@
+name: Lambda Artifact Signing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lambda/**"
+      - "scripts/package_lambdas.py"
+      - "scripts/sign_lambda_release.py"
+      - "tests/unit/test_sign_lambda_release.py"
+      - "tests/unit/test_lambda_packaging.py"
+      - "tests/unit/test_fetch_lambda_release_manifest.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/lambda-signing.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lambda-signing-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    name: Build and Sign Lambda Release
+    runs-on: ubuntu-latest
+    environment: lambda-signing
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version-file: pyproject.toml
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          activate-environment: true
+
+      - name: Install project dependencies
+        run: |
+          uv sync --locked --extra dev --no-install-project
+          uv pip check
+
+      - name: Audit Python dependencies
+        run: |
+          uv export --locked --no-dev --no-emit-project --format requirements-txt --output-file /tmp/requirements-production.txt
+          uv export --locked --extra dev --no-emit-project --format requirements-txt --output-file /tmp/requirements-development.txt
+          uvx --from pip-audit==2.10.1 pip-audit --strict --requirement /tmp/requirements-production.txt
+          uvx --from pip-audit==2.10.1 pip-audit --strict --requirement /tmp/requirements-development.txt
+
+      - name: Validate signing code
+        run: |
+          python -m ruff check scripts/package_lambdas.py scripts/sign_lambda_release.py tests/unit/test_sign_lambda_release.py tests/unit/test_lambda_packaging.py tests/unit/test_fetch_lambda_release_manifest.py
+          python -m ruff format --check scripts/package_lambdas.py scripts/sign_lambda_release.py tests/unit/test_sign_lambda_release.py tests/unit/test_lambda_packaging.py tests/unit/test_fetch_lambda_release_manifest.py
+          python -m compileall -q lambda scripts tests/unit
+          python -m pytest -q tests/unit/test_sign_lambda_release.py tests/unit/test_lambda_packaging.py tests/unit/test_fetch_lambda_release_manifest.py
+
+      - name: Package Lambda functions
+        run: python scripts/package_lambdas.py
+
+      - name: Validate AWS signing role configuration
+        env:
+          AWS_ROLE_ARN: ${{ vars.LAMBDA_SIGNING_ROLE_ARN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$AWS_ROLE_ARN" ]]; then
+            echo "::error::LAMBDA_SIGNING_ROLE_ARN repository variable is missing."
+            exit 1
+          fi
+
+          if [[ ! "$AWS_ROLE_ARN" =~ ^arn:aws:iam::117088935455:role/CloudSec-GitHubLambdaSigningRole$ ]]; then
+            echo "::error::LAMBDA_SIGNING_ROLE_ARN does not match the expected Lambda signing role."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.LAMBDA_SIGNING_ROLE_ARN }}
+          role-session-name: lambda-signing-${{ github.run_id }}
+          aws-region: ap-south-1
+          allowed-account-ids: "117088935455"
+
+      - name: Verify signing configuration
+        env:
+          SIGNING_BUCKET: ${{ vars.LAMBDA_SIGNING_BUCKET }}
+          SIGNING_PROFILE: ${{ vars.LAMBDA_SIGNING_PROFILE }}
+          EXPECTED_PROFILE_VERSION_ARN: ${{ vars.LAMBDA_SIGNING_PROFILE_VERSION_ARN }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_BUCKET"
+          test -n "$SIGNING_PROFILE"
+          test -n "$EXPECTED_PROFILE_VERSION_ARN"
+
+          aws signer get-signing-profile \
+            --profile-name "$SIGNING_PROFILE" \
+            --region ap-south-1 > /tmp/signing-profile.json
+
+          ACTUAL_VERSION_ARN="$(python -c \
+            'import json; print(json.load(open("/tmp/signing-profile.json"))["profileVersionArn"])')"
+
+          test "$ACTUAL_VERSION_ARN" = "$EXPECTED_PROFILE_VERSION_ARN"
+
+      - name: Upload, sign and collect immutable object versions
+        env:
+          SIGNING_BUCKET: ${{ vars.LAMBDA_SIGNING_BUCKET }}
+          SIGNING_PROFILE: ${{ vars.LAMBDA_SIGNING_PROFILE }}
+          EXPECTED_PROFILE_VERSION_ARN: ${{ vars.LAMBDA_SIGNING_PROFILE_VERSION_ARN }}
+          RELEASE_ID: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          python scripts/sign_lambda_release.py
+
+      - name: Upload release manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lambda-release-manifest
+          path: build/lambda-release-manifest.json
+          if-no-files-found: error
+          retention-days: 30
