@@ -6,6 +6,10 @@ Designs and implements a secure document submission and review system, with tena
 
 > **Project status:** Local implementation and the verification checks listed below have been completed. AWS infrastructure has not been deployed. GitHub Actions workflow definitions have passed local validation, but complete remote CI, security, deployment, and live AWS validation remain outstanding. The Lambda signing workflow had a failed remote run due to an S3 access error; investigation is deferred.
 
+## Project demo
+
+[▶ Watch the 55-second project demonstration (MP4)](docs/media/aws-secure-infrastructure-blueprint-demo.mp4)
+
 ## Engineering impact
 
 | Engineering outcome | Implemented capability and measurable scope |
