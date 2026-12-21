@@ -141,10 +141,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
-    defaults:
-      run:
-        working-directory: terraform/environments/dev
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -173,32 +169,79 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: terraform fmt -check -recursive terraform
 
-      - name: Initialize and validate canonical Terraform root
+      - name: Initialize and validate Terraform roots
         working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           set -euo pipefail
 
-          root="terraform/environments/dev"
+          roots=(
+            terraform/bootstrap
+            terraform/environments/dev/foundation
+            terraform/environments/dev/boundary-administration
+            terraform/environments/dev/oidc-administration
+            terraform/environments/dev/iam-governance
+            terraform/environments/dev/workloads
+          )
 
-          echo "::group::Terraform validation: ${root}"
-          terraform -chdir="${root}" init -backend=false -lockfile=readonly
-          terraform -chdir="${root}" validate -no-color
-          echo "::endgroup::"
+          for root in "${roots[@]}"; do
+            echo "::group::Terraform validation: ${root}"
+            terraform -chdir="${root}" init -backend=false -lockfile=readonly
+            terraform -chdir="${root}" validate -no-color
+            echo "::endgroup::"
+          done
 
-      - name: Run canonical Terraform regression tests
+      - name: Run bootstrap Terraform regression tests
         working-directory: ${{ github.workspace }}
-        run: terraform -chdir=terraform/environments/dev test -no-color
+        run: terraform -chdir=terraform/bootstrap test -no-color
+
+      - name: Run API Gateway CloudWatch policy Terraform regression tests
+        working-directory: ${{ github.workspace }}
+        run: |
+          terraform -chdir=terraform/modules/shared-iam-policy-documents/tests/fixtures/api-gateway-cloudwatch init -backend=false -input=false -lockfile=readonly
+          terraform -chdir=terraform/modules/shared-iam-policy-documents/tests/fixtures/api-gateway-cloudwatch test -no-color
 
       - name: Initialize TFLint plugins
-        working-directory: terraform
-        run: tflint --recursive --init --config "$GITHUB_WORKSPACE/.tflint.hcl"
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          roots=(
+            terraform/bootstrap
+            terraform/environments/dev/foundation
+            terraform/environments/dev/boundary-administration
+            terraform/environments/dev/oidc-administration
+            terraform/environments/dev/iam-governance
+            terraform/environments/dev/workloads
+          )
+
+          for root in "${roots[@]}"; do
+            echo "::group::Initialize TFLint: ${root}"
+            tflint --init --config "$GITHUB_WORKSPACE/.tflint.hcl" --chdir "$root"
+            echo "::endgroup::"
+          done
 
       - name: Run TFLint
-        working-directory: terraform
-        run: tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          roots=(
+            terraform/bootstrap
+            terraform/environments/dev/foundation
+            terraform/environments/dev/boundary-administration
+            terraform/environments/dev/oidc-administration
+            terraform/environments/dev/iam-governance
+            terraform/environments/dev/workloads
+          )
+
+          for root in "${roots[@]}"; do
+            echo "::group::TFLint: ${root}"
+            tflint --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact --chdir "$root"
+            echo "::endgroup::"
+          done
 
   container:
     name: Container Build

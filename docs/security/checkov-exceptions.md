@@ -2,9 +2,9 @@
 
 **Project:** AWS Secure Infrastructure Blueprint  
 **Document:** Checkov Findings and Accepted Exceptions  
-**Version:** 2.1  
-**Review date:** 20 November 2026  
-**Status:** Exception register maintained; latest local Checkov scan reports 640 passed, 0 failed and 67 skipped.
+**Version:** 2.3
+**Review date:** 17 December 2026
+**Status:** Exception register maintained. The latest post-archive local Checkov 3.4.3 validation scanned six roots: bootstrap and five extracted development roots. Aggregate result: 1,215 passed, 0 failed and 111 skipped. These are scanner totals, not unique project-wide findings. The December 15, 2026 scan of the consolidated canonical root and five extracted roots is retained as historical evidence. The separate inline annotation inventory records 87 annotations across 32 unique rule IDs; it is not equivalent to the aggregate skipped-check count.
 
 ## Purpose
 
@@ -48,7 +48,7 @@ Affected resource:
 
 Rationale:
 
-The internal Application Load Balancer accepts inbound TCP port 80 traffic exclusively from the API Gateway VPC Link security group.
+The internal Application Load Balancer accepts inbound TCP port 443 traffic exclusively from the API Gateway VPC Link security group.
 
 The Checkov policy does not correctly recognize the `referenced_security_group_id` attribute used by this standalone security group ingress rule.
 
@@ -56,9 +56,9 @@ The rule does not permit public CIDR-based ingress.
 
 The network path is restricted through security-group references:
 
-- API Gateway VPC Link security group → internal ALB, TCP 80.
-- Internal ALB security group → application security group, TCP 8080.
-- Application security group accepts traffic only from the ALB security group.
+- API Gateway VPC Link security group → internal ALB, TCP 443.
+- Internal ALB security group → ECS task security group, TCP 8080.
+- ECS task security group accepts traffic only from the ALB security group.
 
 Decision:
 
@@ -146,6 +146,51 @@ The additional complexity and cost are not justified by the current development 
 - Replication into a separate account and region has not been implemented.
 
 **Reconsider when:** Business continuity requirements, regional disaster-recovery objectives, regulatory obligations, or independent audit-log preservation requirements justify a multi-region or cross-account storage architecture.
+
+### Bootstrap Terraform state bucket
+
+Affected resource:
+- `aws_s3_bucket.terraform_state` in `terraform/bootstrap/state-bucket.tf`
+
+Accepted Checkov exceptions:
+
+| Check | Decision | Rationale |
+|---|---|---|
+| CKV_AWS_145 | Retain SSE-S3 | SSE-S3 provides encryption at rest without introducing a customer-managed KMS dependency into the root responsible for creating foundational state infrastructure. |
+| CKV2_AWS_62 | No event notifications | Terraform state operations do not require S3 event notifications. No event-driven consumer is configured for this bucket. |
+| CKV_AWS_144 | No cross-region replication | The current bootstrap design does not provide independent regional disaster recovery. Replication would introduce another bucket, permissions, storage and transfer costs. |
+| CKV_AWS_18 | No server access logging | A separate log destination would introduce another bootstrap dependency. This bucket therefore lacks S3 server-access-log evidence. |
+| CKV2_AWS_61 | No lifecycle expiration | Expiring current or noncurrent state versions could remove recoverable Terraform state. Version retention is intentional. |
+
+Existing security controls:
+
+- SSE-S3 (`AES256`) default encryption.
+- S3 versioning enabled.
+- All four S3 Block Public Access controls enabled.
+- Bucket-owner-enforced object ownership.
+- Explicit bucket-policy denial of insecure transport.
+- `force_destroy = false`.
+
+Residual risks and limitations:
+
+- SSE-S3 does not provide customer-managed key ownership or independent key-policy controls.
+- Without server access logging, this bucket lacks that additional S3 request-level audit source.
+- Without cross-region replication, versioning does not protect against every regional failure or loss of the bucket.
+- Retained object versions require deliberate backup, recovery and storage-management procedures.
+
+Decision:
+
+Retain the current configuration for the bootstrap environment. Do not introduce KMS, replication, logging dependencies or lifecycle expiration solely to eliminate scanner findings.
+
+Review triggers:
+
+- Production deployment or a change in state-data classification.
+- Requirements for independently managed encryption keys.
+- Formal regional disaster-recovery objectives.
+- A dedicated audit-log destination becoming available.
+- A documented state backup and recovery policy.
+
+These are accepted exceptions, not claims that the corresponding controls are implemented.
 
 ## 5. S3 event notifications
 
@@ -235,36 +280,24 @@ Checkov findings must remain visible during future scans. Any change to an accep
 
 ---
 
-## DynamoDB Security Decisions
+## DynamoDB Encryption Configuration
 
-### CKV_AWS_119 — Customer-managed KMS encryption
+The three application DynamoDB tables use the project's application
+customer-managed KMS key:
 
-**Affected resources:**
 - `aws_dynamodb_table.submissions`
 - `aws_dynamodb_table.tenant_memberships`
 - `aws_dynamodb_table.audit_events`
 
-**Decision:** Accepted exception.
+Their Terraform `server_side_encryption` blocks explicitly reference
+`aws_kms_key.application.arn`.
 
-DynamoDB encryption at rest is enabled by default using an AWS-owned encryption key.
+The application key has key rotation enabled and is governed by the
+project's KMS key policy and IAM permissions.
 
-Customer-managed KMS keys are not configured for these tables in the initial development environment. Customer-managed key control is implemented separately for application document storage in S3, where it provides an important security boundary.
-
-Introducing a dedicated customer-managed KMS key for DynamoDB would add key-management responsibilities, KMS costs, and operational dependencies without a current requirement that justifies the additional complexity.
-
-This decision has the following limitations:
-- The project cannot independently manage the encryption key's lifecycle, key policy, rotation, or disablement.
-- Customer-visible auditing of DynamoDB encryption key usage through the project's KMS CloudTrail events is not available for AWS-owned keys.
-- The project does not have the same level of encryption-key control as it does for S3 document storage.
-
-**Compensating controls:**
-- IAM permissions restrict application access to specific DynamoDB tables and indexes.
-- Tenant membership records are read-only to the application EC2 role.
-- Point-in-time recovery is enabled on all three tables.
-- Application authorization enforces tenant isolation and object-level access.
-- DynamoDB encryption at rest remains enabled; this exception concerns customer-managed key control, not encryption being disabled.
-
-**Reconsider when:** Regulatory requirements, contractual obligations, customer-managed key control, independent key lifecycle management, or auditable key-usage requirements justify introducing a dedicated DynamoDB customer-managed KMS key.
+**CKV_AWS_119 is not an accepted exception for these tables.**
+The previous documentation describing AWS-owned-key encryption was
+outdated and has been removed.
 
 ---
 
@@ -430,7 +463,7 @@ Decision: Deferred to controlled artifact release and deployment.
 
 The project has implemented GitHub Actions CI workflows and Lambda packaging. However, the existence of CI packaging and Lambda code-signing infrastructure does not establish that the complete release process builds, signs, publishes and deploys trusted artifacts through an enforced pipeline.
 
-The current project validation does not include an automated AWS deployment workflow or verified end-to-end artifact-signing enforcement.
+A manual Terraform AWS deployment workflow is defined, but remote workflow execution and AWS deployment have not been verified. The current project validation also does not establish verified end-to-end artifact-signing enforcement.
 
 Before production deployment:
 - Integrate artifact signing into the controlled release process.
@@ -461,13 +494,9 @@ Affected resource:
 
 Decision: Accepted architectural exception.
 
-The application load balancer is internal and deployed in private subnets. It accepts traffic only from the API Gateway VPC Link security group.
+The application load balancer is internal and deployed in private subnets. It accepts traffic only from the API Gateway VPC Link security group. The current Terraform configuration defines an HTTPS listener on port 443 and does not define a separate HTTP listener requiring redirection.
 
-Public HTTPS terminates at Regional API Gateway. The internal ALB currently has an HTTP listener and does not implement HTTP-to-HTTPS redirection.
-
-Adding an HTTPS listener requires a trusted internal certificate and a defined backend TLS architecture.
-
-Reconsider when internal TLS and certificate lifecycle management are implemented.
+This source configuration supersedes the earlier HTTP-listener rationale. Live listener behavior and certificate validity remain unverified until deployment.
 
 ### CKV2_AWS_51 — API Gateway client certificate
 
@@ -478,9 +507,7 @@ Decision: Deferred.
 
 This Checkov policy requires an API Gateway client certificate for authentication to the backend. It does not check browser-to-API mutual TLS.
 
-The current VPC Link integration uses HTTP to an internal ALB. Cognito authorizes API callers through the API Gateway Cognito authorizer.
-
-Reconsider when HTTPS backend integration and certificate-based service authentication are implemented.
+The current Terraform configuration uses an HTTPS listener on the internal ALB for the VPC Link integration. Cognito authorizes API callers through the API Gateway Cognito authorizer. This does not establish mutual TLS or certificate-based backend client authentication; those controls require separate review if mandated by deployment security requirements.
 
 ### CKV2_AWS_53 — API Gateway request validation
 
@@ -503,15 +530,13 @@ These exceptions do not replace application-level request validation.
 ### CKV_AWS_103 — ALB TLS policy
 
 Affected resource:
-- `aws_lb_listener.http`
+- Internal ALB HTTPS listener.
 
-Decision: Not applicable to the current listener configuration.
+Decision: The previous HTTP-listener exception is superseded by the current Terraform configuration.
 
-The internal ALB currently has no HTTPS listener. Its listener uses HTTP on port 80.
+The internal ALB listener is now configured for HTTPS on port 443 with `ELBSecurityPolicy-TLS13-1-2-2021-06`. The target group is configured for HTTPS on port 8080. This is source-configuration evidence only; live certificate validity and listener behavior have not been verified.
 
-A TLS security policy becomes applicable when an HTTPS listener is introduced with a trusted internal certificate.
-
-Reassess when internal HTTPS is implemented.
+Re-run Checkov against the current Terraform roots and remove this exception from any active suppression configuration if it is no longer reported.
 
 ### CKV_AWS_120 — API Gateway response caching
 
@@ -569,20 +594,28 @@ Retain the existing lifecycle configuration and verify its behavior after deploy
 
 ### CKV_AWS_378 — ALB target transport encryption
 
-Affected resource:
-- `aws_lb_target_group.application`
+Status: Superseded; no longer an active Checkov exception.
 
-Decision: Accepted architectural exception for the temporary development environment.
+The previous HTTP transport rationale is obsolete. Both the canonical
+configuration and extracted workloads root configure the ALB target group
+to use HTTPS on TCP port 8080, with HTTPS health checks.
 
-Traffic from the internal ALB to application instances uses HTTP on TCP port 8080 within private subnets.
+The ECS task security group accepts this traffic only from the ALB security
+group. Tasks do not receive public ingress.
 
-The application security group accepts this traffic only from the ALB security group. Application instances have no public ingress.
+Validation evidence:
+- Canonical root scan: 2 passed, 0 failed, 0 skipped.
+- Workloads root scan: 1 passed, 0 failed, 0 skipped.
+- Checkov version: 3.4.3.
+- Check: `CKV_AWS_378`.
 
-Security-group restrictions limit network reachability but do not encrypt the traffic.
+These results establish that both Terraform target-group configurations pass
+the Checkov policy. They do not establish deployed certificate validity,
+target health or end-to-end TLS enforcement.
 
-Internal transport encryption remains a residual risk.
-
-Reconsider HTTPS between the ALB and application targets before production deployment, including certificate provisioning, trust and renewal.
+Retain this entry as historical rationale. Do not count it as an active
+exception unless a future scan or configuration change identifies a new
+finding.
 
 ### CKV_AWS_73 — API Gateway X-Ray tracing
 
@@ -612,24 +645,32 @@ Scanner: Trivy 0.76.2
 
 Command:
 
-`trivy config --tf-vars terraform/environments/dev/terraform.tfvars --format table terraform/environments/dev`
+`trivy config --tf-vars terraform/legacy/dev-monolith/terraform.tfvars --format table terraform/legacy/dev-monolith`
 
 Scan scope:
-- Terraform configuration in `terraform/environments/dev`.
-- 9 configuration files detected.
-- Terraform variable values supplied through `terraform.tfvars`.
+- Historical monolithic Terraform configuration in `terraform/legacy/dev-monolith`.
+- 9 configuration files detected in that historical scan.
+- Terraform variable values supplied through the archived `terraform.tfvars`.
+- This command documents the historical scan and is not the current CI scan scope.
 
-Result:
-- 9 findings.
-- 1 HIGH public load balancer finding.
-- 5 LOW Lambda tracing findings.
+Latest recorded result — 2026-11-27:
+- 13 misconfigurations.
+- 1 CRITICAL internal HTTP transport finding.
 - 3 HIGH S3 encryption findings.
+- 9 LOW configuration findings.
 
-The variable-resolution warning observed during the initial scan was resolved by explicitly supplying the Terraform variable file.
+This is a historical scan result from 2026-11-27. The Terraform configuration was subsequently changed to use HTTPS for VPC Link-to-ALB and ALB-to-ECS target traffic. The historical result is not evidence that the current configuration still uses HTTP. A fresh Trivy configuration scan is required to verify whether the finding is resolved. Live TLS behavior remains unverified until deployment.
 
-These findings remain documented as historical scan evidence and architectural review decisions. They are not necessarily findings in the current Terraform configuration.
+The three HIGH S3 findings concern buckets intentionally configured
+with SSE-S3 rather than dedicated customer-managed KMS keys. Their
+individual architectural justifications are documented below.
 
-The recorded nine-finding result must not be presented as the latest Trivy configuration scan. A fresh scan is required to establish the current finding count and status.
+The LOW findings remain visible in scanner output and are not treated
+as automatically resolved. Their severity does not independently
+establish exploitability.
+
+The earlier nine-finding result is historical evidence and must not
+be confused with this latest recorded scan.
 
 These decisions are not globally suppressed scanner checks.
 
@@ -643,15 +684,14 @@ The current Terraform configuration uses:
 
 - `internal = true`.
 - Private subnets in two Availability Zones.
-- Inbound TCP port 80 restricted to the API Gateway VPC Link security group.
+- An HTTPS listener on TCP 443, with ingress restricted to the API Gateway VPC Link security group.
+- HTTPS ALB target traffic to ECS task IP addresses on TCP 8080.
 - No public ALB ingress.
 - Public HTTPS termination at Regional API Gateway.
 
-The earlier public ALB finding must not be treated as a current accepted exposure without confirmation from a fresh Trivy scan.
+The earlier public ALB finding must not be treated as a current accepted exposure. The current Terraform source reflects the corrected internal ALB configuration; confirm it through a fresh Trivy scan and deployment testing.
 
-The current architecture still has an internal transport-encryption limitation: VPC Link-to-ALB and ALB-to-application traffic use HTTP.
-
-Verify the current configuration through subsequent Trivy scans and deployment testing.
+Both internal transport legs are configured for HTTPS. Live certificate validity and end-to-end enforcement remain unverified until deployment.
 
 ### 2. AWS-0066 — Lambda Active Tracing Disabled
 
@@ -785,3 +825,178 @@ A HIGH severity scanner finding does not automatically establish an exploitable 
 The decisions documented here do not establish production readiness.
 
 All findings must remain visible during subsequent Trivy scans. Any change to an accepted exception must be supported by an updated security review.
+
+
+## Additional Exceptions — Current Scan Scope
+
+The following exceptions relate to the current Terraform scan scope: the bootstrap root and five extracted development roots, scanned independently. These explanations supplement the earlier exception records above. Invocation results may overlap.
+
+### CKV2_AWS_10 — CloudTrail log group and delivery-role relationship
+
+The CloudTrail log group and its delivery role are managed in separate Terraform
+roots. The logging configuration consumes the relevant resource identifiers
+through root inputs rather than declaring both resources in the same scanned
+root. The finding is therefore a cross-root visibility limitation, not evidence
+that the delivery configuration is intentionally omitted.
+
+**Residual risk:** The relationship must remain correctly wired when the roots
+are deployed or changed independently.
+
+**Review trigger:** Reassess if the root boundaries, CloudTrail delivery
+architecture, or logging resources change.
+
+### CKV2_AWS_5 — Security group attachment visibility
+
+The four findings arise because security groups are defined in the Foundation
+root and attached to resources managed in the Workloads root. An isolated
+Checkov graph scan cannot see the complete cross-root resource relationship.
+
+The Workloads root consumes the security-group identifiers supplied by the
+Foundation root. The security groups are associated with the intended workload,
+ALB, VPC Link, and EC2 resources through those inputs.
+
+**Residual risk:** Incorrect root inputs or deployment ordering could result
+in an unintended attachment or missing association.
+
+**Review trigger:** Reassess whenever security-group ownership, root inputs,
+or workload network attachments change.
+
+### CKV2_AWS_42 — CloudFront certificate configuration
+
+The distribution currently uses the CloudFront default certificate because
+the project has no custom domain or ACM certificate configured for CloudFront.
+
+A custom certificate would require an appropriate ACM certificate in
+us-east-1 and corresponding DNS/domain configuration.
+
+**Residual risk:** The default certificate does not provide a project-specific
+custom hostname.
+
+**Review trigger:** Reassess before introducing a custom domain or production
+hostname.
+
+### CKV2_AWS_47 and CKV_AWS_68 — CloudFront WAF association
+
+A CloudFront-scoped WAF deployment is deferred to avoid introducing a second
+recurring WAF cost in this demonstration environment. The existing regional
+AWS WAF protects the API Gateway stage; it does not inspect CloudFront viewer
+requests or protect static frontend delivery at the edge.
+
+These findings are accepted as a documented edge-protection limitation,
+not as evidence that the regional API WAF protects CloudFront.
+
+**Residual risk:** Static frontend requests and other CloudFront viewer traffic
+do not receive CloudFront-scoped WAF inspection.
+
+**Review trigger:** Reassess before production exposure, increased public
+traffic, or a change in the project's cost constraints.
+
+### CKV2_AWS_57 — ECS TLS secret rotation
+
+The ECS workload retrieves certificate and private-key material from
+Secrets Manager. Its entrypoint validates the certificate/key pair, writes
+the material to files with restrictive permissions, removes the sensitive
+environment variable, and performs a TLS health check that validates the
+CA, hostname, and certificate validity.
+
+Automatic certificate renewal and task refresh are not currently implemented.
+Rotation is therefore a manual operational responsibility.
+
+**Residual risk:** A certificate can approach expiry without an automated
+renewal and deployment workflow.
+
+**Review trigger:** Reassess before production use and whenever certificate
+lifetime, issuer, or TLS deployment procedures change. Establish and test a
+documented rotation procedure before relying on this service operationally.
+
+### CKV_AWS_65 — ECS Container Insights
+
+Enhanced ECS Container Insights is deferred to limit monitoring costs in the
+development environment. Existing application and infrastructure monitoring
+remains in place through the configured CloudWatch logs, metrics, and alarms.
+
+**Residual risk:** The environment has less granular ECS-level observability
+than it would with Container Insights enabled.
+
+**Review trigger:** Reassess when operational troubleshooting requirements,
+production readiness, or the monitoring budget changes.
+
+### CKV_AWS_86 — CloudFront access logging
+
+CloudFront access logging is configured using CloudWatch Logs delivery
+resources and the newer logging delivery architecture. The destination,
+delivery source, selected JSON fields, and destination bucket policy are
+configured explicitly.
+
+Checkov 3.4.3 evaluates the legacy CloudFront distribution
+`logging_config.bucket` attribute for this rule. That check does not recognize
+the configured CloudWatch Logs delivery-v2 implementation.
+
+**Residual risk:** The scanner result alone cannot establish that delivery
+is functioning. Logging delivery must be verified operationally.
+
+**Review trigger:** Reassess if the logging architecture changes or Checkov
+adds support for the delivery-v2 configuration.
+
+### CKV_AWS_174 — CloudFront viewer TLS policy
+
+The distribution uses the CloudFront default certificate. That certificate
+constrains the available viewer TLS policy compared with a distribution
+configured with an appropriate custom ACM certificate.
+
+The current configuration retains HTTPS-only viewer access and the supported
+TLS policy for the default certificate.
+
+**Residual risk:** The viewer TLS configuration cannot be strengthened to
+the desired custom-certificate policy without introducing a custom certificate.
+
+**Review trigger:** Reassess when a custom domain and ACM certificate in
+us-east-1 are introduced.
+
+### CKV_AWS_259 — HSTS policy parameters
+
+The CloudFront response headers policy sets HSTS with a one-year max-age.
+It intentionally does not enable `includeSubDomains` or `preload` because
+the project currently uses the CloudFront default hostname rather than
+a controlled custom domain and verified subdomain estate.
+
+Enabling those directives without control over the complete hostname scope
+could create unintended browser-side restrictions.
+
+**Residual risk:** The policy does not request browser preload inclusion
+or enforce HSTS across subdomains.
+
+**Review trigger:** Reassess when a custom domain and all relevant subdomains
+are under the project's control and the implications of preload have been
+reviewed.
+
+### CKV_AWS_310 — CloudFront origin failover
+
+The distribution currently has one private S3 origin protected by Origin
+Access Control. There is no secondary origin or configured origin group
+because the project has not defined a multi-origin disaster-recovery
+architecture.
+
+This is an accepted availability limitation for the development demonstration,
+not a claim that origin failover is configured.
+
+**Residual risk:** The frontend has no CloudFront origin failover if its
+single origin becomes unavailable.
+
+**Review trigger:** Reassess when multi-region recovery requirements,
+availability objectives, RTO, and RPO are defined.
+
+### CKV_AWS_374 — CloudFront geographic restrictions
+
+CloudFront viewer access is intentionally global. The distribution uses
+`restriction_type = "none"` rather than restricting access to a geographic
+allowlist or denylist.
+
+CloudFront access logging records the viewer country using the configured
+`c-country` field. Logging geographic information is for visibility and
+does not constitute geographic access enforcement.
+
+**Residual risk:** Requests are not blocked based on viewer geography.
+
+**Review trigger:** Reassess if legal, contractual, abuse-prevention, or
+business requirements introduce geographic access restrictions.

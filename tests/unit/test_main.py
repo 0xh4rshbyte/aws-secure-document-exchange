@@ -89,3 +89,20 @@ async def test_development_keeps_api_documentation_enabled():
     assert docs_response.status_code == 200
     assert redoc_response.status_code == 200
     assert openapi_response.status_code == 200
+
+
+@pytest.mark.anyio
+async def test_production_api_gateway_proxy_path_reaches_versioned_health():
+    application = main.create_app(
+        valid_production_settings(api_gateway_stage_prefix="")
+    )
+    transport = ASGITransport(app=application)
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/api/v1/health")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "healthy",
+        "service": "document-exchange-api",
+    }

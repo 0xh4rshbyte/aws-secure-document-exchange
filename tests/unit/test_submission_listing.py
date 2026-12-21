@@ -1,3 +1,6 @@
+import base64
+import json
+
 import pytest
 from fastapi import HTTPException
 
@@ -37,6 +40,12 @@ def reviewer():
 @pytest.fixture
 def submission():
     return {
+        "PK": "TENANT#tenant-a",
+        "SK": "SUBMISSION#submission-123",
+        "GSI1PK": "TENANT#tenant-a#USER#user-123",
+        "GSI1SK": (
+            "CREATED#2026-11-12T10:00:00Z#TENANT#tenant-a#SUBMISSION#submission-123"
+        ),
         "tenant_id": "tenant-a",
         "submission_id": "submission-123",
         "owner_id": "user-123",
@@ -252,9 +261,19 @@ def test_cursor_rejects_wrong_dynamodb_partition(submitter):
         "GSI1SK": "CREATED#2026-11-12T10:00:00Z",
     }
 
-    cursor = encode_submission_cursor(
-        invalid_key,
-        submitter,
+    payload = {
+        "version": 1,
+        "tenant_id": submitter.tenant_id,
+        "user_id": submitter.user_id,
+        "role": submitter.role.value,
+        "last_evaluated_key": invalid_key,
+    }
+    cursor = (
+        base64.urlsafe_b64encode(
+            json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        )
+        .decode("ascii")
+        .rstrip("=")
     )
 
     with pytest.raises(HTTPException) as exc:
@@ -314,3 +333,135 @@ async def test_listing_returns_no_cursor_on_last_page(
     )
 
     assert result.next_cursor is None
+
+
+def test_cursor_encoder_rejects_empty_submission_identifier(submitter):
+    invalid_key = {
+        "PK": "TENANT#tenant-a",
+        "SK": "SUBMISSION#",
+        "GSI1PK": "TENANT#tenant-a#USER#user-123",
+        "GSI1SK": (
+            "CREATED#2026-11-12T10:00:00Z#TENANT#tenant-a#SUBMISSION#submission-123"
+        ),
+    }
+
+    with pytest.raises(ValueError):
+        encode_submission_cursor(invalid_key, submitter)
+
+
+def test_cursor_decoder_rejects_duplicate_json_properties(submitter):
+    raw_payload = (
+        '{"version":1,"version":1,'
+        '"tenant_id":"tenant-a",'
+        '"user_id":"user-123",'
+        '"role":"SUBMITTER",'
+        '"last_evaluated_key":{'
+        '"PK":"TENANT#tenant-a",'
+        '"SK":"SUBMISSION#submission-123",'
+        '"GSI1PK":"TENANT#tenant-a#USER#user-123",'
+        '"GSI1SK":"CREATED#2026-11-12T10:00:00Z'
+        '#TENANT#tenant-a#SUBMISSION#submission-123"}}'
+    )
+
+    cursor = (
+        base64.urlsafe_b64encode(raw_payload.encode("utf-8"))
+        .decode("ascii")
+        .rstrip("=")
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        decode_submission_cursor(cursor, submitter)
+
+    assert exc.value.status_code == 400
+
+
+@pytest.mark.anyio
+async def test_listing_rejects_non_dictionary_repository_response(submitter):
+    repository = FakeSubmissionRepository()
+    repository.list_submitter_submissions = lambda *args: []
+
+    with pytest.raises(HTTPException) as exc:
+        await list_submissions(submitter, repository, limit=20)
+
+    assert exc.value.status_code == 500
+
+
+@pytest.mark.anyio
+async def test_listing_rejects_missing_items_response(submitter):
+    repository = FakeSubmissionRepository()
+    repository.list_submitter_submissions = lambda *args: {
+        "LastEvaluatedKey": None,
+    }
+
+    with pytest.raises(HTTPException) as exc:
+        await list_submissions(submitter, repository, limit=20)
+
+    assert exc.value.status_code == 500
+
+
+@pytest.mark.anyio
+async def test_listing_rejects_non_list_items_response(submitter):
+    repository = FakeSubmissionRepository()
+    repository.list_submitter_submissions = lambda *args: {
+        "Items": {},
+        "LastEvaluatedKey": None,
+    }
+
+    with pytest.raises(HTTPException) as exc:
+        await list_submissions(submitter, repository, limit=20)
+
+    assert exc.value.status_code == 500
+
+
+@pytest.mark.anyio
+async def test_listing_rejects_non_dictionary_submission_item(submitter):
+    repository = FakeSubmissionRepository(items=["invalid"])
+
+    with pytest.raises(HTTPException) as exc:
+        await list_submissions(submitter, repository, limit=20)
+
+    assert exc.value.status_code == 500
+
+
+@pytest.mark.anyio
+async def test_listing_rejects_malformed_submission_identity(submitter, submission):
+    submission["SK"] = "SUBMISSION#another-submission"
+    repository = FakeSubmissionRepository(items=[submission])
+
+    with pytest.raises(HTTPException) as exc:
+        await list_submissions(submitter, repository, limit=20)
+
+    assert exc.value.status_code == 500
+
+
+@pytest.mark.anyio
+async def test_listing_rejects_malformed_owner_index_key(submitter, submission):
+    submission["GSI1PK"] = "TENANT#tenant-a#USER#another-user"
+    repository = FakeSubmissionRepository(items=[submission])
+
+    with pytest.raises(HTTPException) as exc:
+        await list_submissions(submitter, repository, limit=20)
+
+    assert exc.value.status_code == 500
+
+
+@pytest.mark.anyio
+async def test_listing_rejects_invalid_next_page_key(submitter, submission):
+    invalid_key = {
+        "PK": "TENANT#tenant-b",
+        "SK": "SUBMISSION#submission-123",
+        "GSI1PK": "TENANT#tenant-a#USER#user-123",
+        "GSI1SK": (
+            "CREATED#2026-11-12T10:00:00Z#TENANT#tenant-a#SUBMISSION#submission-123"
+        ),
+    }
+
+    repository = FakeSubmissionRepository(
+        items=[submission],
+        last_key=invalid_key,
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        await list_submissions(submitter, repository, limit=20)
+
+    assert exc.value.status_code == 500

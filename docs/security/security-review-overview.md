@@ -204,7 +204,7 @@ The backend independently validates authentication and authorization rather than
 
 **Hardening observations:**
 
-- Production API documentation endpoints `/docs` and `/redoc` are currently enabled unconditionally.
+- Production API documentation endpoints (`/docs`, `/redoc`, and `/openapi.json`) are disabled by environment-dependent application configuration. Regression tests verify that these endpoints return HTTP 404 in production and remain available in development. Deployment validation remains pending.
 - Exception traceback logging requires continued review for accidental sensitive-data exposure.
 - Production Cognito and JWKS behavior requires live integration testing.
 
@@ -388,8 +388,8 @@ A regression test was added to verify that an authenticated user whose refreshed
 **Hardening observations:**
 
 1. Amplify's default browser token storage is JavaScript-accessible. Successful XSS could expose tokens.
-2. Production frontend hosting is not yet configured.
-3. Content Security Policy and other HTTP security headers remain deployment prerequisites.
+2. Optional S3/CloudFront frontend hosting and its response-headers policy are configured in Terraform but disabled by default.
+3. Production CSP and other response headers are not active until that option is enabled and deployed.
 4. Production Cognito callback and logout URLs must be configured.
 5. Frontend route protection is not a substitute for backend authorization.
 
@@ -416,10 +416,10 @@ The reviewed Terraform configuration includes the following security controls:
 - AWS WAF association.
 - VPC Link V2.
 - Internal ALB.
-- Private EC2 application targets.
+- Private ECS task IP targets using `awsvpc` networking on EC2-backed capacity.
 
 **Compute**
-- Private EC2 instances.
+- Private EC2 container instances managed through an ECS capacity provider.
 - IMDSv2 required.
 - Encrypted root volume.
 - SSM-based administration.
@@ -466,7 +466,7 @@ The EC2 bootstrap configuration uses an ECR image pinned by digest rather than r
 
 ECR configuration includes immutable tags and image scanning on push.
 
-Lambda deployment artifacts are configured to use AWS Signer with code-signing enforcement.
+Lambda deployment artifacts are configured to use AWS Signer with code-signing enforcement. The signing workflow has not completed successfully; an S3 access failure is deferred for later investigation. Live signing and deployment enforcement remain unverified.
 
 **Local runtime validation confirmed:**
 
@@ -567,17 +567,17 @@ These are recorded results from their respective test runs. They should not be a
 
 ### 5.4 Infrastructure Validation
 
-Recorded Terraform and Checkov results:
+Recorded Terraform and latest local Checkov results:
 
 | Validation | Result |
 |---|---|
 | Terraform formatting check | Passed |
 | Terraform validation | Passed |
-| Checkov passed | 640 |
+| Checkov passed | 1,215 across bootstrap and five extracted roots |
 | Checkov failed | 0 |
-| Checkov skipped | 67 |
+| Checkov skipped | 111 across the six roots |
 
-Checkov exceptions and skipped checks are documented separately in:
+The six invocation totals overlap between the canonical root and extracted roots; they must not be interpreted as unique project-wide findings. Checkov exceptions and skipped checks are documented separately in:
 
 `docs/security/checkov-exceptions.md`
 
@@ -603,20 +603,20 @@ The following items remain relevant.
 
 | ID | Finding | Classification | Priority |
 |---|---|---|---|
-| SR-01 | Production frontend security headers and CSP are not configured | Deployment hardening | High |
-| SR-02 | Internal ALB-to-application traffic uses HTTP | Transport hardening | Medium |
+| SR-01 | Optional production frontend hosting and security-header configuration are disabled by default | Deployment hardening | High |
+| SR-02 | ALB-to-ECS HTTPS configuration has not been validated against deployed resources | Deployment validation | Medium |
 | SR-03 | WAF rate-limit URI coverage requires routing verification | Deployment validation | High |
-| SR-04 | Private EC2 package bootstrap requires validation without NAT | Deployment dependency | High |
+| SR-04 | ECS-optimized AL2023 AMI runtime dependencies and private endpoint connectivity require deployment validation | Deployment dependency | High |
 | SR-05 | CloudTrail S3 data events are not configured | Audit coverage | Medium |
-| SR-06 | CloudTrail SNS KMS permission scope requires review | IAM hardening | Medium |
+| SR-06 | CloudTrail encrypted-SNS KMS permissions are accepted; notification delivery validation remains pending | Accepted service-integration requirement | Medium |
 | SR-07 | Browser token storage is JavaScript-accessible | Security hardening | Medium |
-| SR-08 | Malware scanning is not implemented | Document security hardening | Medium |
-| SR-09 | Production API documentation endpoints are enabled | Application hardening | Low |
-| SR-10 | Exception traceback logging requires sensitive-data review | Application hardening | Medium |
+| SR-08 | Malware scanning and structural document validation are not implemented | Document security hardening | High |
+| SR-09 | Production API documentation endpoint behavior requires deployment validation | Application hardening | High |
+| SR-10 | Exception traceback logging requires sensitive-data review (HR-024) | Application hardening | Medium |
 | SR-11 | Cursor signing is not implemented | Defense in depth | Low |
-| SR-12 | Deployment-role governance requires validation | Operational security | High |
-| SR-13 | CloudTrail and SNS delivery remain unverified | Deployment validation | High |
-| SR-14 | Frontend production hosting and callback configuration are pending | Deployment dependency | High |
+| SR-12 | Operator IAM governance requires remediation: live role creation lacks mandatory permissions-boundary enforcement, and deployment-role/boundary administration is insufficiently separated. | Operational security | High |
+| SR-13 | CloudTrail log delivery and encrypted SNS notification delivery remain unverified | Deployment validation | High |
+| SR-14 | Production Cognito callback/logout URLs and API CORS origin configuration are pending | Deployment dependency | High |
 
 These items are not all confirmed vulnerabilities. They represent a combination of hardening recommendations, configuration dependencies, and validation requirements.
 
@@ -634,7 +634,7 @@ No deployed AWS infrastructure is available for live security testing.
 
 ### 7.2 Frontend Hosting
 
-The repository does not yet contain a production frontend hosting configuration.
+The repository contains an optional S3/CloudFront production frontend hosting configuration in Terraform. It is disabled by default and has not been deployed or live-validated.
 
 The final hosting layer must provide:
 
@@ -650,9 +650,7 @@ These controls should be implemented at the hosting or reverse-proxy layer rathe
 
 ### 7.3 Internal Transport Encryption
 
-The current API Gateway-to-ALB-to-application path uses HTTP for internal application traffic.
-
-Private network placement and security-group restrictions reduce exposure, but they do not provide end-to-end transport encryption.
+Terraform configures HTTPS for both internal transport legs: VPC Link-to-ALB and ALB-to-ECS task targets. Private network placement and security-group restrictions further constrain communication. Live certificate validity and end-to-end transport enforcement have not yet been verified.
 
 ### 7.4 Network Availability
 
@@ -660,13 +658,11 @@ The architecture does not use a NAT Gateway.
 
 This avoids NAT Gateway hourly and data-processing charges but means private instances may not have general outbound internet access.
 
-The EC2 bootstrap process must be tested to ensure all required packages and dependencies are available through approved private connectivity or another controlled distribution mechanism.
+The ECS host uses an ECS-optimized AL2023 AMI, which must supply the Docker runtime and ECS agent. Verify the resolved AMI, runtime dependencies, and required private endpoint connectivity during deployment.
 
 ### 7.5 Availability
 
-The Auto Scaling Group is configured with a maximum of two instances, but the desired capacity depends on whether a valid image digest is configured.
-
-The configuration does not independently establish high availability or successful recovery from all failure scenarios.
+The ECS service desired count is zero when no application image digest is configured and one when a digest is configured. Its EC2 Auto Scaling Group has minimum and initial desired capacity of zero and a maximum of three instances; the ECS capacity provider manages capacity. This configuration does not independently establish high availability or successful recovery from all failure scenarios.
 
 ### 7.6 Audit Coverage
 

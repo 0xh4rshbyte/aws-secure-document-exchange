@@ -102,10 +102,7 @@ def create_app(app_settings: Settings) -> FastAPI:
 
     @application.get("/health", tags=["Health"])
     async def root_health() -> dict[str, str]:
-        return {
-            "status": "healthy",
-            "environment": app_settings.environment,
-        }
+        return {"status": "healthy"}
 
     return application
 

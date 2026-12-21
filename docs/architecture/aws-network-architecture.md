@@ -3,7 +3,7 @@
 **Project:** AWS Secure Infrastructure Blueprint  
 **Document:** AWS Network Architecture  
 **Version:** 2.1  
-**Review date:** 20 November 2026  
+**Review date:** 17 December 2026
 **Status:** Terraform implementation locally validated; AWS deployment and live network validation pending.
 
 ---
@@ -61,7 +61,7 @@ The project uses the following VPC configuration:
 
 All four subnets are configured without automatic public IPv4 address assignment.
 
-The application EC2 instances are placed in private subnets.
+The ECS tasks run in private subnets using `awsvpc` networking. Their task ENIs receive traffic from the internal ALB. EC2 instances provide the underlying ECS container capacity.
 
 The ALB is internal and is not intended to be directly accessible from the internet.
 
@@ -90,7 +90,7 @@ The application ingress architecture consists of:
 - Amazon Cognito authorization.
 - API Gateway VPC Link V2.
 - Internal Application Load Balancer.
-- Private EC2 Auto Scaling Group.
+- Amazon ECS service using EC2 capacity managed through an ECS capacity provider and Auto Scaling Group.
 
 API Gateway provides the public application endpoint.
 
@@ -127,7 +127,7 @@ The intended application request path is:
 4. API Gateway forwards the request through VPC Link V2.
 5. VPC Link connects to the internal ALB.
 6. The ALB forwards the request to the application target group.
-7. The EC2 application instance receives traffic on TCP 8080.
+7. The ECS task ENI receives HTTPS traffic on TCP 8080 through the ALB IP target group.
 8. FastAPI performs its own authentication and authorization checks.
 9. The application accesses the required private AWS services.
 
@@ -141,16 +141,14 @@ The relevant internal communication path is:
 
 | Source | Destination | Protocol / Port | Purpose |
 |---|---|---|---|
-| VPC Link security group | Internal ALB security group | TCP 80 | API request forwarding |
-| Internal ALB | Application security group | TCP 8080 | Backend application traffic |
-| EC2 application instances | S3 | AWS service connectivity through gateway endpoint | Document and application object access |
-| EC2 application instances | DynamoDB | AWS service connectivity through gateway endpoint | Application data access |
-| EC2 instances | ECR | HTTPS through configured endpoints | Container image retrieval |
-| EC2 instances | Systems Manager | HTTPS through configured endpoints | Private administration |
+| VPC Link security group | Internal ALB security group | TCP 443 (HTTPS) | API request forwarding |
+| Internal ALB security group | ECS task security group | TCP 8080 (HTTPS) | Backend application traffic to task ENIs |
+| ECS task ENIs | S3 | AWS service connectivity through gateway endpoint | Document and application object access |
+| ECS task ENIs | DynamoDB | AWS service connectivity through gateway endpoint | Application data access |
+| EC2 container instances | ECR | HTTPS through configured endpoints | Container image retrieval |
+| EC2 container instances | Systems Manager | HTTPS through configured endpoints | Private administration |
 
-The internal ALB listener uses HTTP on port 80 and forwards to the application target group using HTTP on port 8080.
-
-Internal transport encryption remains a hardening opportunity.
+The internal ALB listener uses HTTPS on port 443 and forwards to an IP target group using HTTPS on port 8080. The target group health check also uses HTTPS. These are Terraform configuration settings; live certificate, connectivity, and enforcement validation remain pending.
 
 ## 6. Security Group Design
 
@@ -158,20 +156,20 @@ Security groups implement the network-level communication boundaries.
 
 ### 6.1 VPC Link Security Group
 
-- Egress TCP 80 to the internal ALB security group.
+- Egress TCP 443 to the internal ALB security group.
 - No unnecessary unrestricted outbound access.
 
 ### 6.2 Internal ALB Security Group
 
 Ingress:
 
-- TCP 80 only from the VPC Link security group.
+- TCP 443 only from the VPC Link security group.
 
 Egress:
 
-- TCP 8080 only to the application security group.
+- TCP 8080 only to the ECS task security group.
 
-### 6.3 Application Security Group
+### 6.3 ECS Task Security Group
 
 Ingress:
 
@@ -207,13 +205,16 @@ Regional API Gateway
       v
 VPC Link V2
       |
-      | TCP 80
+      | HTTPS TCP 443
       v
 Internal ALB
       |
-      | TCP 8080
+      | HTTPS TCP 8080
       v
-Private EC2 Application Instances
+ECS Task ENIs (awsvpc)
+      |
+      v
+EC2-backed ECS Capacity
       |
       +---- S3 Gateway Endpoint
       |
@@ -256,7 +257,7 @@ This reduces recurring hourly and data-processing charges.
 
 However, private instances cannot automatically access arbitrary public internet destinations.
 
-Package installation, bootstrap operations, and any external dependency retrieval must therefore be validated against the available private connectivity design.
+Workloads requiring external dependency retrieval must use approved private connectivity or another controlled distribution mechanism. The ECS host bootstrap does not install packages; its runtime dependencies are supplied by the selected ECS-optimized AMI.
 
 ## 8. Private Administration
 
@@ -307,27 +308,22 @@ The logging destination is private and uses the project's configured storage pro
 
 ## 10. Application Compute Placement
 
-The application runs on EC2 instances in private subnets.
+The ECS service runs application tasks in private subnets using `awsvpc` networking. EC2 instances in the Auto Scaling Group provide the underlying container capacity. The ECS capacity provider manages that capacity.
 
-### 10.1 Auto Scaling Configuration
+### 10.1 ECS Service and Auto Scaling Configuration
 
 The Auto Scaling Group is configured with:
 
 | Property | Configuration |
 |---|---|
-| Minimum capacity | 0 or 1 depending on image digest configuration |
-| Desired capacity | 0 or 1 depending on image digest configuration |
-| Maximum capacity | 2 |
+| ASG minimum capacity | 0 |
+| ASG initial desired capacity | 0; managed by the ECS capacity provider |
+| ASG maximum capacity | 3 |
+| ECS service desired count | 0 without an image digest; otherwise 1 |
 | Availability Zones | Two configured private subnet AZs |
 | Health-check grace period | 300 seconds |
 
-When no application image digest is configured, the initial minimum and desired capacity are zero.
-
-When a valid image digest is configured, the minimum and desired capacity become one.
-
-This avoids launching an instance that cannot retrieve a valid application image.
-
-The maximum capacity of two does not establish automatic scaling policies or guarantee multi-instance availability.
+The ECS service desired count is zero when no application image digest is configured and one when a digest is configured. The ASG starts with minimum and desired capacity of zero; its ECS capacity provider manages capacity as required. The ASG maximum of three does not by itself establish scaling policies or guarantee multi-instance availability.
 
 ### 10.2 EC2 Security Configuration
 
@@ -340,15 +336,11 @@ The application instances use:
 - Private network interfaces.
 - No public IPv4 address assignment.
 - Systems Manager instance role.
-- Docker-based application runtime.
+- Docker-based ECS container runtime.
 
 ### 10.3 Container Network Exposure
 
-The application container publishes TCP 8080 on the instance network interface.
-
-Network reachability is restricted by the application security group, which permits access only from the internal ALB security group.
-
-Container port binding does not independently make the application publicly accessible.
+The ECS task uses `awsvpc` networking and receives its own ENI. The ALB target group registers task IP addresses and forwards HTTPS traffic on TCP 8080. The ECS task security group permits this port only from the internal ALB security group. Tasks do not receive public IP addresses.
 
 ## 11. Availability and Resilience
 
@@ -356,11 +348,11 @@ The architecture defines two public and two private subnets across two Availabil
 
 However, several limitations remain:
 
-- The initial application capacity is one instance when an image digest is configured.
-- The maximum ASG capacity is two, but scaling policies are not established by this setting alone.
-- Interface endpoints currently exist in only one private subnet.
+- The ECS service desired count is zero without an application image digest and one when a digest is configured. The EC2 Auto Scaling Group starts with minimum and desired capacity zero; the ECS capacity provider manages its capacity.
+- The ASG maximum capacity is three; this setting alone does not establish scaling policies or guarantee multi-instance availability.
+- All nine interface endpoints are configured across both private Availability Zones; deployed endpoint ENIs and connectivity still require validation.
 - No NAT Gateway is configured.
-- Internal transport currently uses HTTP.
+- The ALB listener and target group are configured for HTTPS; live certificate and connectivity validation remain pending.
 - Live failover and Availability Zone impairment behavior have not been tested.
 
 Multi-AZ subnet placement should not be described as proof of high availability.
@@ -401,7 +393,7 @@ Actual costs depend on deployment, region, usage, and service pricing.
 |---|---|---|---|
 | NET-01 | No NAT Gateway | Arbitrary internet egress is unavailable from private subnets. | Validate package and bootstrap connectivity. |
 | NET-02 | Interface endpoints in one private subnet | Reduced endpoint availability across AZs. | Evaluate multi-AZ endpoint placement. |
-| NET-03 | Internal HTTP transport | Internal network traffic is not encrypted at the ALB-to-target path. | Evaluate TLS support and certificate management. |
+| NET-03 | Internal HTTPS configuration requires live validation | Terraform configures HTTPS between the ALB and ECS task targets, but deployed certificate validity and end-to-end enforcement have not been verified. | Validate certificates, health checks, and HTTPS connectivity after authorized deployment. |
 | NET-04 | Initial application capacity of one | No guaranteed instance-level redundancy. | Validate desired capacity and scaling strategy. |
 | NET-05 | WAF URI scope-down requires verification | Rate-limit rule coverage may differ from the intended API paths. | Verify deployed URI behavior. |
 | NET-06 | No live network validation | Terraform configuration does not prove deployed enforcement. | Validate actual routes, endpoints, and security groups. |
@@ -417,11 +409,13 @@ The Terraform implementation has undergone local formatting and validation.
 
 Checkov scanning has also been performed against the reviewed Terraform configuration.
 
-Latest recorded Checkov result:
+Latest post-archive local Checkov result — December 17, 2026, Checkov 3.4.3:
 
-- 640 passed.
+- 1,215 passed across bootstrap and five extracted roots.
 - 0 failed.
-- 67 skipped.
+- 111 skipped across the six roots.
+
+These are aggregate scanner counts, not unique project-wide findings. The six scanned roots are bootstrap and the five extracted development roots. The scans were local and do not establish successful remote CI execution.
 
 The previously identified DynamoDB GSI `hash_key`/`range_key` deprecation warning was resolved by migrating the affected GSI to the provider's `key_schema` configuration. The latest recorded `terraform validate` completed successfully without that warning.
 

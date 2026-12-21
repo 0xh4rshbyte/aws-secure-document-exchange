@@ -1,0 +1,240 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecDocumentCleanupLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-cleanup-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecJwksSyncLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-jwks-sync-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-jwks-sync-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecDocumentFinalizationLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-finalization-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-finalization-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecDocumentVersionHygieneLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-version-hygiene-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecDocumentExpiryLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-expiry-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-expiry-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecDocumentCleanupSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-cleanup-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecJwksSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-jwks-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-jwks-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecDocumentFinalizationSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-finalization-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-finalization-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecDocumentVersionHygieneSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-version-hygiene-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecDocumentExpirySchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-expiry-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-expiry-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudtrailcloudwatchlogsrole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/CloudTrailCloudWatchLogsRole",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-CloudTrailCloudWatchLogsRole"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecApiGatewayCloudwatch",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-api-gateway-cloudwatch"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecEc2SsmRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-ec2-ssm-role"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecTenantAdminProvisioner",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-tenant-admin-provisioner",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-tenant-admin-provisioner"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecEcsTaskExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ecs-task-execution-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-ecs-task-execution"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecEcsApplicationTaskRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ecs-application-task-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-ecs-application-task"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecGithubfrontenddeployrole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubFrontendDeployRole",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-GitHubFrontendDeployBoundary"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecGithublambdasigningrole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubLambdaSigningRole",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-GitHubLambdaSigningBoundary"
+        }
+      }
+    },
+    {
+      "Sid": "CreateRoleWithBoundaryCloudsecGithubbackendimagepublishrole",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubBackendImagePublishRole",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-GitHubBackendImagePublishBoundary"
+        }
+      }
+    },
+    {
+      "Sid": "UpdateApprovedProjectRoleTrustPolicies",
+      "Effect": "Allow",
+      "Action": "iam:UpdateAssumeRolePolicy",
+      "Resource": [
+        "arn:aws:iam::117088935455:role/CloudSec-GitHubBackendImagePublishRole",
+        "arn:aws:iam::117088935455:role/CloudSec-GitHubFrontendDeployRole",
+        "arn:aws:iam::117088935455:role/CloudSec-GitHubLambdaSigningRole",
+        "arn:aws:iam::117088935455:role/CloudTrailCloudWatchLogsRole",
+        "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch",
+        "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-scheduler-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-expiry-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-expiry-scheduler-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-finalization-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-finalization-scheduler-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-scheduler-role",
+        "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role",
+        "arn:aws:iam::117088935455:role/cloudsec-ecs-application-task-role",
+        "arn:aws:iam::117088935455:role/cloudsec-ecs-task-execution-role",
+        "arn:aws:iam::117088935455:role/cloudsec-jwks-scheduler-role",
+        "arn:aws:iam::117088935455:role/cloudsec-jwks-sync-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-tenant-admin-provisioner"
+      ]
+    }
+  ]
+}

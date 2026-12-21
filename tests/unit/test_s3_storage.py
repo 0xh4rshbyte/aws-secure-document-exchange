@@ -258,6 +258,10 @@ def test_generate_download_url(storage, s3_client):
         None,
         "",
         "null",
+        " null ",
+        "null ",
+        " null",
+        " version-123 ",
     ],
 )
 def test_download_rejects_missing_or_null_version_id(storage, version_id):
@@ -403,7 +407,7 @@ def test_validate_object_content_rejects_mismatched_signatures(
 
 @pytest.mark.parametrize(
     "version_id",
-    [None, "", "null", "   ", 123],
+    [None, "", "null", "   ", 123, " null ", "version-123 "],
 )
 def test_validate_object_content_rejects_invalid_version(
     storage,
@@ -471,3 +475,27 @@ def test_validate_metadata_rejects_non_integer_content_length(
             expected_size=1024,
             expected_content_type="application/pdf",
         )
+
+
+def test_storage_client_uses_bounded_timeouts(monkeypatch):
+    created_client = MagicMock()
+    client_factory = MagicMock(return_value=created_client)
+
+    monkeypatch.setattr("app.services.storage.boto3.client", client_factory)
+
+    settings = SimpleNamespace(
+        aws_region="ap-south-1",
+        documents_bucket_name="cloudsec-documents-test",
+        documents_kms_key_arn=KMS_KEY_ARN,
+    )
+
+    S3StorageService(settings=settings)
+
+    client_factory.assert_called_once()
+    args, kwargs = client_factory.call_args
+
+    assert args == ("s3",)
+    assert kwargs["region_name"] == "ap-south-1"
+    assert kwargs["config"].connect_timeout == 2
+    assert kwargs["config"].read_timeout == 10
+    assert kwargs["config"].signature_version == "s3v4"

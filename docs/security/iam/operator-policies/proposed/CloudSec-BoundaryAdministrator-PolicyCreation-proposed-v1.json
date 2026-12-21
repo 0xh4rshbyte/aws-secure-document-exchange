@@ -1,0 +1,44 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateApprovedProjectBoundaryPolicies",
+      "Effect": "Allow",
+      "Action": "iam:CreatePolicy",
+      "Resource": [
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-CloudTrailCloudWatchLogsRole",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-api-gateway-cloudwatch",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-cleanup-lambda-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-cleanup-scheduler-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-expiry-lambda-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-expiry-scheduler-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-finalization-lambda-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-finalization-scheduler-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-version-hygiene-lambda-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-version-hygiene-scheduler-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-ec2-ssm-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-ecs-application-task",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-ecs-task-execution",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-jwks-scheduler-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-jwks-sync-lambda-role",
+        "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-tenant-admin-provisioner",
+        "arn:aws:iam::117088935455:policy/CloudSec-GitHubBackendImagePublishBoundary",
+        "arn:aws:iam::117088935455:policy/CloudSec-GitHubFrontendDeployBoundary",
+        "arn:aws:iam::117088935455:policy/CloudSec-GitHubLambdaSigningBoundary"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "Project",
+            "Environment",
+            "Name"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "PolicyName": "CloudSec-Storage-KMS",
+  "PolicyArn": "arn:aws:iam::117088935455:policy/CloudSec-Storage-KMS",
+  "DefaultVersionId": "v7",
+  "PolicyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "ManageProjectS3Buckets",
+        "Effect": "Allow",
+        "Action": [
+          "s3:CreateBucket",
+          "s3:DeleteBucket",
+          "s3:ListBucket",
+          "s3:ListBucketMultipartUploads",
+          "s3:GetAccelerateConfiguration",
+          "s3:GetBucketAcl",
+          "s3:GetBucketCORS",
+          "s3:PutBucketCORS",
+          "s3:GetBucketLocation",
+          "s3:GetBucketLogging",
+          "s3:PutBucketLogging",
+          "s3:GetBucketNotification",
+          "s3:PutBucketNotification",
+          "s3:GetBucketObjectLockConfiguration",
+          "s3:GetBucketOwnershipControls",
+          "s3:PutBucketOwnershipControls",
+          "s3:GetBucketPolicy",
+          "s3:PutBucketPolicy",
+          "s3:DeleteBucketPolicy",
+          "s3:GetBucketPublicAccessBlock",
+          "s3:PutBucketPublicAccessBlock",
+          "s3:GetReplicationConfiguration",
+          "s3:PutReplicationConfiguration",
+          "s3:GetBucketRequestPayment",
+          "s3:GetBucketTagging",
+          "s3:PutBucketTagging",
+          "s3:GetBucketVersioning",
+          "s3:PutBucketVersioning",
+          "s3:GetBucketWebsite",
+          "s3:GetEncryptionConfiguration",
+          "s3:PutEncryptionConfiguration",
+          "s3:GetLifecycleConfiguration",
+          "s3:PutLifecycleConfiguration",
+          "s3:ListBucketVersions"
+        ],
+        "Resource": [
+          "arn:aws:s3:::cloudsec-application-117088935455-*",
+          "arn:aws:s3:::cloudsec-identity-metadata-*",
+          "arn:aws:s3:::cloudsec-lambda-signing-117088935455-*",
+          "arn:aws:s3:::cloudsec-vpc-flowlogs-117088935455-*",
+          "arn:aws:s3:::cloudsec-cloudtrail-117088935455-*",
+          "arn:aws:s3:::cloudsec-s3-access-logs-117088935455-*",
+          "arn:aws:s3:::cloudsec-frontend-117088935455-*"
+        ]
+      },
+      {
+        "Sid": "ManageProjectS3Objects",
+        "Effect": "Allow",
+        "Action": [
+          "s3:AbortMultipartUpload",
+          "s3:DeleteObject",
+          "s3:DeleteObjectVersion",
+          "s3:GetObject",
+          "s3:GetObjectVersion",
+          "s3:GetObjectTagging",
+          "s3:ListMultipartUploadParts",
+          "s3:PutObject"
+        ],
+        "Resource": [
+          "arn:aws:s3:::cloudsec-application-117088935455-*/*",
+          "arn:aws:s3:::cloudsec-identity-metadata-*/*",
+          "arn:aws:s3:::cloudsec-lambda-signing-117088935455-*/*",
+          "arn:aws:s3:::cloudsec-vpc-flowlogs-117088935455-*/*",
+          "arn:aws:s3:::cloudsec-cloudtrail-117088935455-*/*",
+          "arn:aws:s3:::cloudsec-s3-access-logs-117088935455-*/*",
+          "arn:aws:s3:::cloudsec-frontend-117088935455-*/*"
+        ]
+      },
+      {
+        "Sid": "CreateProjectKmsKeys",
+        "Effect": "Allow",
+        "Action": "kms:CreateKey",
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1",
+            "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+            "aws:RequestTag/Environment": "dev"
+          }
+        }
+      },
+      {
+        "Sid": "ManageProjectKmsKeys",
+        "Effect": "Allow",
+        "Action": [
+          "kms:CancelKeyDeletion",
+          "kms:CreateGrant",
+          "kms:Decrypt",
+          "kms:DescribeKey",
+          "kms:DisableKeyRotation",
+          "kms:EnableKeyRotation",
+          "kms:Encrypt",
+          "kms:GenerateDataKey",
+          "kms:GenerateDataKeyWithoutPlaintext",
+          "kms:GetKeyPolicy",
+          "kms:GetKeyRotationStatus",
+          "kms:ListGrants",
+          "kms:ListResourceTags",
+          "kms:PutKeyPolicy",
+          "kms:RetireGrant",
+          "kms:RevokeGrant",
+          "kms:ScheduleKeyDeletion",
+          "kms:TagResource",
+          "kms:UntagResource"
+        ],
+        "Resource": "arn:aws:kms:ap-south-1:117088935455:key/*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1",
+            "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+            "aws:ResourceTag/Environment": "dev"
+          }
+        }
+      },
+      {
+        "Sid": "ReadKmsInventory",
+        "Effect": "Allow",
+        "Action": [
+          "kms:ListAliases",
+          "kms:ListKeys"
+        ],
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1"
+          }
+        }
+      },
+      {
+        "Sid": "CreateProjectKmsAliases",
+        "Effect": "Allow",
+        "Action": "kms:CreateAlias",
+        "Resource": "arn:aws:kms:ap-south-1:117088935455:alias/cloudsec-*"
+      },
+      {
+        "Sid": "CreateAliasForProjectKeys",
+        "Effect": "Allow",
+        "Action": "kms:CreateAlias",
+        "Resource": "arn:aws:kms:ap-south-1:117088935455:key/*",
+        "Condition": {
+          "StringEquals": {
+            "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+            "aws:ResourceTag/Environment": "dev"
+          }
+        }
+      },
+      {
+        "Sid": "DeleteProjectKmsAliases",
+        "Effect": "Allow",
+        "Action": "kms:DeleteAlias",
+        "Resource": "arn:aws:kms:ap-south-1:117088935455:alias/cloudsec-*"
+      },
+      {
+        "Sid": "DeleteAliasFromProjectKeys",
+        "Effect": "Allow",
+        "Action": "kms:DeleteAlias",
+        "Resource": "arn:aws:kms:ap-south-1:117088935455:key/*",
+        "Condition": {
+          "StringEquals": {
+            "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+            "aws:ResourceTag/Environment": "dev"
+          }
+        }
+      },
+      {
+        "Sid": "UpdateProjectKmsAliases",
+        "Effect": "Allow",
+        "Action": "kms:UpdateAlias",
+        "Resource": "arn:aws:kms:ap-south-1:117088935455:alias/cloudsec-*"
+      },
+      {
+        "Sid": "UpdateAliasForProjectKeys",
+        "Effect": "Allow",
+        "Action": "kms:UpdateAlias",
+        "Resource": "arn:aws:kms:ap-south-1:117088935455:key/*",
+        "Condition": {
+          "StringEquals": {
+            "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+            "aws:ResourceTag/Environment": "dev"
+          }
+        }
+      }
+    ]
+  }
+}

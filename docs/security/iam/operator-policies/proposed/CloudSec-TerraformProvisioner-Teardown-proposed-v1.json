@@ -1,0 +1,143 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DeleteRoleCloudsecDocumentCleanupLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-lambda-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecJwksSyncLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-jwks-sync-lambda-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentFinalizationLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-finalization-lambda-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentVersionHygieneLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-lambda-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentExpiryLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-expiry-lambda-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentCleanupSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-scheduler-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecJwksSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-jwks-scheduler-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentFinalizationSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-finalization-scheduler-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentVersionHygieneSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-scheduler-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentExpirySchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-expiry-scheduler-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudtrailcloudwatchlogsrole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/CloudTrailCloudWatchLogsRole"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecApiGatewayCloudwatch",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecEc2SsmRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecTenantAdminProvisioner",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-tenant-admin-provisioner"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecEcsTaskExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ecs-task-execution-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecEcsApplicationTaskRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ecs-application-task-role"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecGithubfrontenddeployrole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubFrontendDeployRole"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecGithublambdasigningrole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubLambdaSigningRole"
+    },
+    {
+      "Sid": "DeleteRoleCloudsecGithubbackendimagepublishrole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubBackendImagePublishRole"
+    },
+    {
+      "Sid": "DeleteGitHubActionsOidcProvider",
+      "Effect": "Allow",
+      "Action": "iam:DeleteOpenIDConnectProvider",
+      "Resource": "arn:aws:iam::117088935455:oidc-provider/token.actions.githubusercontent.com"
+    },
+    {
+      "Sid": "DeleteCloudFrontOriginAccessControls",
+      "Effect": "Allow",
+      "Action": "cloudfront:DeleteOriginAccessControl",
+      "Resource": "arn:aws:cloudfront::117088935455:origin-access-control/*"
+    },
+    {
+      "Sid": "DeleteCloudFrontCachePolicies",
+      "Effect": "Allow",
+      "Action": "cloudfront:DeleteCachePolicy",
+      "Resource": "arn:aws:cloudfront::117088935455:cache-policy/*"
+    },
+    {
+      "Sid": "DeleteCloudFrontResponseHeadersPolicies",
+      "Effect": "Allow",
+      "Action": "cloudfront:DeleteResponseHeadersPolicy",
+      "Resource": "arn:aws:cloudfront::117088935455:response-headers-policy/*"
+    }
+  ]
+}

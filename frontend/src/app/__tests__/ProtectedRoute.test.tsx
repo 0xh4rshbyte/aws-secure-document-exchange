@@ -58,6 +58,9 @@ describe("ProtectedRoute", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderProtectedRoute();
@@ -80,6 +83,9 @@ describe("ProtectedRoute", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderProtectedRoute();
@@ -94,6 +100,9 @@ describe("ProtectedRoute", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderProtectedRoute();
@@ -111,6 +120,9 @@ describe("ProtectedRoute", () => {
       error: "Missing required API scope",
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderProtectedRoute();

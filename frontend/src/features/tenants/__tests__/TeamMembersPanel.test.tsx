@@ -3,11 +3,17 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { tenantService } from "../../../lib/apiServices";
+import { invitationService, tenantService } from "../../../lib/apiServices";
 import TeamMembersPanel from "../TeamMembersPanel";
 import type { TenantMember, TenantRole } from "../../../types/api";
 
 vi.mock("../../../lib/apiServices", () => ({
+  invitationService: {
+    list: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+    create: vi.fn(),
+    revoke: vi.fn(),
+    accept: vi.fn(),
+  },
   tenantService: {
     listMembers: vi.fn(),
     changeMemberRole: vi.fn(),
@@ -85,6 +91,10 @@ function getMemberRow(userId: string) {
 beforeEach(() => {
   vi.resetAllMocks();
 
+  vi.mocked(invitationService.list).mockResolvedValue({
+    items: [],
+    next_cursor: null,
+  });
   mockTenantService.listMembers.mockResolvedValue(members);
   mockTenantService.changeMemberRole.mockResolvedValue({} as never);
   mockTenantService.deactivateMember.mockResolvedValue({} as never);

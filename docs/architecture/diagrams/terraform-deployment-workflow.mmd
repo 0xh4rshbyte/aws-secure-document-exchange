@@ -1,0 +1,41 @@
+flowchart TD
+    Trigger["Manual GitHub Actions workflow_dispatch"]
+    Guard["Repository and branch guards"]
+    Select["Select one of five development Terraform roots"]
+
+    PlanEnv["GitHub environment: terraform-plan"]
+    PlanRole["Dedicated Terraform plan OIDC role"]
+    Validate["Validate configuration and prerequisites"]
+    Handoff["Resolve and validate root handoffs"]
+    SavedPlan["Generate saved Terraform plan"]
+    Provenance["Capture plan and state provenance"]
+    Artifact["Upload terraform-dev-plan artifact<br/>One-day retention"]
+
+    Decision{"Apply explicitly enabled?"}
+    ApplyEnv["GitHub environment: terraform-dev-apply"]
+    ApplyRole["Separate Terraform apply OIDC role"]
+    Download["Download saved plan"]
+    Verify["Verify plan provenance"]
+    Apply["Apply the exact saved plan"]
+    Attestation["Publish applied-state attestation"]
+
+    Bootstrap["Separate bootstrap root<br/>Local state and backend setup"]
+
+    Trigger --> Guard
+    Guard --> Select
+    Select --> PlanEnv
+    PlanEnv --> PlanRole
+    PlanRole --> Validate
+    Validate --> Handoff
+    Handoff --> SavedPlan
+    SavedPlan --> Provenance
+    Provenance --> Artifact
+    Artifact --> Decision
+
+    Decision -->|No; default| Complete["Plan only; no infrastructure changes"]
+    Decision -->|Yes| ApplyEnv
+    ApplyEnv --> ApplyRole
+    ApplyRole --> Download
+    Download --> Verify
+    Verify --> Apply
+    Apply --> Attestation

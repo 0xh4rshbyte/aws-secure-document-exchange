@@ -16,16 +16,48 @@ import { Hub } from "aws-amplify/utils";
 import { amplifyConfigured } from "../../lib/amplify";
 import { AuthContext, type AuthStatus } from "./authContext";
 import { queryClient } from "../../lib/queryClient";
+import {
+  getMockUser,
+  getStoredMockRole,
+  mockAuthEnabled,
+  storeMockRole,
+  type MockRole,
+} from "./mockAuth";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthStatus>("loading");
-  const [user, setUser] = useState<GetCurrentUserOutput | null>(null);
+  const [mockRole, setMockRole] = useState<MockRole | null>(
+    () => (mockAuthEnabled ? getStoredMockRole() : null),
+  );
+  const [status, setStatus] = useState<AuthStatus>(() =>
+    mockAuthEnabled
+      ? mockRole
+        ? "authenticated"
+        : "unauthenticated"
+      : "loading",
+  );
+  const [user, setUser] = useState<GetCurrentUserOutput | null>(() =>
+    mockAuthEnabled && mockRole ? getMockUser(mockRole) : null,
+  );
   const [error, setError] = useState<string | null>(null);
-  const authenticatedUserIdRef = useRef<string | null>(null);
+  const authenticatedUserIdRef = useRef<string | null>(
+    mockAuthEnabled && mockRole ? getMockUser(mockRole).userId : null,
+  );
   const authOperationRef = useRef(0);
 
   const refreshSession = useCallback(async () => {
     const operation = ++authOperationRef.current;
+
+    if (mockAuthEnabled) {
+      const role = getStoredMockRole();
+      queryClient.clear();
+      authenticatedUserIdRef.current = role ? getMockUser(role).userId : null;
+      setMockRole(role);
+      setUser(role ? getMockUser(role) : null);
+      setError(null);
+      setStatus(role ? "authenticated" : "unauthenticated");
+      return;
+    }
+
     if (!amplifyConfigured) {
       queryClient.clear();
       authenticatedUserIdRef.current = null;
@@ -90,8 +122,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const switchMockRole = useCallback(async (role: MockRole) => {
+    if (!mockAuthEnabled) {
+      throw new Error("Local mock authentication is not enabled.");
+    }
+
+    authOperationRef.current += 1;
+    storeMockRole(role);
+    queryClient.clear();
+    const mockUser = getMockUser(role);
+    authenticatedUserIdRef.current = mockUser.userId;
+    setMockRole(role);
+    setUser(mockUser);
+    setError(null);
+    setStatus("authenticated");
+  }, []);
+
   const logout = useCallback(async () => {
     const operation = ++authOperationRef.current;
+
+    if (mockAuthEnabled) {
+      storeMockRole(null);
+      queryClient.clear();
+      authenticatedUserIdRef.current = null;
+      setMockRole(null);
+      setUser(null);
+      setError(null);
+      setStatus("unauthenticated");
+      return;
+    }
+
     try {
       await signOut();
 
@@ -112,9 +172,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const initialize = () => {
-      void refreshSession();
-    };
+    if (mockAuthEnabled) {
+      return;
+    }
 
     const stopListening = Hub.listen("auth", ({ payload }) => {
       const event = payload.event;
@@ -132,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authenticatedUserIdRef.current = null;
         queryClient.clear();
         setUser(null);
+        setError(null);
         setStatus("unauthenticated");
       }
 
@@ -145,9 +206,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    initialize();
+    const initialRefreshTimeout = window.setTimeout(() => {
+      void refreshSession();
+    }, 0);
 
-    return () => stopListening();
+    return () => {
+      window.clearTimeout(initialRefreshTimeout);
+      stopListening();
+    };
   }, [refreshSession]);
 
   const value = useMemo(
@@ -155,10 +221,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       error,
+      isMockMode: mockAuthEnabled,
+      mockRole,
       refreshSession,
       logout,
+      switchMockRole,
     }),
-    [status, user, error, refreshSession, logout],
+    [
+      status,
+      user,
+      error,
+      mockRole,
+      refreshSession,
+      logout,
+      switchMockRole,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

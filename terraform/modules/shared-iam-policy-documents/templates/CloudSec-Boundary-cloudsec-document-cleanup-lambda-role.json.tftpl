@@ -1,0 +1,49 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "QueryPendingDocumentCleanupIndex",
+      "Effect": "Allow",
+      "Action": "dynamodb:Query",
+      "Resource": "${pending_cleanup_index_arn}"
+    },
+    {
+      "Sid": "UpdateDocumentCleanupState",
+      "Effect": "Allow",
+      "Action": "dynamodb:UpdateItem",
+      "Resource": "${submissions_table_arn}"
+    },
+    {
+      "Sid": "ListTenantObjectVersions",
+      "Effect": "Allow",
+      "Action": "s3:ListBucketVersions",
+      "Resource": "${application_bucket_arn}",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": ["tenants/*"]
+        }
+      }
+    },
+    {
+      "Sid": "DeleteTenantObjectVersions",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObjectVersion",
+      "Resource": "${application_tenant_objects_arn}"
+    },
+    {
+      "Sid": "LambdaLogging",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "${log_stream_arn}"
+    },
+    {
+      "Sid": "SendLambdaFailureRecordsToSQS",
+      "Effect": "Allow",
+      "Action": "sqs:SendMessage",
+      "Resource": "${failure_queue_arn}"
+    }
+  ]
+}

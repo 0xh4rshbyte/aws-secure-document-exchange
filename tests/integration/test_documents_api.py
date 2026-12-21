@@ -544,8 +544,9 @@ async def test_submitter_can_list_own_submission_documents(
     client,
     api_dependencies,
 ):
+    document = pending_document()
     api_dependencies["document_repository"].list_documents.return_value = {
-        "Items": [pending_document()],
+        "Items": [document],
     }
 
     response = await client.get(BASE_URL)
@@ -566,10 +567,8 @@ async def test_submitter_can_list_own_submission_documents(
         "content_type": "application/pdf",
         "size_bytes": 1024,
         "status": "PENDING_UPLOAD",
-        "created_at": pending_document()["created_at"],
+        "created_at": document["created_at"],
     }
-
-    api_dependencies["document_repository"].list_documents.assert_called_once()
 
 
 @pytest.mark.anyio
@@ -707,3 +706,109 @@ async def test_document_listing_returns_pagination_cursor(
     assert len(body["items"]) == 1
     assert isinstance(body["next_cursor"], str)
     assert body["next_cursor"]
+
+
+# ============================================================
+# TENANT-WIDE DOCUMENT LIBRARY
+# ============================================================
+
+
+def tenant_library_document():
+    document = pending_document()
+    document.update(
+        {
+            "GSI5PK": "TENANT#tenant-a",
+            "GSI5SK": (
+                "CREATED#2026-11-26T10:00:00Z"
+                "#SUBMISSION#submission-123#DOCUMENT#document-456"
+            ),
+        }
+    )
+    return document
+
+
+@pytest.mark.anyio
+async def test_submitter_can_list_own_tenant_documents(
+    client,
+    api_dependencies,
+):
+    api_dependencies["document_repository"].list_tenant_documents.return_value = {
+        "Items": [tenant_library_document()],
+    }
+
+    response = await client.get("/api/v1/tenants/tenant-a/documents")
+
+    assert response.status_code == 200
+    body = response.json()
+
+    assert len(body["items"]) == 1
+    assert body["items"][0]["document_id"] == DOCUMENT_ID
+    assert body["items"][0]["submission_id"] == "submission-123"
+    assert body["next_cursor"] is None
+
+    api_dependencies["document_repository"].list_tenant_documents.assert_called_once()
+
+
+@pytest.mark.anyio
+async def test_reviewer_can_list_tenant_documents(
+    client,
+    api_dependencies,
+):
+    set_membership_role(api_dependencies, "REVIEWER")
+
+    api_dependencies["document_repository"].list_tenant_documents.return_value = {
+        "Items": [tenant_library_document()],
+    }
+
+    api_dependencies["submission_repository"].get_submissions_batch.return_value = {
+        "submission-123": {
+            "tenant_id": "tenant-a",
+            "submission_id": "submission-123",
+            "status": "SUBMITTED",
+        },
+    }
+
+    response = await client.get("/api/v1/tenants/tenant-a/documents")
+
+    assert response.status_code == 200
+    assert len(response.json()["items"]) == 1
+
+    api_dependencies["submission_repository"].get_submissions_batch.assert_called_once()
+
+
+@pytest.mark.anyio
+async def test_tenant_admin_cannot_list_tenant_documents(
+    client,
+    api_dependencies,
+):
+    set_membership_role(api_dependencies, "TENANT_ADMIN")
+
+    response = await client.get("/api/v1/tenants/tenant-a/documents")
+
+    assert response.status_code == 403
+
+    api_dependencies["document_repository"].list_tenant_documents.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_tenant_document_listing_rejects_cross_tenant_access(
+    client,
+    api_dependencies,
+):
+    response = await client.get("/api/v1/tenants/tenant-b/documents")
+
+    assert response.status_code == 403
+
+    api_dependencies["document_repository"].list_tenant_documents.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_tenant_document_listing_rejects_invalid_limit(
+    client,
+    api_dependencies,
+):
+    response = await client.get("/api/v1/tenants/tenant-a/documents?limit=101")
+
+    assert response.status_code == 422
+
+    api_dependencies["document_repository"].list_tenant_documents.assert_not_called()

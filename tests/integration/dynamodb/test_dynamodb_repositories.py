@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from botocore.exceptions import ClientError
 
 from app.repositories.document import (
     DocumentAlreadyExistsError,
@@ -18,6 +19,10 @@ from app.repositories.submission import (
     SubmissionStateConflictError,
 )
 from app.services.documents import get_document_expiry_shard
+
+
+def seed_submission(repository, submission):
+    repository.table.put_item(Item=submission)
 
 
 def create_document(
@@ -83,15 +88,60 @@ def create_audit_event(
     }
 
 
+def create_business_audit_event(
+    event_type,
+    event_id="business-event-001",
+    submission_id="submission-001",
+    document_id=None,
+):
+    timestamp = "2026-11-24T10:30:00Z"
+
+    event = {
+        "PK": f"TENANT#tenant-a#SUBMISSION#{submission_id}",
+        "SK": f"EVENT#{timestamp}#{event_id}",
+        "GSI1PK": "TENANT#tenant-a",
+        "GSI1SK": f"EVENT#{timestamp}#{event_id}",
+        "entity_type": "AUDIT_EVENT",
+        "tenant_id": "tenant-a",
+        "submission_id": submission_id,
+        "event_id": event_id,
+        "event_type": event_type,
+        "actor_id": "user-a",
+        "actor_role": "SUBMITTER",
+        "timestamp": timestamp,
+        "request_id": "request-business-audit-001",
+    }
+
+    if document_id is not None:
+        event["document_id"] = document_id
+
+    if event_type in {
+        "DOCUMENT_UPLOAD_RESERVED",
+        "DOCUMENT_UPLOAD_COMPLETED",
+    }:
+        event["size_bytes"] = 1024
+        event["content_type"] = "application/pdf"
+
+    return event
+
+
 def test_submission_create_and_retrieve(
     dynamodb_repositories,
     submission_factory,
 ):
     repository = dynamodb_repositories["submissions"]
 
+    put_membership(
+        dynamodb_repositories,
+        user_id="user-a",
+        tenant_id="tenant-a",
+        role="SUBMITTER",
+        status="ACTIVE",
+    )
+
     submission = submission_factory()
 
-    repository.create_submission(submission)
+    repository.create_submission(submission, "user-a")
 
     result = repository.get_submission(
         "tenant-a",
@@ -110,12 +160,61 @@ def test_duplicate_submission_is_rejected(
 ):
     repository = dynamodb_repositories["submissions"]
 
+    put_membership(
+        dynamodb_repositories,
+        user_id="user-a",
+        tenant_id="tenant-a",
+        role="SUBMITTER",
+        status="ACTIVE",
+    )
+
     submission = submission_factory()
 
-    repository.create_submission(submission)
+    repository.create_submission(submission, "user-a")
 
     with pytest.raises(SubmissionAlreadyExistsError):
-        repository.create_submission(submission)
+        repository.create_submission(submission, "user-a")
+
+
+@pytest.mark.parametrize(
+    ("role", "status"),
+    [
+        ("SUBMITTER", "INACTIVE"),
+        ("REVIEWER", "ACTIVE"),
+    ],
+)
+def test_submission_creation_rejects_inactive_or_changed_membership(
+    dynamodb_repositories,
+    submission_factory,
+    role,
+    status,
+):
+    repository = dynamodb_repositories["submissions"]
+
+    put_membership(
+        dynamodb_repositories,
+        user_id="user-a",
+        tenant_id="tenant-a",
+        role=role,
+        status=status,
+    )
+
+    submission = submission_factory(
+        tenant_id="tenant-a",
+        submission_id="submission-001",
+        owner_id="user-a",
+    )
+
+    with pytest.raises(SubmissionActorAuthorizationError):
+        repository.create_submission(submission, "user-a")
+
+    assert (
+        repository.get_submission(
+            "tenant-a",
+            "submission-001",
+        )
+        is None
+    )
 
 
 def test_submission_partition_isolation(
@@ -124,11 +223,12 @@ def test_submission_partition_isolation(
 ):
     repository = dynamodb_repositories["submissions"]
 
-    repository.create_submission(
+    seed_submission(
+        repository,
         submission_factory(
             tenant_id="tenant-a",
             submission_id="submission-001",
-        )
+        ),
     )
 
     assert (
@@ -146,18 +246,20 @@ def test_owner_index_returns_only_owner_submissions(
 ):
     repository = dynamodb_repositories["submissions"]
 
-    repository.create_submission(
+    seed_submission(
+        repository,
         submission_factory(
             submission_id="submission-001",
             owner_id="user-a",
-        )
+        ),
     )
 
-    repository.create_submission(
+    seed_submission(
+        repository,
         submission_factory(
             submission_id="submission-002",
             owner_id="user-b",
-        )
+        ),
     )
 
     result = repository.list_submitter_submissions(
@@ -176,18 +278,20 @@ def test_reviewer_query_is_tenant_scoped(
 ):
     repository = dynamodb_repositories["submissions"]
 
-    repository.create_submission(
+    seed_submission(
+        repository,
         submission_factory(
             tenant_id="tenant-a",
             submission_id="submission-001",
-        )
+        ),
     )
 
-    repository.create_submission(
+    seed_submission(
+        repository,
         submission_factory(
             tenant_id="tenant-b",
             submission_id="submission-002",
-        )
+        ),
     )
 
     result = repository.list_reviewer_submissions(
@@ -280,12 +384,15 @@ def test_list_memberships_returns_all_tenants_for_user(
     for membership in memberships:
         table.put_item(Item=membership)
 
-    result = repository.list_memberships("discovery-user")
+    result = repository.list_memberships("discovery-user", limit=10)
 
-    assert len(result) == 2
-    assert {item["tenant_id"] for item in result} == {"tenant-alpha", "tenant-beta"}
+    assert len(result["Items"]) == 2
+    assert {item["tenant_id"] for item in result["Items"]} == {
+        "tenant-alpha",
+        "tenant-beta",
+    }
 
-    assert all(item["user_id"] == "discovery-user" for item in result)
+    assert all(item["user_id"] == "discovery-user" for item in result["Items"])
 
 
 def test_list_memberships_returns_empty_list_for_unknown_user(
@@ -293,9 +400,12 @@ def test_list_memberships_returns_empty_list_for_unknown_user(
 ):
     repository = dynamodb_repositories["memberships"]
 
-    result = repository.list_memberships("user-with-no-memberships")
+    result = repository.list_memberships(
+        "user-with-no-memberships",
+        limit=20,
+    )
 
-    assert result == []
+    assert result["Items"] == []
 
 
 def test_list_memberships_handles_pagination(
@@ -337,26 +447,31 @@ def test_list_memberships_handles_pagination(
         calls.append(kwargs)
         return responses.pop(0)
 
-    monkeypatch.setattr(
-        repository.table,
-        "query",
-        fake_query,
+    monkeypatch.setattr(repository.table, "query", fake_query)
+
+    result_first = repository.list_memberships(
+        "pagination-user",
+        limit=1,
     )
 
-    result = repository.list_memberships("pagination-user")
+    result_second = repository.list_memberships(
+        "pagination-user",
+        limit=1,
+        exclusive_start_key=result_first["LastEvaluatedKey"],
+    )
 
-    assert len(result) == 2
-    assert [item["tenant_id"] for item in result] == ["tenant-alpha", "tenant-beta"]
+    assert result_first["Items"][0]["tenant_id"] == "tenant-alpha"
+    assert result_second["Items"][0]["tenant_id"] == "tenant-beta"
 
     assert len(calls) == 2
+
+    assert calls[0]["Limit"] == 1
     assert calls[0]["ConsistentRead"] is True
     assert "ExclusiveStartKey" not in calls[0]
 
-    assert calls[1]["ExclusiveStartKey"] == {
-        "PK": "USER#pagination-user",
-        "SK": "TENANT#tenant-alpha",
-    }
+    assert calls[1]["Limit"] == 1
     assert calls[1]["ConsistentRead"] is True
+    assert calls[1]["ExclusiveStartKey"] == first_page["LastEvaluatedKey"]
 
 
 def test_list_tenant_members_returns_only_members_of_requested_tenant(
@@ -416,17 +531,24 @@ def test_list_tenant_members_returns_only_members_of_requested_tenant(
     for membership in memberships:
         table.put_item(Item=membership)
 
-    result = repository.list_tenant_members("tenant-alpha")
+    result = repository.list_tenant_members(
+        "tenant-alpha",
+        limit=10,
+    )
 
-    assert len(result) == 3
+    assert len(result["Items"]) == 3
 
-    assert {item["user_id"] for item in result} == {"user-a", "user-b", "user-c"}
+    assert {item["user_id"] for item in result["Items"]} == {
+        "user-a",
+        "user-b",
+        "user-c",
+    }
 
-    assert all(item["tenant_id"] == "tenant-alpha" for item in result)
+    assert all(item["tenant_id"] == "tenant-alpha" for item in result["Items"])
 
-    assert {item["status"] for item in result} == {"ACTIVE", "INACTIVE"}
+    assert {item["status"] for item in result["Items"]} == {"ACTIVE", "INACTIVE"}
 
-    assert all("role" in item and "created_at" in item for item in result)
+    assert all("role" in item and "created_at" in item for item in result["Items"])
 
 
 def test_list_tenant_members_handles_pagination(
@@ -470,32 +592,32 @@ def test_list_tenant_members_handles_pagination(
         calls.append(kwargs)
         return responses.pop(0)
 
-    monkeypatch.setattr(
-        repository.table,
-        "query",
-        fake_query,
+    monkeypatch.setattr(repository.table, "query", fake_query)
+
+    result_first = repository.list_tenant_members(
+        "tenant-alpha",
+        limit=1,
     )
 
-    result = repository.list_tenant_members("tenant-alpha")
+    result_second = repository.list_tenant_members(
+        "tenant-alpha",
+        limit=1,
+        exclusive_start_key=result_first["LastEvaluatedKey"],
+    )
 
-    assert len(result) == 2
-
-    assert [item["user_id"] for item in result] == ["user-a", "user-b"]
+    assert result_first["Items"][0]["user_id"] == "user-a"
+    assert result_second["Items"][0]["user_id"] == "user-b"
 
     assert len(calls) == 2
 
     for call in calls:
         assert call["IndexName"] == "TenantMembersIndex"
+        assert call["Limit"] == 1
         assert "ConsistentRead" not in call
 
     assert "ExclusiveStartKey" not in calls[0]
 
-    assert calls[1]["ExclusiveStartKey"] == {
-        "PK": "USER#user-a",
-        "SK": "TENANT#tenant-alpha",
-        "GSI1PK": "TENANT#tenant-alpha",
-        "GSI1SK": "USER#user-a",
-    }
+    assert calls[1]["ExclusiveStartKey"] == first_page["LastEvaluatedKey"]
 
 
 def test_document_creation_updates_pending_counter_atomically(
@@ -505,7 +627,7 @@ def test_document_creation_updates_pending_counter_atomically(
     submissions = dynamodb_repositories["submissions"]
     documents = dynamodb_repositories["documents"]
 
-    submissions.create_submission(submission_factory())
+    seed_submission(submissions, submission_factory())
 
     document = create_document()
 
@@ -537,7 +659,7 @@ def test_duplicate_document_creation_rolls_back_counter(
     submissions = dynamodb_repositories["submissions"]
     documents = dynamodb_repositories["documents"]
 
-    submissions.create_submission(submission_factory())
+    seed_submission(submissions, submission_factory())
 
     document = create_document()
 
@@ -561,7 +683,7 @@ def test_document_creation_rejects_wrong_owner(
     submissions = dynamodb_repositories["submissions"]
     documents = dynamodb_repositories["documents"]
 
-    submissions.create_submission(submission_factory())
+    seed_submission(submissions, submission_factory())
 
     document = create_document(owner_id="user-b")
 
@@ -591,7 +713,7 @@ def test_document_upload_updates_document_and_counters_atomically(
     submissions = dynamodb_repositories["submissions"]
     documents = dynamodb_repositories["documents"]
 
-    submissions.create_submission(submission_factory())
+    seed_submission(submissions, submission_factory())
 
     document = create_document()
     documents.create_document(document)
@@ -642,7 +764,7 @@ def test_failed_document_upload_rolls_back_submission_counters(
     submissions = dynamodb_repositories["submissions"]
     documents = dynamodb_repositories["documents"]
 
-    submissions.create_submission(submission_factory())
+    seed_submission(submissions, submission_factory())
 
     with pytest.raises(DocumentNotFoundError):
         missing_document = create_document(document_id="missing-document")
@@ -710,10 +832,11 @@ def test_submission_transition_and_audit_write_are_atomic(
 ):
     submissions = dynamodb_repositories["submissions"]
 
-    submissions.create_submission(
+    seed_submission(
+        submissions,
         submission_factory(
             uploaded_document_count=1,
-        )
+        ),
     )
 
     put_membership(
@@ -766,10 +889,11 @@ def test_stale_submission_version_is_rejected(
 ):
     submissions = dynamodb_repositories["submissions"]
 
-    submissions.create_submission(
+    seed_submission(
+        submissions,
         submission_factory(
             uploaded_document_count=1,
-        )
+        ),
     )
 
     put_membership(
@@ -818,10 +942,11 @@ def test_duplicate_audit_event_rolls_back_status_transition(
     submissions = dynamodb_repositories["submissions"]
     audit = dynamodb_repositories["audit"]
 
-    submissions.create_submission(
+    seed_submission(
+        submissions,
         submission_factory(
             uploaded_document_count=1,
-        )
+        ),
     )
 
     put_membership(
@@ -847,11 +972,12 @@ def test_duplicate_audit_event_rolls_back_status_transition(
         actor_role="SUBMITTER",
     )
 
-    submissions.create_submission(
+    seed_submission(
+        submissions,
         submission_factory(
             submission_id="submission-002",
             uploaded_document_count=1,
-        )
+        ),
     )
 
     with pytest.raises(SubmissionStateConflictError):
@@ -1083,11 +1209,12 @@ def test_submission_transition_requires_completed_documents(
     submissions = dynamodb_repositories["submissions"]
     audit = dynamodb_repositories["audit"]
 
-    submissions.create_submission(
+    seed_submission(
+        submissions,
         submission_factory(
             pending_document_count=pending_document_count,
             uploaded_document_count=uploaded_document_count,
-        )
+        ),
     )
 
     put_membership(
@@ -1138,7 +1265,7 @@ def test_document_count_quota_is_enforced_atomically(
     submissions = dynamodb_repositories["submissions"]
     documents = dynamodb_repositories["documents"]
 
-    submissions.create_submission(submission_factory(total_document_count=10))
+    seed_submission(submissions, submission_factory(total_document_count=10))
 
     with pytest.raises(DocumentQuotaExceededError):
         documents.create_document(create_document())
@@ -1157,7 +1284,7 @@ def test_submission_byte_quota_is_enforced_at_boundary(
     documents = dynamodb_repositories["documents"]
 
     limit = 50 * 1024 * 1024
-    submissions.create_submission(submission_factory(total_document_bytes=limit - 1024))
+    seed_submission(submissions, submission_factory(total_document_bytes=limit - 1024))
 
     documents.create_document(create_document(size_bytes=1024))
 
@@ -1181,7 +1308,7 @@ def test_document_completion_moves_pending_bytes_to_uploaded_bytes(
     submissions = dynamodb_repositories["submissions"]
     documents = dynamodb_repositories["documents"]
 
-    submissions.create_submission(submission_factory())
+    seed_submission(submissions, submission_factory())
 
     document = create_document(size_bytes=2048)
     documents.create_document(document)
@@ -1608,10 +1735,11 @@ def test_submission_transition_rejects_unauthorized_membership(
     submissions = dynamodb_repositories["submissions"]
     audit = dynamodb_repositories["audit"]
 
-    submissions.create_submission(
+    seed_submission(
+        submissions,
         submission_factory(
             uploaded_document_count=1,
-        )
+        ),
     )
 
     put_membership(
@@ -1651,3 +1779,321 @@ def test_submission_transition_rejects_unauthorized_membership(
     )
 
     assert events["Items"] == []
+
+
+def test_submission_creation_and_audit_event_are_atomic(
+    dynamodb_repositories,
+    dynamodb_local,
+    submission_factory,
+):
+    submissions = dynamodb_repositories["submissions"]
+    audit_table = dynamodb_local.Table("cloudsec-test-audit-events")
+
+    put_membership(
+        dynamodb_repositories,
+        user_id="user-a",
+        tenant_id="tenant-a",
+        role="SUBMITTER",
+        status="ACTIVE",
+    )
+
+    submission = submission_factory()
+    event = create_business_audit_event(
+        "SUBMISSION_CREATED",
+        event_id="submission-created-001",
+    )
+
+    submissions.create_submission(
+        submission,
+        "user-a",
+        audit_event=event,
+    )
+
+    stored_submission = submissions.get_submission(
+        "tenant-a",
+        "submission-001",
+    )
+    stored_event = audit_table.get_item(
+        Key={"PK": event["PK"], "SK": event["SK"]},
+        ConsistentRead=True,
+    ).get("Item")
+
+    assert stored_submission is not None
+    assert stored_submission["status"] == "DRAFT"
+    assert stored_event == event
+
+
+def test_submission_creation_audit_collision_rolls_back_submission(
+    dynamodb_repositories,
+    dynamodb_local,
+    submission_factory,
+):
+    submissions = dynamodb_repositories["submissions"]
+    audit_table = dynamodb_local.Table("cloudsec-test-audit-events")
+
+    put_membership(
+        dynamodb_repositories,
+        user_id="user-a",
+        tenant_id="tenant-a",
+        role="SUBMITTER",
+        status="ACTIVE",
+    )
+
+    submission = submission_factory()
+    event = create_business_audit_event(
+        "SUBMISSION_CREATED",
+        event_id="submission-created-collision-001",
+    )
+    audit_table.put_item(Item=event)
+
+    with pytest.raises(ClientError) as exc_info:
+        submissions.create_submission(
+            submission,
+            "user-a",
+            audit_event=event,
+        )
+
+    assert exc_info.value.response["Error"]["Code"] == "TransactionCanceledException"
+    assert (
+        submissions.get_submission(
+            "tenant-a",
+            "submission-001",
+        )
+        is None
+    )
+
+    stored_event = audit_table.get_item(
+        Key={"PK": event["PK"], "SK": event["SK"]},
+        ConsistentRead=True,
+    ).get("Item")
+    assert stored_event == event
+
+
+def test_document_reservation_and_audit_event_are_atomic(
+    dynamodb_repositories,
+    dynamodb_local,
+    submission_factory,
+):
+    submissions = dynamodb_repositories["submissions"]
+    documents = dynamodb_repositories["documents"]
+    audit_table = dynamodb_local.Table("cloudsec-test-audit-events")
+
+    seed_submission(submissions, submission_factory())
+
+    document = create_document()
+    event = create_business_audit_event(
+        "DOCUMENT_UPLOAD_RESERVED",
+        event_id="document-reserved-001",
+        document_id="document-001",
+    )
+
+    documents.create_document(
+        document,
+        audit_event=event,
+    )
+
+    stored_submission = submissions.get_submission(
+        "tenant-a",
+        "submission-001",
+    )
+    stored_document = documents.get_document(
+        "tenant-a",
+        "submission-001",
+        "document-001",
+    )
+    stored_event = audit_table.get_item(
+        Key={"PK": event["PK"], "SK": event["SK"]},
+        ConsistentRead=True,
+    ).get("Item")
+
+    assert stored_submission["pending_document_count"] == 1
+    assert stored_submission["pending_document_bytes"] == 1024
+    assert stored_submission["total_document_count"] == 1
+    assert stored_submission["total_document_bytes"] == 1024
+    assert stored_document is not None
+    assert stored_document["status"] == "PENDING_UPLOAD"
+    assert stored_event == event
+
+
+def test_document_reservation_audit_collision_rolls_back_all_writes(
+    dynamodb_repositories,
+    dynamodb_local,
+    submission_factory,
+):
+    submissions = dynamodb_repositories["submissions"]
+    documents = dynamodb_repositories["documents"]
+    audit_table = dynamodb_local.Table("cloudsec-test-audit-events")
+
+    seed_submission(submissions, submission_factory())
+
+    document = create_document()
+    event = create_business_audit_event(
+        "DOCUMENT_UPLOAD_RESERVED",
+        event_id="document-reserved-collision-001",
+        document_id="document-001",
+    )
+    audit_table.put_item(Item=event)
+
+    with pytest.raises(ClientError) as exc_info:
+        documents.create_document(
+            document,
+            audit_event=event,
+        )
+
+    assert exc_info.value.response["Error"]["Code"] == "TransactionCanceledException"
+
+    stored_submission = submissions.get_submission(
+        "tenant-a",
+        "submission-001",
+    )
+
+    assert stored_submission["pending_document_count"] == 0
+    assert stored_submission["pending_document_bytes"] == 0
+    assert stored_submission["total_document_count"] == 0
+    assert stored_submission["total_document_bytes"] == 0
+    assert (
+        documents.get_document(
+            "tenant-a",
+            "submission-001",
+            "document-001",
+        )
+        is None
+    )
+
+    stored_event = audit_table.get_item(
+        Key={"PK": event["PK"], "SK": event["SK"]},
+        ConsistentRead=True,
+    ).get("Item")
+    assert stored_event == event
+
+
+def test_document_completion_and_audit_event_are_atomic(
+    dynamodb_repositories,
+    dynamodb_local,
+    submission_factory,
+):
+    submissions = dynamodb_repositories["submissions"]
+    documents = dynamodb_repositories["documents"]
+    audit_table = dynamodb_local.Table("cloudsec-test-audit-events")
+
+    seed_submission(submissions, submission_factory())
+
+    document = create_document()
+    documents.create_document(document)
+
+    event = create_business_audit_event(
+        "DOCUMENT_UPLOAD_COMPLETED",
+        event_id="document-completed-001",
+        document_id="document-001",
+    )
+
+    shard = document["GSI3PK"].split("#")[-1]
+    uploaded_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    documents.mark_document_uploaded(
+        tenant_id="tenant-a",
+        submission_id="submission-001",
+        document_id="document-001",
+        uploaded_at=uploaded_at,
+        version_id="s3-version-audit-001",
+        owner_id="user-a",
+        size_bytes=1024,
+        pending_gsi3_pk=document["GSI3PK"],
+        pending_gsi3_sk=document["GSI3SK"],
+        uploaded_gsi3_pk=f"UPLOADED#{shard}",
+        uploaded_gsi3_sk=(f"{document['upload_hygiene_after']}#document-001"),
+        upload_url_expires_at=document["upload_url_expires_at"],
+        upload_hygiene_after=document["upload_hygiene_after"],
+        audit_event=event,
+    )
+
+    stored_submission = submissions.get_submission(
+        "tenant-a",
+        "submission-001",
+    )
+    stored_document = documents.get_document(
+        "tenant-a",
+        "submission-001",
+        "document-001",
+    )
+    stored_event = audit_table.get_item(
+        Key={"PK": event["PK"], "SK": event["SK"]},
+        ConsistentRead=True,
+    ).get("Item")
+
+    assert stored_submission["pending_document_count"] == 0
+    assert stored_submission["pending_document_bytes"] == 0
+    assert stored_submission["uploaded_document_count"] == 1
+    assert stored_submission["uploaded_document_bytes"] == 1024
+    assert stored_document["status"] == "UPLOADED"
+    assert stored_document["version_id"] == "s3-version-audit-001"
+    assert stored_event == event
+
+
+def test_document_completion_audit_collision_rolls_back_all_writes(
+    dynamodb_repositories,
+    dynamodb_local,
+    submission_factory,
+):
+    submissions = dynamodb_repositories["submissions"]
+    documents = dynamodb_repositories["documents"]
+    audit_table = dynamodb_local.Table("cloudsec-test-audit-events")
+
+    seed_submission(submissions, submission_factory())
+
+    document = create_document()
+    documents.create_document(document)
+
+    event = create_business_audit_event(
+        "DOCUMENT_UPLOAD_COMPLETED",
+        event_id="document-completed-collision-001",
+        document_id="document-001",
+    )
+    audit_table.put_item(Item=event)
+
+    shard = document["GSI3PK"].split("#")[-1]
+    uploaded_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    with pytest.raises(ClientError) as exc_info:
+        documents.mark_document_uploaded(
+            tenant_id="tenant-a",
+            submission_id="submission-001",
+            document_id="document-001",
+            uploaded_at=uploaded_at,
+            version_id="s3-version-audit-collision",
+            owner_id="user-a",
+            size_bytes=1024,
+            pending_gsi3_pk=document["GSI3PK"],
+            pending_gsi3_sk=document["GSI3SK"],
+            uploaded_gsi3_pk=f"UPLOADED#{shard}",
+            uploaded_gsi3_sk=(f"{document['upload_hygiene_after']}#document-001"),
+            upload_url_expires_at=document["upload_url_expires_at"],
+            upload_hygiene_after=document["upload_hygiene_after"],
+            audit_event=event,
+        )
+
+    assert exc_info.value.response["Error"]["Code"] == "TransactionCanceledException"
+
+    stored_submission = submissions.get_submission(
+        "tenant-a",
+        "submission-001",
+    )
+    stored_document = documents.get_document(
+        "tenant-a",
+        "submission-001",
+        "document-001",
+    )
+
+    assert stored_submission["pending_document_count"] == 1
+    assert stored_submission["pending_document_bytes"] == 1024
+    assert stored_submission["uploaded_document_count"] == 0
+    assert stored_submission["uploaded_document_bytes"] == 0
+    assert stored_document["status"] == "PENDING_UPLOAD"
+    assert "version_id" not in stored_document
+    assert "uploaded_at" not in stored_document
+
+    stored_event = audit_table.get_item(
+        Key={"PK": event["PK"], "SK": event["SK"]},
+        ConsistentRead=True,
+    ).get("Item")
+    assert stored_event == event

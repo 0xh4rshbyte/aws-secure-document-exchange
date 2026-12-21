@@ -1,0 +1,373 @@
+name: Backend Image Publishing
+
+on:
+  workflow_run:
+    workflows:
+      - Security Scanning
+    types:
+      - completed
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: backend-image-publish-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  verify-checks:
+    name: Verify CI and Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    if: >-
+      github.repository == '0xh4rshbyte/aws-secure-document-exchange' &&
+      (
+        (
+          github.event_name == 'workflow_run' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        ) ||
+        (
+          github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/main'
+        )
+      )
+
+    permissions:
+      contents: read
+      actions: read
+
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
+
+    steps:
+      - name: Resolve source commit
+        id: source
+        env:
+          EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
+          DISPATCH_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          SHA="${EVENT_SHA:-$DISPATCH_SHA}"
+
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid source commit SHA."
+            exit 1
+          fi
+
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for successful CI and Security workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+
+          check_workflow() {
+            local workflow_file="$1"
+            local result
+            local status
+            local conclusion
+            local api_attempt
+            local api_success=false
+
+            for api_attempt in 1 2 3; do
+              if result="$(
+                gh api \
+                  --paginate \
+                  --slurp \
+                  "repos/${GH_REPO}/actions/workflows/${workflow_file}/runs?head_sha=${HEAD_SHA}&branch=main&event=push&per_page=100" \
+                  --jq "
+                    [
+                      .[]
+                      | .workflow_runs[]?
+                      | select(
+                          .head_sha == \"${HEAD_SHA}\" and
+                          .head_branch == \"main\" and
+                          .event == \"push\"
+                        )
+                    ]
+                    | sort_by([.created_at, .id])
+                    | if length == 0 then \"missing\"
+                      else
+                        .[-1]
+                        | [.status, (.conclusion // \"pending\")]
+                        | @tsv
+                      end
+                  " 2>&1
+              )"; then
+                api_success=true
+                break
+              fi
+
+              echo "::warning::GitHub API request for ${workflow_file} failed (attempt ${api_attempt}/3)."
+              if [[ "$api_attempt" -lt 3 ]]; then
+                sleep 5
+              fi
+            done
+
+            if [[ "$api_success" != "true" ]]; then
+              echo "::error::Unable to retrieve ${workflow_file} runs after three attempts."
+              echo "$result"
+              return 2
+            fi
+
+            if [[ "$result" == "missing" ]]; then
+              echo "WAITING: ${workflow_file} has not started."
+              return 1
+            fi
+
+            IFS=$'\t' read -r status conclusion <<< "$result"
+
+            echo "${workflow_file}: status=${status}, conclusion=${conclusion}"
+
+            if [[ "$status" == "completed" && "$conclusion" != "success" ]]; then
+              echo "::error::${workflow_file} did not succeed for ${HEAD_SHA}."
+              exit 1
+            fi
+
+            [[ "$status" == "completed" && "$conclusion" == "success" ]]
+          }
+
+          for attempt in $(seq 1 90); do
+            echo "Required workflow check ${attempt}/90"
+
+            ci_ready=false
+            security_ready=false
+
+            if check_workflow "ci.yml"; then
+              ci_ready=true
+            else
+              check_status=$?
+              [[ "$check_status" -eq 1 ]] || exit "$check_status"
+            fi
+
+            if check_workflow "security.yml"; then
+              security_ready=true
+            else
+              check_status=$?
+              [[ "$check_status" -eq 1 ]] || exit "$check_status"
+            fi
+
+            if [[ "$ci_ready" == "true" && "$security_ready" == "true" ]]; then
+              echo "Both workflows succeeded for ${HEAD_SHA}."
+              exit 0
+            fi
+
+            if [[ "$attempt" -lt 90 ]]; then
+              sleep 30
+            fi
+          done
+
+          echo "::error::Timed out waiting for required workflows."
+          exit 1
+
+  build-and-scan:
+    name: Build and Scan Backend Image
+    needs: verify-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout verified source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.verify-checks.outputs.source_sha }}
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      - name: Build backend image
+        env:
+          SOURCE_SHA: ${{ needs.verify-checks.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+
+          docker buildx build \
+            --load \
+            --tag "cloudsec-document-api:${SOURCE_SHA}" \
+            .
+
+      - name: Run container TLS smoke test
+        env:
+          SOURCE_SHA: ${{ needs.verify-checks.outputs.source_sha }}
+        run: bash scripts/container_tls_smoke_test.sh "cloudsec-document-api:${SOURCE_SHA}"
+
+      - name: Scan backend image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: cloudsec-document-api:${{ needs.verify-checks.outputs.source_sha }}
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+
+      - name: Package scanned image
+        env:
+          SOURCE_SHA: ${{ needs.verify-checks.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+
+          docker save \
+            --output backend-image.tar \
+            "cloudsec-document-api:${SOURCE_SHA}"
+
+          sha256sum backend-image.tar > backend-image.tar.sha256
+
+      - name: Upload scanned image artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scanned-backend-image
+          path: |
+            backend-image.tar
+            backend-image.tar.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish Verified Image to ECR
+    needs:
+      - verify-checks
+      - build-and-scan
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    environment: backend-image-publish
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download scanned image artifact
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: scanned-backend-image
+
+      - name: Verify artifact integrity
+        run: |
+          set -euo pipefail
+          sha256sum --check backend-image.tar.sha256
+
+      - name: Load scanned Docker image
+        run: |
+          set -euo pipefail
+          docker load --input backend-image.tar
+
+      - name: Validate AWS publishing configuration
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
+        run: |
+          set -euo pipefail
+
+          test -n "$AWS_ROLE_ARN" || {
+            echo "::error::AWS_ROLE_ARN is missing."
+            exit 1
+          }
+
+          test -n "$ECR_REPOSITORY_URI" || {
+            echo "::error::ECR_REPOSITORY_URI is missing."
+            exit 1
+          }
+
+          if [[ ! "$ECR_REPOSITORY_URI" =~ ^117088935455\.dkr\.ecr\.ap-south-1\.amazonaws\.com/cloudsec-document-api$ ]]; then
+            echo "::error::Unexpected ECR repository URI."
+            exit 1
+          fi
+
+          if [[ ! "$AWS_ROLE_ARN" =~ ^arn:aws:iam::117088935455:role/CloudSec-GitHubBackendImagePublishRole$ ]]; then
+            echo "::error::Unexpected publishing role ARN."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: backend-image-${{ github.run_id }}
+          aws-region: ap-south-1
+          allowed-account-ids: "117088935455"
+
+      - name: Verify AWS identity
+        run: |
+          set -euo pipefail
+          aws sts get-caller-identity
+
+      - name: Authenticate to Amazon ECR
+        env:
+          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
+        run: |
+          set -euo pipefail
+
+          REGISTRY="${ECR_REPOSITORY_URI%%/*}"
+
+          aws ecr get-login-password --region ap-south-1 \
+            | docker login \
+                --username AWS \
+                --password-stdin "$REGISTRY"
+
+      - name: Push immutable backend image
+        id: push
+        env:
+          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
+          SOURCE_SHA: ${{ needs.verify-checks.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+
+          IMAGE_TAG="sha-${SOURCE_SHA}"
+
+          docker tag \
+            "cloudsec-document-api:${SOURCE_SHA}" \
+            "${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
+
+          docker push "${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
+
+          DIGEST="$(
+            aws ecr describe-images \
+              --repository-name cloudsec-document-api \
+              --image-ids imageTag="$IMAGE_TAG" \
+              --query 'imageDetails[0].imageDigest' \
+              --output text
+          )"
+
+          if [[ ! "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::Invalid ECR image digest."
+            exit 1
+          fi
+
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "image_uri=${ECR_REPOSITORY_URI}@${DIGEST}" >> "$GITHUB_OUTPUT"
+
+      - name: Record published image digest
+        env:
+          IMAGE_DIGEST: ${{ steps.push.outputs.digest }}
+          IMAGE_URI: ${{ steps.push.outputs.image_uri }}
+          SOURCE_SHA: ${{ needs.verify-checks.outputs.source_sha }}
+        run: |
+          {
+            echo "## Backend image published"
+            echo
+            echo "- Source commit: \`${SOURCE_SHA}\`"
+            echo "- Image digest: \`${IMAGE_DIGEST}\`"
+            echo "- Immutable image URI: \`${IMAGE_URI}\`"
+            echo
+            echo "Set application_image_digest to this digest before reviewing the Terraform deployment plan."
+          } >> "$GITHUB_STEP_SUMMARY"

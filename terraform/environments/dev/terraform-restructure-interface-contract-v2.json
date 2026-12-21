@@ -1,0 +1,1690 @@
+{
+  "artifact": "terraform-restructure-interface-contract-v2",
+  "audit_summary": {
+    "all_attributes_matched": true,
+    "all_references_classified": true,
+    "all_value_consumers_matched": true,
+    "dependency_only_resource_count": 15,
+    "dependency_only_resource_references": 16,
+    "foundation_manifest_references": 96,
+    "foundation_output_attribute_count": 49,
+    "value_based_resource_count": 33,
+    "value_based_resource_references": 80
+  },
+  "consumer_inputs": {
+    "boundary_administration": {
+      "api_gateway_access_log_group_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "boundary-administration": [
+            "arn"
+          ],
+          "workloads": [
+            "arn"
+          ]
+        },
+        "resource": "aws_cloudwatch_log_group.api_gateway_access"
+      }
+    },
+    "iam_governance": {
+      "ecr_repository_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "iam-governance": [
+            "arn"
+          ]
+        },
+        "resource": "aws_ecr_repository.document_api"
+      },
+      "ecs_cluster_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "iam-governance": [
+            "name"
+          ],
+          "workloads": [
+            "name",
+            "id"
+          ]
+        },
+        "resource": "aws_ecs_cluster.application"
+      },
+      "ecs_cluster_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "iam-governance": [
+            "name"
+          ],
+          "workloads": [
+            "name",
+            "id"
+          ]
+        },
+        "resource": "aws_ecs_cluster.application"
+      }
+    },
+    "workloads": {
+      "alb_security_group_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_security_group.alb"
+      },
+      "api_gateway_access_log_group_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "boundary-administration": [
+            "arn"
+          ],
+          "workloads": [
+            "arn"
+          ]
+        },
+        "resource": "aws_cloudwatch_log_group.api_gateway_access"
+      },
+      "api_gateway_vpc_link_security_group_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_security_group.api_gateway_vpc_link"
+      },
+      "application_bucket_name": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id",
+            "bucket_regional_domain_name"
+          ]
+        },
+        "resource": "aws_s3_bucket.application"
+      },
+      "application_bucket_regional_domain_name": {
+        "attribute": "bucket_regional_domain_name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id",
+            "bucket_regional_domain_name"
+          ]
+        },
+        "resource": "aws_s3_bucket.application"
+      },
+      "application_security_group_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_security_group.app"
+      },
+      "cloudtrail_bucket_name": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_s3_bucket.cloudtrail"
+      },
+      "cloudtrail_kms_key_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "arn"
+          ]
+        },
+        "resource": "aws_kms_key.cloudtrail"
+      },
+      "cloudtrail_log_group_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "arn",
+            "name"
+          ]
+        },
+        "resource": "aws_cloudwatch_log_group.cloudtrail"
+      },
+      "cloudtrail_log_group_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "arn",
+            "name"
+          ]
+        },
+        "resource": "aws_cloudwatch_log_group.cloudtrail"
+      },
+      "cloudtrail_sns_topic_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name"
+          ]
+        },
+        "resource": "aws_sns_topic.cloudtrail"
+      },
+      "cognito_user_pool_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "arn",
+            "id"
+          ]
+        },
+        "resource": "aws_cognito_user_pool.application"
+      },
+      "cognito_user_pool_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "arn",
+            "id"
+          ]
+        },
+        "resource": "aws_cognito_user_pool.application"
+      },
+      "document_cleanup_lambda_failure_queue_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_cleanup_lambda_failures"
+      },
+      "document_cleanup_lambda_failure_queue_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_cleanup_lambda_failures"
+      },
+      "document_cleanup_scheduler_dlq_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_cleanup_scheduler_dlq"
+      },
+      "document_cleanup_scheduler_dlq_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_cleanup_scheduler_dlq"
+      },
+      "document_expiry_lambda_failure_queue_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_expiry_lambda_failures"
+      },
+      "document_expiry_lambda_failure_queue_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_expiry_lambda_failures"
+      },
+      "document_expiry_scheduler_dlq_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_expiry_scheduler_dlq"
+      },
+      "document_expiry_scheduler_dlq_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_expiry_scheduler_dlq"
+      },
+      "document_finalization_lambda_failure_queue_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_finalization_lambda_failures"
+      },
+      "document_finalization_lambda_failure_queue_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_finalization_lambda_failures"
+      },
+      "document_finalization_scheduler_dlq_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_finalization_scheduler_dlq"
+      },
+      "document_finalization_scheduler_dlq_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_finalization_scheduler_dlq"
+      },
+      "document_version_hygiene_lambda_failure_queue_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_version_hygiene_lambda_failures"
+      },
+      "document_version_hygiene_lambda_failure_queue_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_version_hygiene_lambda_failures"
+      },
+      "document_version_hygiene_scheduler_dlq_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_version_hygiene_scheduler_dlq"
+      },
+      "document_version_hygiene_scheduler_dlq_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.document_version_hygiene_scheduler_dlq"
+      },
+      "ecs_cluster_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "iam-governance": [
+            "name"
+          ],
+          "workloads": [
+            "name",
+            "id"
+          ]
+        },
+        "resource": "aws_ecs_cluster.application"
+      },
+      "ecs_cluster_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "iam-governance": [
+            "name"
+          ],
+          "workloads": [
+            "name",
+            "id"
+          ]
+        },
+        "resource": "aws_ecs_cluster.application"
+      },
+      "ecs_tasks_security_group_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_security_group.ecs_tasks"
+      },
+      "frontend_bucket_arn": {
+        "attribute": "arn",
+        "conditional": true,
+        "consumers": {
+          "workloads": [
+            "id",
+            "arn",
+            "bucket_regional_domain_name"
+          ]
+        },
+        "resource": "aws_s3_bucket.frontend"
+      },
+      "frontend_bucket_name": {
+        "attribute": "id",
+        "conditional": true,
+        "consumers": {
+          "workloads": [
+            "id",
+            "arn",
+            "bucket_regional_domain_name"
+          ]
+        },
+        "resource": "aws_s3_bucket.frontend"
+      },
+      "frontend_bucket_regional_domain_name": {
+        "attribute": "bucket_regional_domain_name",
+        "conditional": true,
+        "consumers": {
+          "workloads": [
+            "id",
+            "arn",
+            "bucket_regional_domain_name"
+          ]
+        },
+        "resource": "aws_s3_bucket.frontend"
+      },
+      "identity_metadata_bucket_name": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_s3_bucket.identity_metadata"
+      },
+      "jwks_scheduler_dlq_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.jwks_scheduler_failures"
+      },
+      "jwks_scheduler_dlq_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.jwks_scheduler_failures"
+      },
+      "jwks_sync_failure_queue_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.jwks_sync_failures"
+      },
+      "jwks_sync_failure_queue_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name",
+            "arn"
+          ]
+        },
+        "resource": "aws_sqs_queue.jwks_sync_failures"
+      },
+      "private_subnet_a_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_subnet.private_a"
+      },
+      "private_subnet_b_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_subnet.private_b"
+      },
+      "s3_access_logs_bucket_name": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_s3_bucket.s3_access_logs"
+      },
+      "security_alerts_sns_topic_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "arn"
+          ]
+        },
+        "resource": "aws_sns_topic.security_alerts"
+      },
+      "signer_signing_profile_version_arn": {
+        "attribute": "version_arn",
+        "conditional": true,
+        "consumers": {
+          "workloads": [
+            "version_arn"
+          ]
+        },
+        "resource": "aws_signer_signing_profile.lambda"
+      },
+      "submissions_table_name": {
+        "attribute": "name",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "name"
+          ]
+        },
+        "resource": "aws_dynamodb_table.submissions"
+      },
+      "vpc_id": {
+        "attribute": "id",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "id"
+          ]
+        },
+        "resource": "aws_vpc.main"
+      },
+      "waf_log_group_arn": {
+        "attribute": "arn",
+        "conditional": false,
+        "consumers": {
+          "workloads": [
+            "arn"
+          ]
+        },
+        "resource": "aws_cloudwatch_log_group.waf"
+      }
+    }
+  },
+  "data_source_placement": {
+    "foundation_local": [
+      "data.aws_iam_policy_document.application_bucket",
+      "data.aws_iam_policy_document.application_kms",
+      "data.aws_iam_policy_document.application_logs_kms",
+      "data.aws_iam_policy_document.cloudtrail_bucket",
+      "data.aws_iam_policy_document.cloudtrail_kms",
+      "data.aws_iam_policy_document.cloudtrail_sns",
+      "data.aws_iam_policy_document.ecs_tls_kms",
+      "data.aws_iam_policy_document.identity_metadata",
+      "data.aws_iam_policy_document.lambda_signing_artifacts",
+      "data.aws_iam_policy_document.s3_access_logs",
+      "data.aws_iam_policy_document.security_alerts_sns",
+      "data.aws_iam_policy_document.vpc_flow_logs_bucket",
+      "data.aws_iam_policy_document.waf_logs"
+    ],
+    "iam_governance_local": [
+      "data.aws_iam_policy_document.cloudtrail_assume_role",
+      "data.aws_iam_policy_document.tenant_admin_provisioner_trust"
+    ],
+    "provider_context": {
+      "data.aws_caller_identity.current": [
+        "boundary-administration",
+        "foundation",
+        "iam-governance"
+      ],
+      "data.aws_partition.current": [
+        "boundary-administration",
+        "iam-governance"
+      ],
+      "data.aws_region.current": [
+        "boundary-administration",
+        "iam-governance",
+        "workloads"
+      ],
+      "rule": "Declare provider-context data sources independently in each root that needs them. They are not cross-root resource dependencies."
+    },
+    "shared_module": [
+      "data.aws_iam_policy_document.tenant_admin_provisioner"
+    ],
+    "workloads_local": [
+      "data.aws_acm_certificate.internal_alb",
+      "data.aws_s3_object.lambda_release_artifacts",
+      "data.aws_ssm_parameter.amazon_linux_2023"
+    ]
+  },
+  "dependency_inversion_remediation": [
+    {
+      "issue": "Boundary policy references Foundation API Gateway access log group.",
+      "location": "iam-permissions-boundaries.tf",
+      "resolution": "Consume api_gateway_access_log_group_arn from Foundation. Keep execution log group ARN construction unchanged. Do not append :* to the access log group ARN.",
+      "stage": "boundary-administration"
+    },
+    {
+      "issue": "DynamoDB endpoint policy references IAM Governance ECS task role.",
+      "location": "vpc-endpoints.tf",
+      "resolution": "Use deterministic role ARN from partition, account ID and cloudsec-ecs-application-task-role. Preserve all policy semantics.",
+      "stage": "foundation"
+    },
+    {
+      "issue": "S3 endpoint policy references IAM Governance ECS task role.",
+      "location": "vpc-endpoints.tf",
+      "resolution": "For the two ECS-task-specific statements, use Principal = * and ArnEquals aws:PrincipalArn with the deterministic ECS task role ARN. Preserve the ECR starport statement and all other semantics.",
+      "stage": "foundation"
+    },
+    {
+      "issue": "EC2 ECS agent policy references Foundation ECS cluster and ECR repository.",
+      "location": "ecs-iam.tf",
+      "resolution": "Consume ecs_cluster_name and ecr_repository_arn from Foundation. Preserve all six existing policy statements.",
+      "stage": "iam-governance"
+    },
+    {
+      "issue": "Frontend boundary references a Workloads CloudFront distribution.",
+      "location": "github-frontend-deployment-iam.tf",
+      "resolution": "Use account-scoped CloudFront distribution ARN wildcard in the boundary policy. Keep the exact distribution ARN in the IAM Governance inline role policy.",
+      "stage": "boundary-administration"
+    },
+    {
+      "issue": "Scheduler boundaries must not depend on Workloads Lambda functions or queues.",
+      "location": "Scheduler boundary policy templates",
+      "resolution": "Construct Lambda function ARNs and Scheduler DLQ ARNs deterministically from partition, region, account ID and verified static names.",
+      "stage": "boundary-administration"
+    }
+  ],
+  "dependency_only_references": [
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_cloudwatch_log_group.document_cleanup"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_cloudwatch_log_group.document_expiry"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_cloudwatch_log_group.document_finalization"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_cloudwatch_log_group.document_version_hygiene"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_cloudwatch_log_group.ecs_application"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_cloudwatch_log_group.jwks_sync"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_s3_bucket_policy.cloudtrail"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 2,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_s3_bucket_policy.s3_access_logs"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_sns_topic_policy.cloudtrail"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_sns_topic_policy.security_alerts"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_vpc_endpoint.ecs"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_vpc_endpoint.ecs_agent"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_vpc_endpoint.ecs_telemetry"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_vpc_endpoint.logs"
+    },
+    {
+      "consumers": [
+        "workloads"
+      ],
+      "reference_count": 1,
+      "replacement": "Foundation root must complete successfully before the consuming root is planned/applied. No resource ID or ARN output is needed solely for this dependency.",
+      "resource": "aws_vpc_endpoint.secretsmanager"
+    }
+  ],
+  "deployment_order": [
+    [
+      "foundation"
+    ],
+    [
+      "boundary-administration",
+      "oidc-administration"
+    ],
+    [
+      "iam-governance"
+    ],
+    [
+      "workloads"
+    ]
+  ],
+  "feature_flags": {
+    "canonical_source": "One shared deployment configuration consumed consistently by all relevant roots.",
+    "flags": {
+      "enable_backend_image_publishing": {
+        "roots": [
+          "boundary-administration",
+          "iam-governance"
+        ]
+      },
+      "enable_frontend_hosting": {
+        "roots": [
+          "foundation",
+          "boundary-administration",
+          "iam-governance",
+          "workloads"
+        ]
+      },
+      "enable_lambda_signing": {
+        "roots": [
+          "foundation",
+          "boundary-administration",
+          "iam-governance"
+        ]
+      }
+    },
+    "oidc_provider_count": "(enable_frontend_hosting || enable_lambda_signing || enable_backend_image_publishing) ? 1 : 0",
+    "requirements": [
+      "Do not allow feature flag values to drift between roots.",
+      "Frontend resources and GitHub frontend IAM resources use the same flag.",
+      "Backend image publishing boundary and role use the same flag.",
+      "Lambda signing boundary and role use the same flag.",
+      "OIDC provider exists whenever any OIDC-consuming feature is enabled.",
+      "Conditional outputs safely handle disabled resources."
+    ]
+  },
+  "foundation_outputs": {
+    "alb_security_group_id": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_security_group.alb"
+    },
+    "api_gateway_access_log_group_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "boundary-administration": [
+          "arn"
+        ],
+        "workloads": [
+          "arn"
+        ]
+      },
+      "resource": "aws_cloudwatch_log_group.api_gateway_access"
+    },
+    "api_gateway_vpc_link_security_group_id": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_security_group.api_gateway_vpc_link"
+    },
+    "application_bucket_name": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id",
+          "bucket_regional_domain_name"
+        ]
+      },
+      "resource": "aws_s3_bucket.application"
+    },
+    "application_bucket_regional_domain_name": {
+      "attribute": "bucket_regional_domain_name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id",
+          "bucket_regional_domain_name"
+        ]
+      },
+      "resource": "aws_s3_bucket.application"
+    },
+    "application_security_group_id": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_security_group.app"
+    },
+    "cloudtrail_bucket_name": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_s3_bucket.cloudtrail"
+    },
+    "cloudtrail_kms_key_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "arn"
+        ]
+      },
+      "resource": "aws_kms_key.cloudtrail"
+    },
+    "cloudtrail_log_group_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "arn",
+          "name"
+        ]
+      },
+      "resource": "aws_cloudwatch_log_group.cloudtrail"
+    },
+    "cloudtrail_log_group_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "arn",
+          "name"
+        ]
+      },
+      "resource": "aws_cloudwatch_log_group.cloudtrail"
+    },
+    "cloudtrail_sns_topic_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name"
+        ]
+      },
+      "resource": "aws_sns_topic.cloudtrail"
+    },
+    "cognito_user_pool_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "arn",
+          "id"
+        ]
+      },
+      "resource": "aws_cognito_user_pool.application"
+    },
+    "cognito_user_pool_id": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "arn",
+          "id"
+        ]
+      },
+      "resource": "aws_cognito_user_pool.application"
+    },
+    "document_cleanup_lambda_failure_queue_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_cleanup_lambda_failures"
+    },
+    "document_cleanup_lambda_failure_queue_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_cleanup_lambda_failures"
+    },
+    "document_cleanup_scheduler_dlq_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_cleanup_scheduler_dlq"
+    },
+    "document_cleanup_scheduler_dlq_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_cleanup_scheduler_dlq"
+    },
+    "document_expiry_lambda_failure_queue_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_expiry_lambda_failures"
+    },
+    "document_expiry_lambda_failure_queue_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_expiry_lambda_failures"
+    },
+    "document_expiry_scheduler_dlq_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_expiry_scheduler_dlq"
+    },
+    "document_expiry_scheduler_dlq_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_expiry_scheduler_dlq"
+    },
+    "document_finalization_lambda_failure_queue_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_finalization_lambda_failures"
+    },
+    "document_finalization_lambda_failure_queue_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_finalization_lambda_failures"
+    },
+    "document_finalization_scheduler_dlq_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_finalization_scheduler_dlq"
+    },
+    "document_finalization_scheduler_dlq_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_finalization_scheduler_dlq"
+    },
+    "document_version_hygiene_lambda_failure_queue_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_version_hygiene_lambda_failures"
+    },
+    "document_version_hygiene_lambda_failure_queue_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_version_hygiene_lambda_failures"
+    },
+    "document_version_hygiene_scheduler_dlq_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_version_hygiene_scheduler_dlq"
+    },
+    "document_version_hygiene_scheduler_dlq_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.document_version_hygiene_scheduler_dlq"
+    },
+    "ecr_repository_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "iam-governance": [
+          "arn"
+        ]
+      },
+      "resource": "aws_ecr_repository.document_api"
+    },
+    "ecs_cluster_id": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "iam-governance": [
+          "name"
+        ],
+        "workloads": [
+          "name",
+          "id"
+        ]
+      },
+      "resource": "aws_ecs_cluster.application"
+    },
+    "ecs_cluster_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "iam-governance": [
+          "name"
+        ],
+        "workloads": [
+          "name",
+          "id"
+        ]
+      },
+      "resource": "aws_ecs_cluster.application"
+    },
+    "ecs_tasks_security_group_id": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_security_group.ecs_tasks"
+    },
+    "frontend_bucket_arn": {
+      "attribute": "arn",
+      "conditional": true,
+      "consumers": {
+        "workloads": [
+          "id",
+          "arn",
+          "bucket_regional_domain_name"
+        ]
+      },
+      "resource": "aws_s3_bucket.frontend"
+    },
+    "frontend_bucket_name": {
+      "attribute": "id",
+      "conditional": true,
+      "consumers": {
+        "workloads": [
+          "id",
+          "arn",
+          "bucket_regional_domain_name"
+        ]
+      },
+      "resource": "aws_s3_bucket.frontend"
+    },
+    "frontend_bucket_regional_domain_name": {
+      "attribute": "bucket_regional_domain_name",
+      "conditional": true,
+      "consumers": {
+        "workloads": [
+          "id",
+          "arn",
+          "bucket_regional_domain_name"
+        ]
+      },
+      "resource": "aws_s3_bucket.frontend"
+    },
+    "identity_metadata_bucket_name": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_s3_bucket.identity_metadata"
+    },
+    "jwks_scheduler_dlq_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.jwks_scheduler_failures"
+    },
+    "jwks_scheduler_dlq_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.jwks_scheduler_failures"
+    },
+    "jwks_sync_failure_queue_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.jwks_sync_failures"
+    },
+    "jwks_sync_failure_queue_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name",
+          "arn"
+        ]
+      },
+      "resource": "aws_sqs_queue.jwks_sync_failures"
+    },
+    "private_subnet_a_id": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_subnet.private_a"
+    },
+    "private_subnet_b_id": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_subnet.private_b"
+    },
+    "s3_access_logs_bucket_name": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_s3_bucket.s3_access_logs"
+    },
+    "security_alerts_sns_topic_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "arn"
+        ]
+      },
+      "resource": "aws_sns_topic.security_alerts"
+    },
+    "signer_signing_profile_version_arn": {
+      "attribute": "version_arn",
+      "conditional": true,
+      "consumers": {
+        "workloads": [
+          "version_arn"
+        ]
+      },
+      "resource": "aws_signer_signing_profile.lambda"
+    },
+    "submissions_table_name": {
+      "attribute": "name",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "name"
+        ]
+      },
+      "resource": "aws_dynamodb_table.submissions"
+    },
+    "vpc_id": {
+      "attribute": "id",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "id"
+        ]
+      },
+      "resource": "aws_vpc.main"
+    },
+    "waf_log_group_arn": {
+      "attribute": "arn",
+      "conditional": false,
+      "consumers": {
+        "workloads": [
+          "arn"
+        ]
+      },
+      "resource": "aws_cloudwatch_log_group.waf"
+    }
+  },
+  "generated_at_utc": "2026-12-06T15:28:24.743082+00:00",
+  "implementation_requirements": [
+    "Only export Foundation attributes with actual cross-root value consumers.",
+    "Do not export values used only by cross-root depends_on references.",
+    "Foundation must be successfully applied before Boundary Administration, OIDC Administration, IAM Governance or Workloads.",
+    "Boundary Administration and OIDC Administration can run independently after Foundation.",
+    "IAM Governance must follow Foundation, Boundary Administration and OIDC Administration.",
+    "Workloads must follow Foundation and IAM Governance.",
+    "Optional frontend bucket outputs must safely handle enable_frontend_hosting=false.",
+    "Optional Signer profile output must safely handle enable_lambda_signing=false.",
+    "All feature flags must be consistent across roots.",
+    "Do not change existing policy semantics while removing dependency inversions.",
+    "Keep state backend and migration decisions separate from this contract."
+  ],
+  "operational_constraints": [
+    "Each AWS resource has exactly one Terraform state owner.",
+    "Each root configures its own AWS provider and required data sources.",
+    "Use five independent roots, not workspaces or provider aliases.",
+    "Use explicit, minimal cross-root interfaces.",
+    "Do not export data-source values merely because another root uses a data source with the same name.",
+    "Remote-state references do not reproduce cross-root Terraform graph dependencies.",
+    "Apply Foundation before any other root.",
+    "Boundary Administration and OIDC Administration can run independently after Foundation.",
+    "Apply IAM Governance after Foundation, Boundary Administration and OIDC Administration.",
+    "Apply Workloads after Foundation and IAM Governance have completed successfully.",
+    "Keep backend/state design separate from this interface contract.",
+    "Do not migrate, modify or manipulate existing Terraform state during planning.",
+    "Do not apply Terraform or provision AWS resources without explicit authorization."
+  ],
+  "other_root_interfaces": {
+    "boundary_administration_outputs": {
+      "boundary_api_gateway_cloudwatch_arn": {
+        "resource": "aws_iam_policy.boundary_api_gateway_cloudwatch",
+        "type": "string"
+      },
+      "boundary_cloudtrail_cloudwatch_arn": {
+        "resource": "aws_iam_policy.boundary_cloudtrail_cloudwatch",
+        "type": "string"
+      },
+      "boundary_document_cleanup_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_document_cleanup_lambda",
+        "type": "string"
+      },
+      "boundary_document_cleanup_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_document_cleanup_scheduler",
+        "type": "string"
+      },
+      "boundary_document_expiry_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_document_expiry_lambda",
+        "type": "string"
+      },
+      "boundary_document_expiry_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_document_expiry_scheduler",
+        "type": "string"
+      },
+      "boundary_document_finalization_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_document_finalization_lambda",
+        "type": "string"
+      },
+      "boundary_document_finalization_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_document_finalization_scheduler",
+        "type": "string"
+      },
+      "boundary_document_version_hygiene_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_document_version_hygiene_lambda",
+        "type": "string"
+      },
+      "boundary_document_version_hygiene_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_document_version_hygiene_scheduler",
+        "type": "string"
+      },
+      "boundary_ec2_ssm_arn": {
+        "resource": "aws_iam_policy.boundary_ec2_ssm",
+        "type": "string"
+      },
+      "boundary_ecs_execution_arn": {
+        "resource": "aws_iam_policy.boundary_ecs_execution",
+        "type": "string"
+      },
+      "boundary_ecs_task_arn": {
+        "resource": "aws_iam_policy.boundary_ecs_task",
+        "type": "string"
+      },
+      "boundary_jwks_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_jwks_scheduler",
+        "type": "string"
+      },
+      "boundary_jwks_sync_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_jwks_sync_lambda",
+        "type": "string"
+      },
+      "boundary_tenant_admin_provisioner_arn": {
+        "resource": "aws_iam_policy.boundary_tenant_admin_provisioner",
+        "type": "string"
+      },
+      "github_backend_image_publish_boundary_arn": {
+        "resource": "aws_iam_policy.github_backend_image_publish_boundary",
+        "type": "string"
+      },
+      "github_frontend_deploy_boundary_arn": {
+        "resource": "aws_iam_policy.github_frontend_deploy_boundary",
+        "type": "string"
+      },
+      "github_lambda_signing_boundary_arn": {
+        "resource": "aws_iam_policy.github_lambda_signing_boundary",
+        "type": "string"
+      }
+    },
+    "iam_governance_outputs": {
+      "api_gateway_cloudwatch_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.api_gateway_cloudwatch",
+        "type": "string"
+      },
+      "cloudtrail_cloudwatch_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.cloudtrail_cloudwatch",
+        "type": "string"
+      },
+      "document_cleanup_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_cleanup_lambda",
+        "type": "string"
+      },
+      "document_cleanup_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_cleanup_scheduler",
+        "type": "string"
+      },
+      "document_expiry_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_expiry_lambda",
+        "type": "string"
+      },
+      "document_expiry_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_expiry_scheduler",
+        "type": "string"
+      },
+      "document_finalization_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_finalization_lambda",
+        "type": "string"
+      },
+      "document_finalization_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_finalization_scheduler",
+        "type": "string"
+      },
+      "document_version_hygiene_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_version_hygiene_lambda",
+        "type": "string"
+      },
+      "document_version_hygiene_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_version_hygiene_scheduler",
+        "type": "string"
+      },
+      "ec2_instance_profile_name": {
+        "resource": "aws_iam_instance_profile.ec2_ssm",
+        "type": "string"
+      },
+      "ec2_ssm_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.ec2_ssm",
+        "type": "string"
+      },
+      "ecs_task_execution_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.ecs_task_execution",
+        "type": "string"
+      },
+      "ecs_task_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.ecs_task",
+        "type": "string"
+      },
+      "github_backend_image_publish_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.github_backend_image_publish",
+        "type": "string"
+      },
+      "github_frontend_deploy_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.github_frontend_deploy",
+        "type": "string"
+      },
+      "github_lambda_signing_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.github_lambda_signing",
+        "type": "string"
+      },
+      "jwks_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.jwks_scheduler",
+        "type": "string"
+      },
+      "jwks_sync_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.jwks_sync_lambda",
+        "type": "string"
+      },
+      "tenant_admin_provisioner_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.tenant_admin_provisioner",
+        "type": "string"
+      }
+    },
+    "oidc_administration_outputs": {
+      "github_actions_oidc_provider_arn": {
+        "conditional": true,
+        "null_when": "enable_frontend_hosting, enable_lambda_signing and enable_backend_image_publishing are all false",
+        "resource": "aws_iam_openid_connect_provider.github_actions[0]",
+        "type": "string"
+      }
+    },
+    "workloads_iam_governance_inputs": [
+      "api_gateway_cloudwatch_role_arn",
+      "cloudtrail_cloudwatch_role_arn",
+      "document_cleanup_lambda_role_arn",
+      "document_cleanup_scheduler_role_arn",
+      "document_expiry_lambda_role_arn",
+      "document_expiry_scheduler_role_arn",
+      "document_finalization_lambda_role_arn",
+      "document_finalization_scheduler_role_arn",
+      "document_version_hygiene_lambda_role_arn",
+      "document_version_hygiene_scheduler_role_arn",
+      "ec2_ssm_role_arn",
+      "ecs_task_role_arn",
+      "ecs_task_execution_role_arn",
+      "github_backend_image_publish_role_arn",
+      "github_frontend_deploy_role_arn",
+      "github_lambda_signing_role_arn",
+      "jwks_scheduler_role_arn",
+      "jwks_sync_lambda_role_arn",
+      "tenant_admin_provisioner_role_arn",
+      "ec2_instance_profile_name"
+    ]
+  },
+  "shared_policy_generation": {
+    "consumers": [
+      "boundary-administration",
+      "iam-governance"
+    ],
+    "github_backend_image_publishing": {
+      "consumers": [
+        "boundary-administration",
+        "iam-governance"
+      ],
+      "foundation_inputs": [
+        "ecr_repository_arn"
+      ],
+      "requirements": [
+        "GetAuthorizationToken remains scoped to resource *.",
+        "Image publishing permissions remain scoped to the Foundation ECR repository."
+      ]
+    },
+    "github_lambda_signing": {
+      "consumers": [
+        "boundary-administration",
+        "iam-governance"
+      ],
+      "foundation_inputs": [
+        "lambda_signing_artifacts_bucket_arn",
+        "signer_signing_profile_version_arn"
+      ],
+      "requirements": [
+        "Preserve unsigned and signed object prefixes.",
+        "Preserve signer:ProfileVersion condition.",
+        "Preserve signing-jobs ARN scope."
+      ]
+    },
+    "path": "terraform/modules/shared-iam-policy-documents",
+    "provider_free": true,
+    "resource_free": true,
+    "tenant_admin_provisioner": {
+      "inputs": [
+        "cognito_user_pool_arn",
+        "tenant_memberships_table_arn",
+        "tenant_memberships_table_name",
+        "audit_events_table_arn",
+        "audit_events_table_name",
+        "application_kms_key_arn",
+        "aws_region",
+        "aws_account_id"
+      ],
+      "output": "policy_json",
+      "requirements": [
+        "Both roots call the same module implementation.",
+        "Both calls receive identical inputs.",
+        "Preserve all existing policy statements, actions, resources and conditions.",
+        "Do not retrieve policy JSON through another root's Terraform state."
+      ]
+    }
+  },
+  "source_artifacts": {
+    "interface_contract_v1": "terraform/environments/dev/terraform-restructure-interface-contract-v1.json",
+    "interface_contract_v1_sha256": "e88cdece0934a05fc6fef933954aa6e61c35507638a7115e806301cf1a9fee9c",
+    "manifest": "terraform/environments/dev/terraform-restructure-extraction-manifest-v1.json",
+    "manifest_sha256": "e66dafccf61b5c4dedec0178799f1798fe0413494d8992560cfb74a63cfaa708"
+  },
+  "status": "planning-only-not-authorized-for-extraction"
+}

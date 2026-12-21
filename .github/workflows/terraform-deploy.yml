@@ -1,0 +1,406 @@
+name: Terraform Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      root:
+        description: "Independent Terraform root to plan"
+        type: choice
+        required: true
+        options:
+          - foundation
+          - boundary-administration
+          - oidc-administration
+          - iam-governance
+          - workloads
+      cognito_domain_prefix:
+        description: "Required for foundation/workloads; use the same prefix for both"
+        type: string
+        required: false
+      apply:
+        description: "Apply the reviewed saved plan"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-dev-deployment
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  plan:
+    name: Plan ${{ inputs.root }}
+    if: github.repository == '0xh4rshbyte/aws-secure-document-exchange' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: terraform-plan
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - name: Validate deployment configuration
+        env:
+          ROOT: ${{ inputs.root }}
+          COGNITO_DOMAIN_PREFIX: ${{ inputs.cognito_domain_prefix }}
+          SECURITY_ALERT_EMAIL: ${{ vars.SECURITY_ALERT_EMAIL }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_PLAN_ROLE_ARN: ${{ vars.TF_PLAN_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+
+          test -n "$TF_STATE_BUCKET" || {
+            echo "::error::TF_STATE_BUCKET is missing."
+            exit 1
+          }
+          [[ "$TF_STATE_BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]] || {
+            echo "::error::Invalid Terraform state bucket name."
+            exit 1
+          }
+          [[ "$TF_PLAN_ROLE_ARN" == "arn:aws:iam::117088935455:role/CloudSec-Terraform-Plan" ]] || {
+            echo "::error::Unexpected Terraform plan role ARN."
+            exit 1
+          }
+
+          if [[ "$ROOT" == foundation ]]; then
+            test -n "$SECURITY_ALERT_EMAIL" &&
+              [[ "$SECURITY_ALERT_EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || {
+              echo "::error::A valid SECURITY_ALERT_EMAIL repository variable is required for foundation."
+              exit 1
+            }
+          fi
+
+          case "$ROOT" in
+            foundation|workloads)
+              [[ "$COGNITO_DOMAIN_PREFIX" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] &&
+                (( ${#COGNITO_DOMAIN_PREFIX} <= 63 )) || {
+                echo "::error::A valid 1-63 character lowercase Cognito domain prefix is required for $ROOT."
+                exit 1
+              }
+              ;;
+            boundary-administration|oidc-administration|iam-governance)
+              ;;
+            *)
+              echo "::error::Unsupported Terraform root."
+              exit 1
+              ;;
+          esac
+
+          case "$ROOT" in
+            foundation) TF_ROOT=terraform/environments/dev/foundation ;;
+            boundary-administration) TF_ROOT=terraform/environments/dev/boundary-administration ;;
+            oidc-administration) TF_ROOT=terraform/environments/dev/oidc-administration ;;
+            iam-governance) TF_ROOT=terraform/environments/dev/iam-governance ;;
+            workloads) TF_ROOT=terraform/environments/dev/workloads ;;
+          esac
+
+          test -f "$TF_ROOT/.terraform.lock.hcl" || {
+            echo "::error::Provider lockfile is missing for $ROOT."
+            exit 1
+          }
+
+      - name: Fetch verified Lambda release manifest
+        if: inputs.root == 'workloads'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAMBDA_SIGNING_ENABLED: ${{ vars.LAMBDA_SIGNING_ENABLED }}
+          LAMBDA_SIGNING_BUCKET: ${{ vars.LAMBDA_SIGNING_BUCKET }}
+          LAMBDA_SIGNING_PROFILE_VERSION_ARN: ${{ vars.LAMBDA_SIGNING_PROFILE_VERSION_ARN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$LAMBDA_SIGNING_ENABLED" != "true" ]]; then
+            echo "::error::Lambda signing must be enabled before the workloads root can be planned."
+            exit 1
+          fi
+
+          test -n "$LAMBDA_SIGNING_BUCKET" || {
+            echo "::error::LAMBDA_SIGNING_BUCKET is missing."
+            exit 1
+          }
+
+          test -n "$LAMBDA_SIGNING_PROFILE_VERSION_ARN" || {
+            echo "::error::LAMBDA_SIGNING_PROFILE_VERSION_ARN is missing."
+            exit 1
+          }
+
+          RUN_ID="$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/lambda-signing.yml/runs" \
+            -f "head_sha=${GITHUB_SHA}" \
+            -f "status=completed" \
+            -F per_page=100 \
+            --jq '.workflow_runs
+              | map(select(
+                  .head_branch == "main" and
+                  .status == "completed" and
+                  .conclusion == "success"
+                ))
+              | sort_by(.run_number, .run_attempt)
+              | last
+              | .id // empty')"
+
+          if [[ -z "$RUN_ID" ]]; then
+            echo "::error::No successful Lambda signing run exists for deployment commit ${GITHUB_SHA}."
+            exit 1
+          fi
+
+          python scripts/fetch_lambda_release_manifest.py \
+            --run-id "$RUN_ID" \
+            --bucket "$LAMBDA_SIGNING_BUCKET" \
+            --profile-version-arn "$LAMBDA_SIGNING_PROFILE_VERSION_ARN"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.TF_PLAN_ROLE_ARN }}
+          role-session-name: terraform-plan-${{ github.run_id }}
+          aws-region: ap-south-1
+          allowed-account-ids: "117088935455"
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Initialize roots and generate upstream handoffs
+        env:
+          ROOT: ${{ inputs.root }}
+          COGNITO_DOMAIN_PREFIX: ${{ inputs.cognito_domain_prefix }}
+          SECURITY_ALERT_EMAIL: ${{ vars.SECURITY_ALERT_EMAIL }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+
+          BASE=terraform/environments/dev
+          case "$ROOT" in
+            foundation)
+              TF_ROOT="$BASE/foundation"
+              HANDOFF_SOURCES=()
+              ;;
+            boundary-administration)
+              TF_ROOT="$BASE/boundary-administration"
+              HANDOFF_SOURCES=(foundation)
+              ;;
+            oidc-administration)
+              TF_ROOT="$BASE/oidc-administration"
+              HANDOFF_SOURCES=()
+              ;;
+            iam-governance)
+              TF_ROOT="$BASE/iam-governance"
+              HANDOFF_SOURCES=(foundation boundary-administration oidc-administration)
+              ;;
+            workloads)
+              TF_ROOT="$BASE/workloads"
+              HANDOFF_SOURCES=(foundation iam-governance)
+              ;;
+            *)
+              echo "::error::Unsupported Terraform root."
+              exit 1
+              ;;
+          esac
+
+          # Deployment prerequisites are broader than handoff sources.
+          # Derive them from the active contract, including roots with no
+          # direct output handoff (for example, OIDC Administration).
+          CONTRACT="$BASE/terraform-restructure-interface-contract-v6.json"
+          PREREQUISITES="$(python scripts/terraform_state_provenance.py prerequisites \
+            --root "$ROOT" \
+            --contract "$CONTRACT")"
+
+          DEPLOYMENT_PREREQUISITES=()
+          if [[ -n "$PREREQUISITES" ]]; then
+            mapfile -t DEPLOYMENT_PREREQUISITES <<< "$PREREQUISITES"
+          fi
+
+          for source in "${DEPLOYMENT_PREREQUISITES[@]}"; do
+            SOURCE_ROOT="$BASE/$source"
+            test -f "$SOURCE_ROOT/.terraform.lock.hcl"
+            terraform -chdir="$SOURCE_ROOT" init \
+              -input=false \
+              -lockfile=readonly \
+              -backend-config="bucket=$TF_STATE_BUCKET"
+          done
+
+          terraform -chdir="$TF_ROOT" init \
+            -input=false \
+            -lockfile=readonly \
+            -backend-config="bucket=$TF_STATE_BUCKET"
+
+          terraform -chdir="$TF_ROOT" validate
+
+          python scripts/terraform_state_provenance.py capture \
+            --root "$ROOT" \
+            --contract "$CONTRACT" \
+            --bucket "$TF_STATE_BUCKET" \
+            --commit "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" \
+            --metadata "$TF_ROOT/plan-metadata.json"
+
+          VAR_ARGS=(
+            "-var=allow_restructured_root_deployment=true"
+          )
+
+          if [[ "$ROOT" == foundation || "$ROOT" == workloads ]]; then
+            VAR_ARGS+=("-var=cognito_domain_prefix=$COGNITO_DOMAIN_PREFIX")
+          fi
+
+          if [[ "$ROOT" == foundation ]]; then
+            VAR_ARGS+=("-var=security_alert_email=$SECURITY_ALERT_EMAIL")
+          fi
+
+          for source in "${HANDOFF_SOURCES[@]}"; do
+            python scripts/terraform_root_handoff.py \
+              --source "$source" \
+              --target "$ROOT"
+
+            HANDOFF_FILE="$GITHUB_WORKSPACE/$TF_ROOT/.generated/$source-to-$ROOT.tfvars.json"
+            test -s "$HANDOFF_FILE"
+            VAR_ARGS+=("-var-file=$HANDOFF_FILE")
+          done
+
+          terraform -chdir="$TF_ROOT" plan \
+            -input=false \
+            -lock-timeout=5m \
+            -out=tfplan \
+            "${VAR_ARGS[@]}"
+
+
+      - name: Upload saved plan and metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-dev-plan
+          path: |
+            terraform/environments/dev/${{ inputs.root }}/tfplan
+            terraform/environments/dev/${{ inputs.root }}/plan-metadata.json
+          if-no-files-found: error
+          retention-days: 1
+
+  apply:
+    name: Apply ${{ inputs.root }}
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' && github.repository == '0xh4rshbyte/aws-secure-document-exchange' && github.ref == 'refs/heads/main' && inputs.apply
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: terraform-dev-apply
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - name: Resolve selected root and validate configuration
+        env:
+          ROOT: ${{ inputs.root }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_APPLY_ROLE_ARN: ${{ vars.TF_APPLY_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+
+          test -n "$TF_STATE_BUCKET"
+          [[ "$TF_STATE_BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]]
+          [[ "$TF_APPLY_ROLE_ARN" == "arn:aws:iam::117088935455:role/CloudSec-Terraform-Apply" ]]
+
+          case "$ROOT" in
+            foundation|boundary-administration|oidc-administration|iam-governance|workloads)
+              TF_ROOT="terraform/environments/dev/$ROOT"
+              ;;
+            *)
+              echo "::error::Unsupported Terraform root."
+              exit 1
+              ;;
+          esac
+
+          test -f "$TF_ROOT/.terraform.lock.hcl"
+          echo "TF_ROOT=$TF_ROOT" >> "$GITHUB_ENV"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          role-session-name: terraform-apply-${{ github.run_id }}
+          aws-region: ap-south-1
+          allowed-account-ids: "117088935455"
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Initialize selected root
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+          terraform -chdir="$TF_ROOT" init \
+            -input=false \
+            -lockfile=readonly \
+            -backend-config="bucket=$TF_STATE_BUCKET"
+
+      - name: Download reviewed plan
+        uses: actions/download-artifact@v4
+        with:
+          name: terraform-dev-plan
+          path: terraform/environments/dev/${{ inputs.root }}
+
+      - name: Verify plan provenance
+        env:
+          ROOT: ${{ inputs.root }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+          test -s "$TF_ROOT/tfplan"
+          test -s "$TF_ROOT/plan-metadata.json"
+
+          python scripts/terraform_state_provenance.py verify \
+            --root "$ROOT" \
+            --contract terraform/environments/dev/terraform-restructure-interface-contract-v6.json \
+            --bucket "$TF_STATE_BUCKET" \
+            --commit "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" \
+            --metadata "$TF_ROOT/plan-metadata.json"
+
+      - name: Apply reviewed saved plan
+        run: |
+          set -euo pipefail
+          terraform -chdir="$TF_ROOT" apply \
+            -input=false \
+            -lock-timeout=5m \
+            tfplan
+
+      - name: Publish applied state attestation
+        env:
+          ROOT: ${{ inputs.root }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+          python scripts/terraform_state_provenance.py attest \
+            --root "$ROOT" \
+            --bucket "$TF_STATE_BUCKET" \
+            --commit "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID"

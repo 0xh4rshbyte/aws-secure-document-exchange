@@ -1,0 +1,277 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AssignBoundaryCloudsecDocumentCleanupLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-cleanup-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentCleanupLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-lambda-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecJwksSyncLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-jwks-sync-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-jwks-sync-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecJwksSyncLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-jwks-sync-lambda-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecDocumentFinalizationLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-finalization-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-finalization-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentFinalizationLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-finalization-lambda-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecDocumentVersionHygieneLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-version-hygiene-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentVersionHygieneLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-lambda-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecDocumentExpiryLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-expiry-lambda-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-expiry-lambda-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentExpiryLambdaRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-expiry-lambda-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecDocumentCleanupSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-cleanup-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentCleanupSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-scheduler-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecJwksSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-jwks-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-jwks-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecJwksSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-jwks-scheduler-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecDocumentFinalizationSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-finalization-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-finalization-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentFinalizationSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-finalization-scheduler-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecDocumentVersionHygieneSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-version-hygiene-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentVersionHygieneSchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-scheduler-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecDocumentExpirySchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-expiry-scheduler-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-document-expiry-scheduler-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecDocumentExpirySchedulerRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-document-expiry-scheduler-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudtrailcloudwatchlogsrole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/CloudTrailCloudWatchLogsRole",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-CloudTrailCloudWatchLogsRole"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudtrailcloudwatchlogsrole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/CloudTrailCloudWatchLogsRole"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecApiGatewayCloudwatch",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-api-gateway-cloudwatch"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecApiGatewayCloudwatch",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecEc2SsmRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-ec2-ssm-role"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecEc2SsmRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecTenantAdminProvisioner",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-tenant-admin-provisioner",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-tenant-admin-provisioner"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecTenantAdminProvisioner",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-tenant-admin-provisioner"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecEcsTaskExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ecs-task-execution-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-ecs-task-execution"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecEcsTaskExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ecs-task-execution-role"
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecEcsApplicationTaskRole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ecs-application-task-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-Boundary-cloudsec-ecs-application-task"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteRoleCloudsecEcsApplicationTaskRole",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ecs-application-task-role"
+    }
+  ]
+}

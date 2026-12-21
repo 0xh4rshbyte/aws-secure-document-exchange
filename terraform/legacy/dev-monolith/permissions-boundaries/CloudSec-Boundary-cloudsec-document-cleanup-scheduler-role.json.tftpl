@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeDocumentCleanupLambda",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "${lambda_function_arn}"
+    },
+    {
+      "Sid": "SendSchedulerFailuresToSQS",
+      "Effect": "Allow",
+      "Action": "sqs:SendMessage",
+      "Resource": "${failure_queue_arn}"
+    }
+  ]
+}

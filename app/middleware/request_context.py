@@ -17,6 +17,7 @@ class RequestContextMiddleware:
             return
 
         request_id = str(uuid4())
+        scope.setdefault("state", {})["request_id"] = request_id
         context_token = request_id_context.set(request_id)
 
         start_time = time.perf_counter()
@@ -28,7 +29,11 @@ class RequestContextMiddleware:
             if message["type"] == "http.response.start":
                 status_code = message["status"]
 
-                headers = list(message.get("headers", []))
+                headers = [
+                    (name, value)
+                    for name, value in message.get("headers", [])
+                    if name.lower() != b"x-request-id"
+                ]
                 headers.append(
                     (
                         b"x-request-id",
@@ -49,14 +54,18 @@ class RequestContextMiddleware:
                 2,
             )
 
-            logger.info(
-                "HTTP request completed",
-                extra={
-                    "method": scope["method"],
-                    "path": scope["path"],
-                    "status_code": status_code,
-                    "duration_ms": duration_ms,
-                },
-            )
-
-            request_id_context.reset(context_token)
+            try:
+                logger.info(
+                    "HTTP request completed",
+                    extra={
+                        "method": scope["method"],
+                        "path": scope["path"],
+                        "status_code": status_code,
+                        "duration_ms": duration_ms,
+                    },
+                )
+            except Exception:
+                # Logging failures must not change the HTTP response.
+                pass
+            finally:
+                request_id_context.reset(context_token)

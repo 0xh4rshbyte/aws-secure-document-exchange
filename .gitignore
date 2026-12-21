@@ -62,3 +62,11 @@ skills-lock.json
 
 # Generated local Checkov report
 console/results_json.json
+
+# Ephemeral LocalStack environment
+.localstack/
+
+# Local generated dependencies, metadata, and installers
+node_modules/
+*.egg-info/
+session-manager-plugin.deb

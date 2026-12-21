@@ -1,11 +1,12 @@
 from uuid import UUID
 
 import pytest
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Response
 from fastapi.exceptions import RequestValidationError
 from httpx import ASGITransport, AsyncClient
 
 from app.core.exceptions import validation_exception_handler
+from app.core.logging import request_id_context
 from app.main import app
 from app.middleware.request_context import RequestContextMiddleware
 
@@ -134,3 +135,59 @@ async def test_validation_error_format():
     assert response.json()["error"]["message"] == ("Request validation failed")
     assert "request_id" in response.json()
     assert "input" not in str(response.json())
+
+
+@pytest.mark.anyio
+async def test_response_contains_only_server_generated_request_id():
+    test_app = FastAPI()
+    test_app.add_middleware(RequestContextMiddleware)
+
+    @test_app.get("/request-id")
+    async def request_id_endpoint(response: Response):
+        response.headers["X-Request-ID"] = "downstream-controlled-value"
+        return {"status": "ok"}
+
+    transport = ASGITransport(app=test_app)
+
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+    ) as client:
+        response = await client.get("/request-id")
+
+    request_ids = response.headers.get_list("x-request-id")
+
+    assert response.status_code == 200
+    assert len(request_ids) == 1
+    assert request_ids[0] != "downstream-controlled-value"
+    UUID(request_ids[0])
+
+
+@pytest.mark.anyio
+async def test_logging_failure_does_not_break_request_or_leak_context(monkeypatch):
+    from app.middleware import request_context
+
+    test_app = FastAPI()
+    test_app.add_middleware(RequestContextMiddleware)
+
+    @test_app.get("/logging-failure")
+    async def logging_failure_endpoint():
+        return {"status": "ok"}
+
+    def fail_logging(*args, **kwargs):
+        raise RuntimeError("simulated logging handler failure")
+
+    monkeypatch.setattr(request_context.logger, "info", fail_logging)
+
+    transport = ASGITransport(app=test_app)
+
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+    ) as test_client:
+        response = await test_client.get("/logging-failure")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    UUID(response.headers["X-Request-ID"])
+    assert request_id_context.get() == "-"

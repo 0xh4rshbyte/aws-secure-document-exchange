@@ -131,24 +131,6 @@ frontend/
 
 ## 5. Local Development Setup
 
-### Prerequisites
-
-- Node.js 22 or a compatible supported Node.js release.
-- npm.
-- Git.
-- Access to the project repository.
-
-### Install dependencies
-
-From the repository root:
-
-```bash
-cd frontend
-npm ci
-```
-
-`npm ci` installs dependencies from the committed lockfile.
-
 ### Configure environment variables
 
 Create a local environment file:
@@ -157,57 +139,67 @@ Create a local environment file:
 cp .env.example .env.local
 ```
 
-Edit `frontend/.env.local`:
+Configure `frontend/.env.local`:
 
 ```dotenv
-# Amazon Cognito public browser configuration
 VITE_COGNITO_USER_POOL_ID=
 VITE_COGNITO_CLIENT_ID=
 VITE_COGNITO_DOMAIN=
-
-# Backend API base URL, including /api/v1
 VITE_API_BASE_URL=
 ```
 
-### Environment variable reference
+The Cognito values must correspond to the configured Cognito User Pool and public browser application client.
 
-| Variable | Purpose |
-|---|---|
-| `VITE_COGNITO_USER_POOL_ID` | Cognito User Pool identifier. |
-| `VITE_COGNITO_CLIENT_ID` | Public browser application client identifier. |
-| `VITE_COGNITO_DOMAIN` | Cognito hosted authentication domain. |
-| `VITE_API_BASE_URL` | Backend API base URL, including the API prefix. |
+For local development, leave `VITE_API_BASE_URL` empty. The API client defaults to `/api/v1`, and the Vite development server proxies API requests to the local FastAPI backend at `http://127.0.0.1:8080`.
 
-The Cognito configuration must correspond to the browser client configured for the application.
+### Start the backend
 
-`VITE_API_BASE_URL` should point to the backend API base path expected by the application. If omitted, the API client defaults to:
-
-```text
-/api/v1
-```
-
-This default assumes the frontend origin or its development proxy provides the corresponding API route. The current Vite configuration does not define a development proxy.
-
-**Configuration notes:**
-
-- Vite exposes `VITE_` variables to browser-side code.
-- Never place AWS secret access keys, client secrets, private keys, or other confidential credentials in frontend environment variables.
-- Cognito User Pool IDs and public browser client IDs are configuration identifiers, not secrets.
-- Do not commit `.env.local` or other environment-specific files.
-
-### Start the development server
+From the repository root:
 
 ```bash
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8080 --reload
+```
+
+The backend listens on:
+
+```text
+http://127.0.0.1:8080
+```
+
+The health endpoint is:
+
+```text
+http://127.0.0.1:8080/health
+```
+
+### Start the frontend
+
+In a separate terminal:
+
+```bash
+cd frontend
+npm ci
 npm run dev
 ```
 
-Vite starts the local development server. Use the address printed in the terminal, normally:
+The Vite development server normally listens on:
 
 ```text
 http://localhost:5173
 ```
 
-The Cognito callback URL must match the browser application's configured callback URL.
+API requests to `/api/v1` and health requests to `/health` are forwarded to the local FastAPI backend.
+
+### Environment-specific API configuration
+
+| Environment | `VITE_API_BASE_URL` |
+|---|---|
+| Local development | Empty; defaults to `/api/v1` |
+| AWS deployment | API Gateway invoke URL with the verified stage and application prefixes |
+
+Vite environment variables are embedded in the frontend build. Never put AWS credentials, Cognito client secrets, private keys, or other confidential values in frontend environment variables.
+
+Do not commit `.env.local` or other environment-specific files.
 
 ---
 

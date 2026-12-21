@@ -43,8 +43,6 @@ def normalize_submission_version(value: object) -> int | None:
     ):
         return int(value)
 
-        return None
-
 
 def validate_transition(
     current_status: str,

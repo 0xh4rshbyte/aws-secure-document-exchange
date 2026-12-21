@@ -1,0 +1,164 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageProjectInstanceProfile",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AddRoleToInstanceProfile",
+        "iam:CreateInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:GetInstanceProfile",
+        "iam:ListInstanceProfileTags",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:UntagInstanceProfile"
+      ],
+      "Resource": [
+        "arn:aws:iam::117088935455:instance-profile/cloudsec-ec2-ssm-profile",
+        "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role"
+      ]
+    },
+    {
+      "Sid": "ReadIamInventory",
+      "Effect": "Allow",
+      "Action": [
+        "iam:ListRoles",
+        "iam:ListInstanceProfiles",
+        "iam:ListInstanceProfilesForRole",
+        "iam:ListPolicies",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListPolicyVersions"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadDeploymentRoleAttachedPolicies",
+      "Effect": "Allow",
+      "Action": "iam:ListAttachedRolePolicies",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSecurityProjectAdmin"
+    },
+    {
+      "Sid": "ManageGitHubActionsOidcProvider",
+      "Effect": "Allow",
+      "Action": [
+        "iam:ListOpenIDConnectProviders"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageSpecificGitHubActionsOidcProvider",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetOpenIDConnectProvider",
+        "iam:ListOpenIDConnectProviderTags"
+      ],
+      "Resource": "arn:aws:iam::117088935455:oidc-provider/token.actions.githubusercontent.com"
+    },
+    {
+      "Sid": "ManageProjectRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteRolePolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies",
+        "iam:ListRoleTags",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription"
+      ],
+      "Resource": [
+        "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-jwks-sync-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-finalization-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-expiry-lambda-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-scheduler-role",
+        "arn:aws:iam::117088935455:role/cloudsec-jwks-scheduler-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-finalization-scheduler-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-scheduler-role",
+        "arn:aws:iam::117088935455:role/cloudsec-document-expiry-scheduler-role",
+        "arn:aws:iam::117088935455:role/CloudTrailCloudWatchLogsRole",
+        "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch",
+        "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role",
+        "arn:aws:iam::117088935455:role/cloudsec-tenant-admin-provisioner"
+      ]
+    },
+    {
+      "Sid": "ManageEcsTaskRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteRolePolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies",
+        "iam:ListRoleTags",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription"
+      ],
+      "Resource": [
+        "arn:aws:iam::117088935455:role/cloudsec-ecs-task-execution-role",
+        "arn:aws:iam::117088935455:role/cloudsec-ecs-application-task-role"
+      ]
+    },
+    {
+      "Sid": "ManageGitHubDeploymentRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteRolePolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies",
+        "iam:ListRoleTags",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription"
+      ],
+      "Resource": [
+        "arn:aws:iam::117088935455:role/CloudSec-GitHubFrontendDeployRole",
+        "arn:aws:iam::117088935455:role/CloudSec-GitHubLambdaSigningRole",
+        "arn:aws:iam::117088935455:role/CloudSec-GitHubBackendImagePublishRole"
+      ]
+    },
+    {
+      "Sid": "AttachDetachEc2SsmManagedPolicy",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PolicyARN": "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+        }
+      }
+    },
+    {
+      "Sid": "AttachDetachApiGatewayCloudWatchPolicy",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PolicyARN": "arn:aws:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs"
+        }
+      }
+    }
+  ]
+}

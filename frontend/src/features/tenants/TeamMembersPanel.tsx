@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { tenantService } from "../../lib/apiServices";
+import InvitationsPanel from "./InvitationsPanel";
 import type { MemberRole, TenantMember, TenantRole } from "../../types/api";
 
 interface TeamMembersPanelProps {
@@ -420,6 +421,8 @@ export default function TeamMembersPanel({
           </table>
         </div>
       )}
+
+      <InvitationsPanel tenantId={tenantId} />
 
       <div className="border-t border-slate-100 px-5 py-3">
         <p className="text-xs leading-5 text-slate-400">

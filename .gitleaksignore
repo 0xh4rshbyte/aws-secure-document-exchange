@@ -1,3 +1,8 @@
 f4da95f66801ebf1cb7a8f16344c6c22e5c0d8fa:.env.example:generic-api-key:5
 f4da95f66801ebf1cb7a8f16344c6c22e5c0d8fa:tests/unit/test_main.py:generic-api-key:24
 f4da95f66801ebf1cb7a8f16344c6c22e5c0d8fa:tests/unit/test_config.py:generic-api-key:10
+certs/ecs-server.key:private-key:1
+certs/alb-server.key:private-key:1
+certs/root-ca.key:private-key:1
+certs/ecs-tls-bundle.json:private-key:1
+.pytest_cache/v/cache/nodeids:private-key:1646

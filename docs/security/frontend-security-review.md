@@ -3,7 +3,7 @@
 **Project:** AWS Secure Infrastructure Blueprint  
 **Document:** Frontend Security Review  
 **Version:** 1.1  
-**Review date:** 20 November 2026  
+**Review date:** 17 December 2026
 **Status:** Source-code review and local frontend validation completed; production hosting validation pending  
 **Frontend Stack:** React, TypeScript, Vite  
 **Authentication:** Amazon Cognito through AWS Amplify  
@@ -606,7 +606,7 @@ Potential future risks include:
 
 ### 12.1 Current Hosting Status
 
-The reviewed repository does not contain a production frontend hosting configuration.
+The repository contains optional S3/CloudFront production frontend hosting resources in Terraform. They are disabled by default and have not been deployed or live-validated.
 
 No production hosting layer was identified for:
 
@@ -700,8 +700,8 @@ The recorded frontend baseline includes:
 
 | Validation | Result |
 |---|---|
-| Automated tests | 203 passed |
-| Test files | 17 |
+| Automated tests | 264 passed |
+| Test files | 21 |
 | ESLint | Passed |
 | TypeScript build | Passed |
 | Vite production build | Passed |
@@ -740,7 +740,7 @@ The reviewed test coverage includes:
 
 ### 14.4 Validation Limitations
 
-The latest recorded frontend test result is 203 passed across 17 test files. TypeScript compilation, ESLint, and the Vite production build also passed during local validation on 20 November 2026.
+The latest recorded frontend test result is 264 passed across 21 test files. TypeScript compilation, ESLint, and the Vite production build also passed during local validation on 17 December 2026.
 
 These results establish local automated behavior. They do not establish:
 
@@ -758,9 +758,9 @@ The following items represent the current frontend security findings.
 | ID | Finding | Classification | Priority |
 |---|---|---|---|
 | FE-01 | Browser token storage is JavaScript-accessible | Security hardening | Medium |
-| FE-02 | Production CSP is not configured | Deployment hardening | High |
-| FE-03 | Production security headers are not configured | Deployment hardening | High |
-| FE-04 | Production frontend hosting is not configured | Deployment dependency | High |
+| FE-02 | Optional production CSP configuration exists in Terraform but is disabled by default | Deployment hardening | High |
+| FE-03 | Optional CloudFront security-header policy exists in Terraform but is not active until hosting is enabled and deployed | Deployment hardening | High |
+| FE-04 | Optional S3/CloudFront frontend hosting is implemented in Terraform but disabled by default and not deployed | Deployment dependency | High |
 | FE-05 | Production Cognito callback and logout URLs are pending | Deployment dependency | High |
 | FE-06 | Backend authorization remains essential for every protected operation | Security requirement | High |
 | FE-07 | Rich document content and malware scanning are not established | Document security hardening | Medium |
@@ -772,7 +772,7 @@ No item above should automatically be interpreted as a confirmed exploitable vul
 
 **Before production deployment**
 
-1. Select and configure frontend hosting.
+1. Enable and deploy the existing optional S3/CloudFront frontend hosting configuration through the approved deployment process.
 2. Configure HTTPS.
 3. Implement CSP.
 4. Implement security headers.

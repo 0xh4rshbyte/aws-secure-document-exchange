@@ -288,6 +288,37 @@ def canonicalize_jwks(raw_document: bytes) -> tuple[bytes, int]:
 def get_existing_object(s3, bucket: str, key: str):
     """Retrieve the current object, returning None when it doesn't exist."""
 
+    listing = s3.list_objects_v2(
+        Bucket=bucket,
+        Prefix=key,
+        MaxKeys=1,
+    )
+
+    if not isinstance(listing, dict):
+        raise ValueError("S3 object listing response must be an object")
+
+    contents = listing.get("Contents", [])
+
+    if not isinstance(contents, list):
+        raise ValueError("S3 object listing Contents must be a list")
+
+    matching_object = False
+
+    for item in contents:
+        if not isinstance(item, dict):
+            raise ValueError("S3 object listing contains an invalid entry")
+
+        listed_key = item.get("Key")
+
+        if not isinstance(listed_key, str) or not listed_key:
+            raise ValueError("S3 object listing contains an invalid object key")
+
+        if listed_key == key:
+            matching_object = True
+
+    if not matching_object:
+        return None
+
     try:
         response = s3.get_object(
             Bucket=bucket,
@@ -325,6 +356,7 @@ def get_existing_object(s3, bucket: str, key: str):
     except ClientError as exc:
         error_code = exc.response.get("Error", {}).get("Code")
 
+        # The object could disappear between listing and retrieval.
         if error_code in {"NoSuchKey", "404", "NotFound"}:
             return None
 
@@ -333,11 +365,9 @@ def get_existing_object(s3, bucket: str, key: str):
 
 def publish_jwks(s3, bucket: str, key: str, document: bytes) -> bool:
     """
-    Publish a validated JWKS snapshot.
-    The object is written on every successful synchronization so
-    LastModified represents the latest successful synchronization,
-    even when the key material has not changed.
-    Returns True only when the document contents changed.
+    Publish a validated JWKS snapshot only when its contents change.
+    The independent CloudWatch heartbeat records every successful sync.
+    Returns True only when a new document was published.
     """
     existing_document = get_existing_object(
         s3,
@@ -345,6 +375,11 @@ def publish_jwks(s3, bucket: str, key: str, document: bytes) -> bool:
         key,
     )
     changed = existing_document != document
+
+    if not changed:
+        logger.info("JWKS snapshot unchanged; skipping S3 publication")
+        return False
+
     s3.put_object(
         Bucket=bucket,
         Key=key,
@@ -352,11 +387,8 @@ def publish_jwks(s3, bucket: str, key: str, document: bytes) -> bool:
         ContentType="application/json",
         ServerSideEncryption="AES256",
     )
-    logger.info(
-        "Published JWKS snapshot: changed=%s",
-        changed,
-    )
-    return changed
+    logger.info("Published changed JWKS snapshot")
+    return True
 
 
 def emit_success_metric(cloudwatch, namespace: str, user_pool_id: str):

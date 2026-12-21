@@ -37,10 +37,22 @@ class JSONFormatter(logging.Formatter):
 
 
 def configure_logging(log_level: str = "INFO") -> None:
-    handler = logging.StreamHandler()
-    handler.setFormatter(JSONFormatter())
+    application_logger = logging.getLogger("app")
 
-    root_logger = logging.getLogger()
-    root_logger.handlers.clear()
-    root_logger.addHandler(handler)
-    root_logger.setLevel(log_level.upper())
+    handler = next(
+        (
+            existing_handler
+            for existing_handler in application_logger.handlers
+            if getattr(existing_handler, "_cloudsec_json_handler", False)
+        ),
+        None,
+    )
+
+    if handler is None:
+        handler = logging.StreamHandler()
+        handler._cloudsec_json_handler = True
+        application_logger.addHandler(handler)
+
+    handler.setFormatter(JSONFormatter())
+    application_logger.setLevel(log_level.upper())
+    application_logger.propagate = False

@@ -1,0 +1,76 @@
+{
+  "PolicyName": "CloudSec-SSM-Signer",
+  "PolicyArn": "arn:aws:iam::117088935455:policy/CloudSec-SSM-Signer",
+  "DefaultVersionId": "v4",
+  "PolicyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "ReadAmazonLinuxPublicAmiParameter",
+        "Effect": "Allow",
+        "Action": "ssm:GetParameter",
+        "Resource": "arn:aws:ssm:ap-south-1::parameter/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+      },
+      {
+        "Sid": "ReadApprovedSigningProfileVersion",
+        "Effect": "Allow",
+        "Action": "signer:GetSigningProfile",
+        "Resource": "arn:aws:signer:ap-south-1:117088935455:/signing-profiles/cloudsec_lambda_3036f45b456388729cc5c35ac6",
+        "Condition": {
+          "StringEquals": {
+            "signer:ProfileVersion": "OgP91L5k5h",
+            "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+            "aws:ResourceTag/Environment": "dev"
+          }
+        }
+      },
+      {
+        "Sid": "ReadSigningProfileTags",
+        "Effect": "Allow",
+        "Action": "signer:ListTagsForResource",
+        "Resource": "arn:aws:signer:ap-south-1:117088935455:/signing-profiles/cloudsec_lambda_3036f45b456388729cc5c35ac6",
+        "Condition": {
+          "StringEquals": {
+            "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+            "aws:ResourceTag/Environment": "dev"
+          }
+        }
+      },
+      {
+        "Sid": "StartSigningJobsWithApprovedProfileVersion",
+        "Effect": "Allow",
+        "Action": "signer:StartSigningJob",
+        "Resource": "arn:aws:signer:ap-south-1:117088935455:/signing-profiles/cloudsec_lambda_3036f45b456388729cc5c35ac6",
+        "Condition": {
+          "StringEquals": {
+            "signer:ProfileVersion": "OgP91L5k5h",
+            "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+            "aws:ResourceTag/Environment": "dev"
+          }
+        }
+      },
+      {
+        "Sid": "ReadProjectLambdaSigningJobs",
+        "Effect": "Allow",
+        "Action": "signer:DescribeSigningJob",
+        "Resource": "arn:aws:signer:ap-south-1:117088935455:/signing-jobs/*"
+      },
+      {
+        "Sid": "ReadSignerAccountMetadata",
+        "Effect": "Allow",
+        "Action": [
+          "signer:ListSigningProfiles",
+          "signer:ListSigningPlatforms",
+          "signer:GetSigningPlatform",
+          "signer:ListSigningJobs"
+        ],
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1"
+          }
+        }
+      }
+    ]
+  }
+}

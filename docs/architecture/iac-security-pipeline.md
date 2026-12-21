@@ -2,9 +2,9 @@
 
 **Project:** AWS Secure Infrastructure Blueprint  
 **Document:** Infrastructure-as-Code Security Pipeline  
-**Version:** 2.1  
-**Review date:** 20 November 2026  
-**Status:** CI and security workflows implemented and locally validated; GitHub Actions execution and AWS deployment pending.
+**Version:** 2.2
+**Review date:** 19 December 2026
+**Status:** CI, security scanning, and a manually dispatched Terraform deployment workflow are implemented and locally reviewed; remote GitHub Actions execution and AWS deployment remain unverified.
 
 ---
 
@@ -26,39 +26,38 @@ The primary objectives are:
 - Provide repeatable security checks through GitHub Actions.
 - Maintain documented risk decisions for accepted scanner findings.
 
-The pipeline currently validates repository changes. It does not automatically deploy infrastructure to AWS.
+The repository maintains CI and security-scanning workflows alongside a separate, manually dispatched Terraform deployment workflow. It supports saved-plan generation and an explicitly opt-in apply path; it is not triggered automatically by pushes or pull requests. Remote execution and AWS deployment remain unverified.
 
 ## 2. Pipeline Architecture
 
-The implementation uses two GitHub Actions workflows:
+The repository maintains three GitHub Actions workflows.
 
-| Workflow | File | Responsibility |
-|---|---|---|
-| CI | `.github/workflows/ci.yml` | Backend, frontend, Terraform, and container build validation |
-| Security Scanning | `.github/workflows/security.yml` | Secret detection, dependency auditing, infrastructure security scanning, and container vulnerability scanning |
+| Workflow | File | Trigger | Responsibility |
+|---|---|---|---|
+| Continuous Integration | `.github/workflows/ci.yml` | Push to main, pull requests targeting main, manual dispatch | Backend, frontend, Terraform, and container build validation |
+| Security Scanning | `.github/workflows/security.yml` | Push to main, pull requests targeting main, manual dispatch, weekly schedule | Secret detection, dependency auditing, infrastructure security scanning, and container scanning |
+| Terraform Deployment | `.github/workflows/terraform-deploy.yml` | Manual workflow_dispatch only | Root-scoped Terraform planning and explicitly opt-in apply |
 
-Both workflows run on:
+The security workflow runs weekly at Monday 02:30 UTC.
 
-- Pushes to `main`.
-- Pull requests targeting `main`.
-- Manual execution through `workflow_dispatch`.
+The CI and security workflows are validation workflows and do not require AWS deployment credentials.
 
-The security workflow additionally runs on a weekly schedule:
+The Terraform deployment workflow is separate:
 
-```yaml
-schedule:
-  - cron: "30 2 * * 1"
-```
+- It is restricted by workflow conditions to the expected repository and main branch.
+- The operator selects one of five supported Terraform roots.
+- The plan job uses the terraform-plan environment and a dedicated OIDC role.
+- The apply input defaults to false; apply runs only when explicitly enabled.
+- The apply job uses a separate environment and OIDC role.
+- The saved plan and provenance metadata are uploaded as an artifact retained for one day.
+- The apply job verifies plan provenance before applying that exact saved plan.
+- A state attestation is published after successful apply.
 
-This corresponds to Monday at 02:30 UTC.
+The deployment workflow uses AWS credentials through GitHub OIDC. This does not apply to the CI and security workflows.
 
-Both workflows use:
+Workflow environment names do not prove that GitHub environment protection rules or required reviewers are configured. Those settings require independent verification. Workflow inspection also does not establish successful remote execution.
 
-- `contents: read` permissions.
-- GitHub Actions concurrency groups.
-- Cancellation of older runs for the same concurrency group.
-
-The workflows do not require AWS deployment credentials.
+Deployment concurrency uses cancel-in-progress: false.
 
 ## 3. Security Toolchain
 
@@ -170,9 +169,9 @@ Job:
 
 `terraform`
 
-Working directory:
+Validation scope:
 
-`terraform/environments/dev`
+The bootstrap root and all five extracted development roots are initialized and validated independently. Recursive formatting checks cover the Terraform directory.
 
 Validation sequence:
 
@@ -292,16 +291,17 @@ The job audits Python and frontend dependencies.
 The workflow:
 
 1. Sets up Python 3.12.
-2. Installs pip-audit.
-3. Audits `requirements-dev.txt`.
+2. Installs the project and its development dependencies from `pyproject.toml`.
+3. Runs pip-audit against the installed environment.
 
 Command:
 
 ```bash
-pip-audit -r requirements-dev.txt
+python -m pip install -e '.[dev]' pip-audit
+pip-audit
 ```
 
-This checks the development dependency set for known vulnerabilities.
+This audits the installed runtime and development dependency set for known vulnerabilities.
 
 #### Frontend dependencies
 
@@ -446,19 +446,21 @@ These checks complement the GitHub Actions workflows.
 
 The latest recorded Terraform validation completed successfully.
 
-Checkov result:
+On December 15, 2026, Checkov 3.4.3 completed six local scan invocations using the CI scan configuration: the consolidated canonical root and five extracted roots.
 
-| Result | Count |
+| Aggregate scan result | Count |
 |---|---:|
-| Passed | 640 |
+| Passed | 1,509 |
 | Failed | 0 |
-| Skipped | 67 |
+| Skipped | 169 |
 
-The skipped checks are documented in:
+These are historical aggregate invocation counts, not unique project-wide findings. The December 15 scan included the consolidated canonical root and five extracted roots. Following the root archive, the latest local Checkov validation scanned bootstrap and the five extracted roots: 1,215 passed, 0 failed and 111 skipped. These later counts are also aggregate scanner results, not unique findings.
+
+The skipped checks and accepted exceptions are documented in:
 
 `docs/security/checkov-exceptions.md`
 
-These are the latest recorded local Checkov results. The GitHub Actions workflows have not yet been executed remotely, so their CI results remain unverified.
+This was a local scan. GitHub-hosted workflow execution and its results remain unverified.
 
 The previously identified DynamoDB GSI `hash_key`/`range_key` deprecation warning was resolved by migrating the affected GSI to the provider's `key_schema` configuration. The latest recorded `terraform validate` completed successfully without that warning.
 
@@ -470,22 +472,29 @@ Recorded command:
 
 ```bash
 trivy config \
-  --tf-vars terraform/environments/dev/terraform.tfvars \
+  --tf-vars terraform/legacy/dev-monolith/terraform.tfvars \
   --format table \
-  terraform/environments/dev
+  terraform/legacy/dev-monolith
 ```
 
-The recorded scan identified nine findings:
+The latest recorded local scan on 2026-11-27 identified 13
+configuration misconfigurations:
 
-- One HIGH public load balancer finding.
-- Five LOW Lambda tracing findings.
+- One CRITICAL internal HTTP transport finding.
 - Three HIGH S3 encryption findings.
+- Nine LOW configuration findings.
 
-The earlier public load balancer finding was associated with an outdated configuration and is documented as superseded by the current internal ALB design.
+This is a historical scan result from 2026-11-27. The internal transport configuration was subsequently changed to HTTPS on the VPC Link-to-ALB and ALB-to-ECS target paths. The historical finding must not be treated as confirmation of the current configuration. A fresh Trivy configuration scan is required to verify whether it is resolved. The three HIGH findings concern the documented SSE-S3 decisions for selected buckets.
 
-The Trivy configuration scan is not currently part of the GitHub Actions security workflow.
+An earlier scan reported a public load balancer finding. That finding
+related to an outdated configuration and is superseded by the current
+internal ALB design. It is not part of the latest recorded result.
 
-The recorded findings and their review decisions are maintained separately in the security documentation.
+The Trivy configuration scan is not currently part of the GitHub
+Actions security workflow.
+
+The findings and their architectural review decisions are maintained
+in the security exception documentation.
 
 ## 7. Security Gate Behavior
 
@@ -516,39 +525,52 @@ The existence of pull-request workflows alone does not prove that merging is blo
 
 ## 8. Deployment Security Gate
 
-The current pipeline does not implement automated Terraform deployment.
+The repository contains a separate Terraform deployment workflow:
 
-The following operations are not present in the reviewed workflows:
+`.github/workflows/terraform-deploy.yml`
 
-- Automated Terraform plan generation.
-- Terraform plan security scanning.
+It is manually dispatched and restricted by workflow conditions to the expected repository and main branch. It is not automatically triggered by pushes or pull requests.
+
+### 8.1 Plan Stage
+
+The plan job:
+
+- Accepts one of five supported independent Terraform roots.
+- Validates deployment configuration and the configured role ARN.
+- Uses the terraform-plan GitHub environment.
+- Obtains short-lived AWS credentials through GitHub OIDC using CloudSec-Terraform-Plan.
+- Checks the resulting AWS identity.
+- Initializes contract prerequisites and runs Terraform validation and planning.
+- Captures plan provenance metadata.
+- Uploads the saved plan and metadata as terraform-dev-plan, with one-day retention.
+
+### 8.2 Opt-in Apply Stage
+
+The apply job depends on the plan job. It runs only when manually dispatched with the apply input explicitly set to true, in addition to the repository and branch conditions.
+
+The apply job:
+
+- Uses the separate terraform-dev-apply environment.
+- Obtains AWS credentials through GitHub OIDC using CloudSec-Terraform-Apply.
+- Downloads the saved plan artifact.
+- Verifies provenance, including commit, workflow run, and upstream state attestations.
+- Applies the exact saved plan after successful verification.
+- Publishes a state attestation after successful apply.
+
+Environment names do not prove that required reviewers or GitHub environment protection rules are configured. Verify those controls separately in repository settings.
+
+### 8.3 Remaining Controls and Limitations
+
+The workflow does not currently implement:
+
+- Dedicated Terraform plan security scanning.
 - Automated infrastructure cost estimation.
-- Terraform apply.
-- AWS resource deployment.
-- Post-deployment AWS configuration validation.
+- Post-deployment AWS configuration or security validation.
+- A complete rollback and recovery procedure.
 
-No AWS deployment credentials are configured in the reviewed CI or security workflows.
+The workflow YAML has been reviewed and locally tested, but remote GitHub Actions execution has not been verified. The presence of the workflow is not evidence of a successful remote plan or apply.
 
-The current pipeline therefore provides pre-deployment validation rather than a complete deployment lifecycle.
-
-### 8.1 Required Future Deployment Controls
-
-Before introducing automated deployment, the pipeline should include:
-
-1. Terraform plan generation.
-2. Review of planned infrastructure changes.
-3. Terraform plan security analysis.
-4. Cost estimation and budget-impact review.
-5. Manual approval for infrastructure deployment.
-6. Restricted AWS deployment identity.
-7. Short-lived credential or federated authentication.
-8. Protected deployment environment.
-9. Controlled Terraform apply.
-10. Post-deployment configuration validation.
-11. Deployment evidence retention.
-12. Rollback and recovery procedures.
-
-Production deployment should not be enabled solely because static security scans pass.
+Passing static security scans does not independently authorize infrastructure deployment.
 
 ## 9. Infrastructure Security Requirements
 
@@ -604,8 +626,8 @@ A scanner exception must not be treated as a blanket waiver for unrelated resour
 
 The current workflows implement several useful controls:
 
-- Read-only repository permissions.
-- No AWS deployment credentials in the reviewed workflows.
+- CI and security workflows declare `contents: read` at workflow level. The Terraform deployment workflow grants `id-token: write` to its plan and apply jobs; the plan job also receives `actions: read`.
+- CI and security-scanning workflows do not require AWS deployment credentials; the separate Terraform deployment workflow uses dedicated OIDC roles for plan and apply.
 - Dependency installation through committed lockfiles where configured.
 - Explicit versions for Terraform, TFLint, Checkov and Ruff.
 - Separate CI and security workflows.
@@ -622,10 +644,10 @@ Additional hardening opportunities remain:
 - Define dependency update and vulnerability remediation policies.
 - Configure and verify branch protection.
 - Establish protected deployment environments.
-- Introduce OIDC-based AWS authentication if deployment is automated.
+- Independently verify AWS OIDC trust policies, role permissions, and GitHub deployment-environment protections.
 - Retain security scan reports as reviewable build evidence.
 
-Third-party GitHub Actions in the current workflows are pinned to full commit SHAs. This reduces the risk of an action's referenced code changing when a mutable version tag is updated. Pins still require periodic review and controlled updates.
+Third-party GitHub Actions in the CI and security workflows are pinned to full commit SHAs. The Terraform deployment workflow pins `aws-actions/configure-aws-credentials` to a full commit SHA but retains tag-pinned actions, including `actions/checkout@v4`, `hashicorp/setup-terraform@v3`, and the upload/download artifact actions at `@v4`. These mutable references should be reviewed and migrated to verified commit-SHA pins. All SHA pins require periodic review and controlled updates.
 
 The existing Lambda code-signing infrastructure is a separate artifact-integrity control. It does not by itself establish that the complete CI build and release process is audited or enforced.
 
@@ -633,50 +655,54 @@ The existing Lambda code-signing infrastructure is a separate artifact-integrity
 
 | Component | Status |
 |---|---|
-| Backend CI | Implemented |
-| DynamoDB Local integration testing in CI | Implemented |
-| Ruff linting | Implemented |
-| Ruff formatting checks | Implemented |
-| Python compile checks | Implemented |
-| Backend pytest execution | Implemented |
+| Backend CI and DynamoDB Local integration testing | Implemented |
+| Ruff linting and formatting | Implemented |
+| Python compile checks and pytest execution | Implemented |
 | Lambda packaging in CI | Implemented |
-| Frontend testing | Implemented |
-| Frontend production build | Implemented |
-| Frontend ESLint | Implemented |
-| Terraform formatting validation | Implemented |
-| Terraform initialization and validation | Implemented |
+| Frontend testing, ESLint, and production build | Implemented |
+| Terraform formatting, initialization, and validation in CI | Implemented |
 | TFLint AWS ruleset | Implemented |
 | Checkov Terraform scanning | Implemented |
 | Gitleaks secret detection | Implemented |
-| Python dependency auditing | Implemented |
-| Frontend dependency auditing | Implemented |
-| Container image build in CI | Implemented |
-| Trivy container vulnerability scanning | Implemented |
-| Local Trivy Terraform configuration scanning | Executed locally; not in CI |
+| Python and frontend dependency auditing | Implemented |
+| Container image build and Trivy scanning | Implemented |
+| Local Trivy Terraform configuration scan | Executed locally; not in CI |
 | Custom Checkov policies | Not implemented |
-| Terraform plan scanning | Not implemented |
+| Manual Terraform deployment workflow | Implemented in YAML; remote execution unverified |
+| Saved-plan generation | Implemented in YAML; remote execution unverified |
+| Saved-plan provenance verification before apply | Implemented in YAML; remote execution unverified |
+| Explicit opt-in Terraform apply | Implemented in YAML; remote execution unverified |
+| Dedicated OIDC plan and apply roles | Referenced by workflow; AWS-side configuration and successful use not verified here |
+| Terraform plan security scanning | Not implemented |
 | Automated cost estimation | Not implemented |
-| GitHub immutable action SHA pinning | Implemented — third-party actions pinned to full commit SHAs |
+| Third-party action SHA pinning | CI and security workflows use full SHA pins; deployment workflow contains tag-pinned actions |
 | Required branch status checks | Not established by workflow files |
-| Automated Terraform deployment | Not implemented |
-| Post-deployment AWS validation | Pending deployment |
+| GitHub environment protection and required reviewers | Not verified from workflow files |
+| Post-deployment AWS validation | Not implemented |
+| Remote GitHub Actions execution | Pending |
+| AWS deployment | Pending |
+
+These statuses describe repository implementation and local review. They do not establish successful remote execution, AWS-side role configuration, or live infrastructure behavior.
 
 ## 13. Deployment Readiness
 
-The current pipeline provides a meaningful pre-deployment validation layer.
+The repository contains a manually dispatched Terraform deployment workflow with a plan stage and an explicitly opt-in apply stage.
 
-It does not constitute a complete production deployment pipeline.
+The workflow includes root selection, repository and branch restrictions, separate OIDC plan and apply roles, saved-plan artifact handoff, provenance verification before apply, and a post-apply state attestation.
 
-The following remain necessary before AWS infrastructure can be deployed through automation:
+The presence of these controls in workflow YAML is not evidence that the workflow has executed remotely or that AWS-side configuration is correct.
 
-- Plan-based change review.
-- Deployment identity and credential controls.
-- Approval and protected-environment configuration.
-- Cost-impact assessment.
-- Terraform apply workflow.
-- Post-deployment security validation.
-- Evidence retention.
-- Operational monitoring and recovery procedures.
+Before treating the deployment path as operationally ready, verify or complete:
+
+- Successful remote plan workflow execution.
+- Successful remote apply workflow execution in an appropriately controlled environment.
+- AWS-side OIDC trust and role permissions.
+- GitHub environment protection rules and required reviewers.
+- Required branch protection and status checks.
+- Plan security analysis and cost-impact assessment.
+- Post-deployment security and configuration validation.
+- Operational monitoring, recovery, and rollback procedures.
+- Retention and review of deployment evidence.
 
 No AWS resources have been deployed as part of the current project validation.
 
@@ -684,14 +710,14 @@ The Terraform state contains zero managed resources.
 
 ## 14. Conclusion
 
-The project implements separate CI and security workflows that validate application code, Terraform configuration, dependencies, secrets and container images.
+The project maintains separate CI, security-scanning, and Terraform deployment workflows.
 
-Terraform formatting, validation, TFLint and Checkov provide infrastructure-focused static analysis.
+CI and security scanning validate application code, Terraform configuration, dependencies, secrets, and container images. Backend and frontend tests provide application-level validation, while Gitleaks, dependency auditing, Checkov, and Trivy extend security coverage.
 
-Backend and frontend tests provide application-level validation, while Gitleaks, dependency auditing and Trivy extend the pipeline's security coverage.
+The Terraform deployment workflow is manually dispatched. It supports saved-plan generation and an explicitly opt-in apply path, with separate OIDC roles and provenance verification before apply. Remote execution and AWS deployment remain unverified.
 
 Accepted scanner findings are documented rather than silently treated as resolved.
 
-The current implementation is a pre-deployment CI and security validation pipeline. Automated infrastructure planning, approval, deployment, and post-deployment validation remain future implementation requirements.
+The current implementation provides substantial local validation and a defined deployment workflow, but it is not evidence of a successfully operated or production-ready AWS deployment process.
 
-A successful pipeline run demonstrates that the configured checks passed for that revision. It does not independently prove that deployed AWS infrastructure is secure or production-ready.
+A successful pipeline run demonstrates that configured checks passed for that revision. It does not independently prove that deployed AWS infrastructure is secure or production-ready.

@@ -3,7 +3,7 @@
 **Project:** AWS Secure Infrastructure Blueprint  
 **Document:** S3 Document Version Hygiene Security Review  
 **Version:** 1.1  
-**Review date:** 20 November 2026  
+**Review date:** 17 December 2026
 **Status:** Implementation and local tests validated; live AWS validation pending.
 
 ## Scope
@@ -21,8 +21,8 @@ only after successful S3 verification.
 Reviewed components:
 
 - `lambda/document_version_hygiene/handler.py`
-- `terraform/environments/dev/document-version-hygiene.tf`
-- `terraform/environments/dev/dynamodb.tf`
+- `terraform/environments/dev/workloads/document-version-hygiene.tf`
+- `terraform/environments/dev/foundation/dynamodb.tf`
 - `tests/test_document_version_hygiene.py`
 - `tests/integration/dynamodb/test_document_version_hygiene_lambda.py`
 - `tests/integration/conftest.py`
@@ -283,10 +283,11 @@ Result:
 
 ### Full backend regression suite
 
-Latest recorded result (20 November 2026):
+Latest recorded full backend regression result (17 December 2026):
 
-- 969 passed.
-- 8 subtests passed.
+- 1,940 passed.
+- 8 skipped.
+- 55 subtests passed.
 
 This is the full backend regression result, not the individual test count for this Lambda's targeted test files.
 

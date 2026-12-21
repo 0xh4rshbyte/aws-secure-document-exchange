@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UpdateGitHubActionsOidcProviderThumbprint",
+      "Effect": "Allow",
+      "Action": "iam:UpdateOpenIDConnectProviderThumbprint",
+      "Resource": "arn:aws:iam::117088935455:oidc-provider/token.actions.githubusercontent.com"
+    }
+  ]
+}

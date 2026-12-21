@@ -7,6 +7,8 @@ from app.core.config import Settings
 
 
 class AuditRepository(Protocol):
+    def record_event(self, event: dict[str, Any]) -> None: ...
+
     def list_submission_events(
         self,
         tenant_id: str,
@@ -32,6 +34,14 @@ class DynamoDBAuditRepository:
         )
 
         self.table = dynamodb.Table(settings.audit_events_table_name)
+
+    def record_event(self, event: dict[str, Any]) -> None:
+        self.table.put_item(
+            Item=event,
+            ConditionExpression=(
+                "attribute_not_exists(PK) AND attribute_not_exists(SK)"
+            ),
+        )
 
     def list_submission_events(
         self,

@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import boto3
+import pytest
 from botocore.exceptions import ClientError
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -553,11 +554,16 @@ def test_conditional_update_rejects_changed_document(
     assert stored["GSI3SK"] == document["GSI3SK"]
 
 
+@pytest.mark.parametrize(
+    "invalid_version_id",
+    ["null", " null", "null ", " version-123 ", "version-123 "],
+)
 def test_invalid_uploaded_document_is_not_modified(
     dynamodb_local,
+    invalid_version_id,
 ):
     document = make_uploaded_document()
-    document["version_id"] = "null"
+    document["version_id"] = invalid_version_id
 
     seed_document(dynamodb_local, document)
 
@@ -579,6 +585,6 @@ def test_invalid_uploaded_document_is_not_modified(
 
     stored = read_document(dynamodb_local)
 
-    assert stored["version_id"] == "null"
+    assert stored["version_id"] == invalid_version_id
     assert stored["GSI3PK"] == document["GSI3PK"]
     assert stored["GSI3SK"] == document["GSI3SK"]

@@ -757,6 +757,24 @@ def test_verify_object_key_empty_rejects_invalid_pagination_indicator(
         )
 
 
+def test_verify_object_key_empty_rejects_missing_pagination_indicator():
+    s3 = MagicMock()
+    s3.list_object_versions.return_value = {
+        "Versions": [],
+        "DeleteMarkers": [],
+    }
+
+    with pytest.raises(
+        finalization.S3InspectionError,
+        match="missing pagination indicator",
+    ):
+        finalization.verify_object_key_empty(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+        )
+
+
 def test_requeue_document_restores_pending_partition():
     dynamodb = MagicMock()
     candidate = validated_candidate()
@@ -782,6 +800,9 @@ def test_requeue_document_restores_pending_partition():
     assert values[":gsi4sk"] == {"S": f"{CLEANUP_AFTER}#{DOCUMENT_ID}"}
     assert "finalize_after" in arguments["ConditionExpression"]
     assert "object_key" in arguments["ConditionExpression"]
+    assert values[":entity_type"] == {"S": "DOCUMENT"}
+    assert "#entity_type" in arguments["ExpressionAttributeNames"]
+    assert "#entity_type" in arguments["ConditionExpression"]
 
 
 def test_requeue_document_returns_false_on_conditional_conflict():
@@ -842,6 +863,9 @@ def test_delete_finalized_document_is_conditional():
     }
     assert "object_key" in arguments["ConditionExpression"]
     assert "finalize_after" in arguments["ConditionExpression"]
+    assert arguments["ExpressionAttributeValues"][":entity_type"] == {"S": "DOCUMENT"}
+    assert "#entity_type" in arguments["ExpressionAttributeNames"]
+    assert "#entity_type" in arguments["ConditionExpression"]
 
 
 def test_delete_finalized_document_returns_false_on_conditional_conflict():
@@ -1282,3 +1306,178 @@ def test_finalize_completed_documents_stops_at_global_max_items(
 
     assert result["processed"] == 3
     assert len(calls) == 1
+
+
+def test_verify_object_key_empty_respects_time_budget_before_listing():
+    s3 = MagicMock()
+
+    with pytest.raises(finalization.S3InspectionError):
+        finalization.verify_object_key_empty(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+            LambdaContext(1000),
+        )
+
+    s3.list_object_versions.assert_not_called()
+
+
+def test_verify_object_key_empty_stops_before_next_page_when_time_is_low():
+    s3 = MagicMock()
+    context = MagicMock()
+    context.get_remaining_time_in_millis.side_effect = [6000, 1000]
+
+    s3.list_object_versions.return_value = {
+        "Versions": [],
+        "DeleteMarkers": [],
+        "IsTruncated": True,
+        "NextKeyMarker": OBJECT_KEY,
+        "NextVersionIdMarker": "version-1",
+    }
+
+    with pytest.raises(finalization.S3InspectionError):
+        finalization.verify_object_key_empty(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+            context,
+        )
+
+    assert s3.list_object_versions.call_count == 1
+
+
+def test_verify_object_key_empty_enforces_inspection_entry_limit():
+    s3 = MagicMock()
+
+    s3.list_object_versions.return_value = {
+        "Versions": [
+            {
+                "Key": f"{OBJECT_KEY}-similar-{index}",
+                "VersionId": f"version-{index}",
+            }
+            for index in range(finalization.MAX_S3_INSPECTION_ENTRIES + 1)
+        ],
+        "DeleteMarkers": [],
+        "IsTruncated": False,
+    }
+
+    with pytest.raises(finalization.S3InspectionError):
+        finalization.verify_object_key_empty(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+        )
+
+
+# DynamoDB query pagination validation
+
+
+def test_finalization_query_rejects_malformed_response():
+    dynamodb = MagicMock()
+    dynamodb.query.return_value = None
+
+    with pytest.raises(TypeError, match="invalid query response"):
+        finalization.query_finalization_shard(
+            dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+        )
+
+
+def test_finalization_query_rejects_malformed_continuation_key():
+    dynamodb = MagicMock()
+    dynamodb.query.return_value = {
+        "Items": [],
+        "LastEvaluatedKey": {"PK": {"S": "TENANT#a"}, "SK": {"S": "DOCUMENT#a"}},
+    }
+
+    with pytest.raises(TypeError, match="invalid LastEvaluatedKey"):
+        finalization.query_finalization_shard(
+            dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+        )
+
+
+def test_finalization_query_rejects_cursor_cycle():
+    dynamodb = MagicMock()
+    dynamodb.query.side_effect = [
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI4PK": {"S": "INDEX#00"},
+                "GSI4SK": {"S": "a"},
+            },
+        },
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#b"},
+                "SK": {"S": "DOCUMENT#b"},
+                "GSI4PK": {"S": "INDEX#00"},
+                "GSI4SK": {"S": "b"},
+            },
+        },
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI4PK": {"S": "INDEX#00"},
+                "GSI4SK": {"S": "a"},
+            },
+        },
+    ]
+
+    with pytest.raises(RuntimeError, match="cursor repeated or cycled"):
+        finalization.query_finalization_shard(
+            dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+        )
+
+    assert dynamodb.query.call_count == 3
+
+
+def test_finalization_query_allows_empty_page_with_advancing_cursor():
+    dynamodb = MagicMock()
+    dynamodb.query.side_effect = [
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI4PK": {"S": "INDEX#00"},
+                "GSI4SK": {"S": "a"},
+            },
+        },
+        {"Items": []},
+    ]
+
+    finalization.query_finalization_shard(
+        dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+    )
+
+    assert dynamodb.query.call_count == 2
+    assert dynamodb.query.call_args_list[1].kwargs["ExclusiveStartKey"] == {
+        "PK": {"S": "TENANT#a"},
+        "SK": {"S": "DOCUMENT#a"},
+        "GSI4PK": {"S": "INDEX#00"},
+        "GSI4SK": {"S": "a"},
+    }
+
+
+def test_verify_object_key_empty_rejects_multi_page_marker_cycle():
+    s3 = MagicMock()
+    empty_page = {
+        "Versions": [],
+        "DeleteMarkers": [],
+        "IsTruncated": True,
+        "NextVersionIdMarker": None,
+    }
+    s3.list_object_versions.side_effect = [
+        {**empty_page, "NextKeyMarker": "marker-a"},
+        {**empty_page, "NextKeyMarker": "marker-b"},
+        {**empty_page, "NextKeyMarker": "marker-a"},
+    ]
+
+    with pytest.raises(finalization.S3InspectionError, match="cycle detected"):
+        finalization.verify_object_key_empty(s3, CONFIG["bucket_name"], OBJECT_KEY)
+
+    assert s3.list_object_versions.call_count == 3

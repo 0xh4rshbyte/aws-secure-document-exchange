@@ -110,3 +110,82 @@ def test_tenant_audit_union_rejects_invalid_values(payload, field, invalid_value
 def test_tenant_audit_union_rejects_invalid_discriminators(payload):
     with pytest.raises(ValidationError):
         audit_event_adapter.validate_python(payload)
+
+
+@pytest.mark.parametrize(
+    ("event_type", "actor_role"),
+    [
+        ("INVITATION_CREATED", "TENANT_ADMIN"),
+        ("INVITATION_REVOKED", "TENANT_ADMIN"),
+        ("INVITATION_ACCEPTED", "SUBMITTER"),
+        ("INVITATION_ACCEPTED", "REVIEWER"),
+    ],
+)
+def test_tenant_invitation_audit_schema_accepts_valid_events(
+    event_type,
+    actor_role,
+):
+    payload = {
+        "event_id": "event-invitation-123",
+        "event_type": event_type,
+        "tenant_id": "tenant-123",
+        "invitation_id": "invitation-123",
+        "email": "member@example.com",
+        "role": "SUBMITTER",
+        "actor_id": "actor-123",
+        "actor_role": actor_role,
+        "timestamp": "2026-12-01T12:00:00Z",
+        "request_id": "request-123",
+    }
+
+    result = audit_event_adapter.validate_python(payload)
+
+    assert result.event_type == event_type
+
+
+@pytest.mark.parametrize(
+    ("event_type", "actor_role"),
+    [
+        ("INVITATION_CREATED", "SUBMITTER"),
+        ("INVITATION_REVOKED", "REVIEWER"),
+        ("INVITATION_ACCEPTED", "TENANT_ADMIN"),
+    ],
+)
+def test_tenant_invitation_audit_schema_rejects_invalid_actor_roles(
+    event_type,
+    actor_role,
+):
+    payload = {
+        "event_id": "event-invitation-123",
+        "event_type": event_type,
+        "tenant_id": "tenant-123",
+        "invitation_id": "invitation-123",
+        "email": "member@example.com",
+        "role": "SUBMITTER",
+        "actor_id": "actor-123",
+        "actor_role": actor_role,
+        "timestamp": "2026-12-01T12:00:00Z",
+        "request_id": "request-123",
+    }
+
+    with pytest.raises(ValidationError):
+        audit_event_adapter.validate_python(payload)
+
+
+def test_tenant_invitation_audit_schema_forbids_token_fields():
+    payload = {
+        "event_id": "event-invitation-123",
+        "event_type": "INVITATION_CREATED",
+        "tenant_id": "tenant-123",
+        "invitation_id": "invitation-123",
+        "email": "member@example.com",
+        "role": "SUBMITTER",
+        "actor_id": "admin-123",
+        "actor_role": "TENANT_ADMIN",
+        "timestamp": "2026-12-01T12:00:00Z",
+        "request_id": "request-123",
+        "token": "must-not-be-recorded",
+    }
+
+    with pytest.raises(ValidationError):
+        audit_event_adapter.validate_python(payload)

@@ -176,3 +176,92 @@ async def get_current_user(
         settings,
         jwks_provider,
     )
+
+
+async def verify_verified_email_id_token(
+    token: str,
+    expected_sub: str,
+    settings: Settings,
+    jwks_provider: JWKSProvider,
+) -> str:
+    """Verify a Cognito ID token and return its verified email address."""
+
+    try:
+        if (
+            not isinstance(token, str)
+            or not token
+            or len(token) > MAX_ACCESS_TOKEN_LENGTH
+        ):
+            raise jwt.InvalidTokenError("Invalid token size")
+
+        if not settings.cognito_api_client_id:
+            raise ValueError("Cognito app client ID is missing")
+
+        header = jwt.get_unverified_header(token)
+
+        if header.get("alg") != "RS256":
+            raise jwt.InvalidTokenError("Unsupported signing algorithm")
+
+        kid = header.get("kid")
+
+        if not isinstance(kid, str) or not kid or len(kid) > MAX_KID_LENGTH:
+            raise jwt.InvalidTokenError("Invalid signing key ID")
+
+        signing_key = await jwks_provider.get_signing_key(kid)
+
+        if signing_key is None:
+            raise jwt.InvalidTokenError("Unknown signing key")
+
+        claims = jwt.decode(
+            token,
+            key=signing_key,
+            algorithms=["RS256"],
+            issuer=settings.cognito_issuer,
+            audience=settings.cognito_api_client_id,
+            options={
+                "require": [
+                    "exp",
+                    "iat",
+                    "sub",
+                    "iss",
+                    "aud",
+                    "token_use",
+                ],
+            },
+            leeway=30,
+        )
+
+        if claims.get("token_use") != "id":
+            raise jwt.InvalidTokenError("Expected an ID token")
+
+        if claims.get("sub") != expected_sub:
+            raise jwt.InvalidTokenError("ID token subject mismatch")
+
+        if claims.get("email_verified") is not True:
+            raise jwt.InvalidTokenError("Email address is not verified")
+
+        email = claims.get("email")
+
+        if (
+            not isinstance(email, str)
+            or not email
+            or len(email) > 254
+            or email != email.strip()
+            or "@" not in email
+        ):
+            raise jwt.InvalidTokenError("Invalid email address")
+
+        return email.casefold()
+
+    except JWKSUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service temporarily unavailable",
+        ) from exc
+
+    except (jwt.InvalidTokenError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="A valid verified-email identity token is required",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc

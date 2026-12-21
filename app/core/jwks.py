@@ -24,6 +24,20 @@ PRIVATE_RSA_PARAMETERS = {
 }
 
 
+def reject_duplicate_json_properties(pairs):
+    """Reject JSON objects containing duplicate property names."""
+    result = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise JWKSUnavailableError(
+                "JWKS snapshot contains duplicate JSON properties"
+            )
+        result[key] = value
+
+    return result
+
+
 class JWKSUnavailableError(Exception):
     """Raised when the JWKS snapshot cannot be retrieved or trusted."""
 
@@ -42,6 +56,7 @@ class JWKSProvider:
     MAX_FUTURE_CLOCK_SKEW_SECONDS = 300
 
     UNKNOWN_KID_REFRESH_COOLDOWN = 30
+    REFRESH_RETRY_SECONDS = 30
 
     AWS_REGION_PATTERN = re.compile(r"^[a-z]{2}(?:-gov)?-[a-z]+-\d+$")
     BUCKET_PATTERN = re.compile(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
@@ -94,6 +109,7 @@ class JWKSProvider:
         self._expires_at = 0.0
         self._unknown_kid_refresh_at = 0.0
         self._unknown_kid_refresh_failed = False
+        self._next_refresh_attempt_at = 0.0
 
         self._lock = asyncio.Lock()
 
@@ -229,7 +245,12 @@ class JWKSProvider:
                 )
 
             try:
-                document = json.loads(raw_document)
+                document = json.loads(
+                    raw_document,
+                    object_pairs_hook=reject_duplicate_json_properties,
+                )
+            except JWKSUnavailableError:
+                raise
             except (json.JSONDecodeError, UnicodeDecodeError) as exc:
                 raise JWKSUnavailableError("JWKS snapshot is not valid JSON") from exc
 
@@ -311,6 +332,26 @@ class JWKSProvider:
         except Exception as exc:
             raise JWKSUnavailableError("Unable to refresh JWKS snapshot") from exc
 
+    async def _refresh_with_backoff(self) -> None:
+        """Refresh JWKS while limiting repeated attempts during outages."""
+
+        now = time.monotonic()
+
+        if now < self._next_refresh_attempt_at:
+            raise JWKSUnavailableError("JWKS refresh is temporarily unavailable")
+
+        try:
+            await self._refresh()
+
+        except JWKSUnavailableError:
+            self._next_refresh_attempt_at = (
+                time.monotonic() + self.REFRESH_RETRY_SECONDS
+            )
+            raise
+
+        else:
+            self._next_refresh_attempt_at = 0.0
+
     def _cached_snapshot_is_fresh(self) -> bool:
         if self._snapshot_last_modified is None:
             return False
@@ -340,7 +381,7 @@ class JWKSProvider:
                 self._unknown_kid_refresh_at = now
 
                 try:
-                    await self._refresh()
+                    await self._refresh_with_backoff()
                     refreshed = True
 
                 except JWKSUnavailableError:
@@ -352,7 +393,7 @@ class JWKSProvider:
                 self._unknown_kid_refresh_at = now
 
                 try:
-                    await self._refresh()
+                    await self._refresh_with_backoff()
                     refreshed = True
 
                 except JWKSUnavailableError:
@@ -387,7 +428,7 @@ class JWKSProvider:
             self._unknown_kid_refresh_at = now
 
             try:
-                await self._refresh()
+                await self._refresh_with_backoff()
 
             except JWKSUnavailableError:
                 self._unknown_kid_refresh_failed = True

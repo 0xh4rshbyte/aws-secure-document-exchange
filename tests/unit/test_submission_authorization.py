@@ -58,20 +58,23 @@ def fake_repository(fake_submission):
 
 @pytest.fixture
 def override_dependencies(fake_repository):
-    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
-        sub="user-123",
-        client_id="test-client",
-        token_use="access",
-        scope="openid email cloudsec-api/access",
-    )
+    original_overrides = app.dependency_overrides.copy()
 
-    app.dependency_overrides[get_membership_repository] = FakeMembershipRepository
+    try:
+        app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+            sub="user-123",
+            client_id="test-client",
+            token_use="access",
+            scope="openid email cloudsec-api/access",
+        )
 
-    app.dependency_overrides[get_submission_repository] = lambda: fake_repository
+        app.dependency_overrides[get_membership_repository] = FakeMembershipRepository
+        app.dependency_overrides[get_submission_repository] = lambda: fake_repository
 
-    yield fake_repository
-
-    app.dependency_overrides.clear()
+        yield fake_repository
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(original_overrides)
 
 
 @pytest.mark.anyio

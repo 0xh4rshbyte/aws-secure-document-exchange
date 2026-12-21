@@ -1,0 +1,157 @@
+{
+  "PolicyName": "CloudSec-IAM-Lifecycle",
+  "PolicyArn": "arn:aws:iam::117088935455:policy/CloudSec-IAM-Lifecycle",
+  "DefaultVersionId": "v6",
+  "PolicyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "ManageProjectRoles",
+        "Effect": "Allow",
+        "Action": [
+          "iam:CreateRole",
+          "iam:DeleteRole",
+          "iam:GetRole",
+          "iam:UpdateRole",
+          "iam:UpdateAssumeRolePolicy",
+          "iam:PutRolePolicy",
+          "iam:DeleteRolePolicy",
+          "iam:GetRolePolicy",
+          "iam:ListRolePolicies",
+          "iam:ListAttachedRolePolicies",
+          "iam:TagRole",
+          "iam:UntagRole"
+        ],
+        "Resource": [
+          "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-lambda-role",
+          "arn:aws:iam::117088935455:role/cloudsec-jwks-sync-lambda-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-finalization-lambda-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-lambda-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-expiry-lambda-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-scheduler-role",
+          "arn:aws:iam::117088935455:role/cloudsec-jwks-scheduler-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-finalization-scheduler-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-scheduler-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-expiry-scheduler-role",
+          "arn:aws:iam::117088935455:role/CloudTrailCloudWatchLogsRole",
+          "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch",
+          "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role",
+          "arn:aws:iam::117088935455:role/cloudsec-tenant-admin-provisioner"
+        ]
+      },
+      {
+        "Sid": "AttachOnlyRequiredAwsManagedPolicies",
+        "Effect": "Allow",
+        "Action": [
+          "iam:AttachRolePolicy",
+          "iam:DetachRolePolicy"
+        ],
+        "Resource": [
+          "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role",
+          "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch"
+        ],
+        "Condition": {
+          "ArnEquals": {
+            "iam:PolicyARN": [
+              "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
+              "arn:aws:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs"
+            ]
+          }
+        }
+      },
+      {
+        "Sid": "ManageProjectInstanceProfile",
+        "Effect": "Allow",
+        "Action": [
+          "iam:CreateInstanceProfile",
+          "iam:DeleteInstanceProfile",
+          "iam:GetInstanceProfile",
+          "iam:AddRoleToInstanceProfile",
+          "iam:RemoveRoleFromInstanceProfile",
+          "iam:TagInstanceProfile",
+          "iam:UntagInstanceProfile"
+        ],
+        "Resource": [
+          "arn:aws:iam::117088935455:instance-profile/cloudsec-ec2-ssm-profile",
+          "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role"
+        ]
+      },
+      {
+        "Sid": "ReadIamInventory",
+        "Effect": "Allow",
+        "Action": [
+          "iam:ListRoles",
+          "iam:ListInstanceProfiles",
+          "iam:ListInstanceProfilesForRole",
+          "iam:ListPolicies",
+          "iam:GetPolicy",
+          "iam:GetPolicyVersion",
+          "iam:ListPolicyVersions"
+        ],
+        "Resource": "*"
+      },
+      {
+        "Sid": "ReadDeploymentRoleAttachedPolicies",
+        "Effect": "Allow",
+        "Action": "iam:ListAttachedRolePolicies",
+        "Resource": "arn:aws:iam::117088935455:role/CloudSecurityProjectAdmin"
+      },
+      {
+        "Sid": "ManageGitHubFrontendDeploymentRole",
+        "Effect": "Allow",
+        "Action": [
+          "iam:CreateRole",
+          "iam:DeleteRole",
+          "iam:GetRole",
+          "iam:UpdateAssumeRolePolicy",
+          "iam:PutRolePolicy",
+          "iam:DeleteRolePolicy",
+          "iam:GetRolePolicy",
+          "iam:ListRolePolicies",
+          "iam:TagRole",
+          "iam:UntagRole",
+          "iam:ListRoleTags",
+          "iam:PutRolePermissionsBoundary",
+          "iam:ListAttachedRolePolicies"
+        ],
+        "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubFrontendDeployRole"
+      },
+      {
+        "Sid": "ManageGitHubFrontendDeploymentBoundaryPolicy",
+        "Effect": "Allow",
+        "Action": [
+          "iam:CreatePolicy",
+          "iam:DeletePolicy",
+          "iam:CreatePolicyVersion",
+          "iam:DeletePolicyVersion",
+          "iam:SetDefaultPolicyVersion"
+        ],
+        "Resource": "arn:aws:iam::117088935455:policy/CloudSec-GitHubFrontendDeployBoundary"
+      },
+      {
+        "Sid": "ManageGitHubActionsOidcProvider",
+        "Effect": "Allow",
+        "Action": [
+          "iam:ListOpenIDConnectProviders",
+          "iam:CreateOpenIDConnectProvider"
+        ],
+        "Resource": "*"
+      },
+      {
+        "Sid": "ManageSpecificGitHubActionsOidcProvider",
+        "Effect": "Allow",
+        "Action": [
+          "iam:GetOpenIDConnectProvider",
+          "iam:DeleteOpenIDConnectProvider",
+          "iam:TagOpenIDConnectProvider",
+          "iam:UntagOpenIDConnectProvider",
+          "iam:ListOpenIDConnectProviderTags",
+          "iam:UpdateOpenIDConnectProviderThumbprint",
+          "iam:AddClientIDToOpenIDConnectProvider",
+          "iam:RemoveClientIDFromOpenIDConnectProvider"
+        ],
+        "Resource": "arn:aws:iam::117088935455:oidc-provider/token.actions.githubusercontent.com"
+      }
+    ]
+  }
+}

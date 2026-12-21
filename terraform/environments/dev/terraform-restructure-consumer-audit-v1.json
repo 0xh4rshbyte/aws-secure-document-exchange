@@ -1,0 +1,5241 @@
+{
+  "consumer_specific_references": [
+    {
+      "consumer": "aws_lb.application",
+      "consumer_block_lines": [
+        23,
+        59
+      ],
+      "consumer_file": "terraform/environments/dev/alb.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "bucket  = aws_s3_bucket.s3_access_logs.id",
+          "line": 43
+        }
+      ],
+      "target": "aws_s3_bucket.s3_access_logs",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lb.application",
+      "consumer_block_lines": [
+        23,
+        59
+      ],
+      "consumer_file": "terraform/environments/dev/alb.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_s3_bucket_policy.s3_access_logs",
+          "line": 57
+        }
+      ],
+      "target": "aws_s3_bucket_policy.s3_access_logs",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lb.application",
+      "consumer_block_lines": [
+        23,
+        59
+      ],
+      "consumer_file": "terraform/environments/dev/alb.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_security_group.alb.id",
+          "line": 32
+        }
+      ],
+      "target": "aws_security_group.alb",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lb.application",
+      "consumer_block_lines": [
+        23,
+        59
+      ],
+      "consumer_file": "terraform/environments/dev/alb.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_subnet.private_a.id,",
+          "line": 36
+        }
+      ],
+      "target": "aws_subnet.private_a",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lb.application",
+      "consumer_block_lines": [
+        23,
+        59
+      ],
+      "consumer_file": "terraform/environments/dev/alb.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_subnet.private_b.id",
+          "line": 37
+        }
+      ],
+      "target": "aws_subnet.private_b",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lb_target_group.application",
+      "consumer_block_lines": [
+        66,
+        91
+      ],
+      "consumer_file": "terraform/environments/dev/alb.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "vpc_id      = aws_vpc.main.id",
+          "line": 71
+        }
+      ],
+      "target": "aws_vpc.main",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_apigatewayv2_vpc_link.application",
+      "consumer_block_lines": [
+        5,
+        22
+      ],
+      "consumer_file": "terraform/environments/dev/api-gateway.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_security_group.api_gateway_vpc_link.id",
+          "line": 9
+        }
+      ],
+      "target": "aws_security_group.api_gateway_vpc_link",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_apigatewayv2_vpc_link.application",
+      "consumer_block_lines": [
+        5,
+        22
+      ],
+      "consumer_file": "terraform/environments/dev/api-gateway.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_subnet.private_a.id,",
+          "line": 13
+        }
+      ],
+      "target": "aws_subnet.private_a",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_apigatewayv2_vpc_link.application",
+      "consumer_block_lines": [
+        5,
+        22
+      ],
+      "consumer_file": "terraform/environments/dev/api-gateway.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_subnet.private_b.id",
+          "line": 14
+        }
+      ],
+      "target": "aws_subnet.private_b",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_api_gateway_authorizer.cognito",
+      "consumer_block_lines": [
+        53,
+        60
+      ],
+      "consumer_file": "terraform/environments/dev/api-gateway.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "provider_arns = [aws_cognito_user_pool.application.arn]",
+          "line": 57
+        }
+      ],
+      "target": "aws_cognito_user_pool.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_api_gateway_stage.application",
+      "consumer_block_lines": [
+        450,
+        493
+      ],
+      "consumer_file": "terraform/environments/dev/api-gateway.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "destination_arn = aws_cloudwatch_log_group.api_gateway_access.arn",
+          "line": 465
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.api_gateway_access",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.api_gateway_cloudwatch",
+      "consumer_block_lines": [
+        570,
+        593
+      ],
+      "consumer_file": "terraform/environments/dev/api-gateway.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_api_gateway_cloudwatch.arn",
+          "line": 571
+        }
+      ],
+      "target": "aws_iam_policy.boundary_api_gateway_cloudwatch",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_api_gateway_account.application",
+      "consumer_block_lines": [
+        607,
+        613
+      ],
+      "consumer_file": "terraform/environments/dev/api-gateway.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "cloudwatch_role_arn = aws_iam_role.api_gateway_cloudwatch.arn",
+          "line": 608
+        }
+      ],
+      "target": "aws_iam_role.api_gateway_cloudwatch",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_api_gateway_account.application",
+      "consumer_block_lines": [
+        607,
+        613
+      ],
+      "consumer_file": "terraform/environments/dev/api-gateway.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy_attachment.api_gateway_cloudwatch",
+          "line": 611
+        }
+      ],
+      "target": "aws_iam_role_policy_attachment.api_gateway_cloudwatch",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_autoscaling_group.application",
+      "consumer_block_lines": [
+        3,
+        62
+      ],
+      "consumer_file": "terraform/environments/dev/autoscaling.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_subnet.private_a.id,",
+          "line": 10
+        }
+      ],
+      "target": "aws_subnet.private_a",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_autoscaling_group.application",
+      "consumer_block_lines": [
+        3,
+        62
+      ],
+      "consumer_file": "terraform/environments/dev/autoscaling.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_subnet.private_b.id",
+          "line": 11
+        }
+      ],
+      "target": "aws_subnet.private_b",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_log_metric_filter.security",
+      "consumer_block_lines": [
+        107,
+        121
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail-detections.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "log_group_name = aws_cloudwatch_log_group.cloudtrail.name",
+          "line": 111
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.cloudtrail",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.security",
+      "consumer_block_lines": [
+        127,
+        164
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail-detections.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 151
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.security",
+      "consumer_block_lines": [
+        127,
+        164
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail-detections.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_sns_topic_policy.security_alerts",
+          "line": 162
+        }
+      ],
+      "target": "aws_sns_topic_policy.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.cloudtrail_cloudwatch",
+      "consumer_block_lines": [
+        50,
+        61
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_cloudtrail_cloudwatch.arn",
+          "line": 51
+        }
+      ],
+      "target": "aws_iam_policy.boundary_cloudtrail_cloudwatch",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_cloudtrail.account",
+      "consumer_block_lines": [
+        67,
+        99
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "cloud_watch_logs_group_arn = \"${aws_cloudwatch_log_group.cloudtrail.arn}:*\"",
+          "line": 70
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.cloudtrail",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudtrail.account",
+      "consumer_block_lines": [
+        67,
+        99
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "cloud_watch_logs_role_arn  = aws_iam_role.cloudtrail_cloudwatch.arn",
+          "line": 71
+        }
+      ],
+      "target": "aws_iam_role.cloudtrail_cloudwatch",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_cloudtrail.account",
+      "consumer_block_lines": [
+        67,
+        99
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.cloudtrail_cloudwatch,",
+          "line": 96
+        }
+      ],
+      "target": "aws_iam_role_policy.cloudtrail_cloudwatch",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_cloudtrail.account",
+      "consumer_block_lines": [
+        67,
+        99
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "kms_key_id                 = aws_kms_key.cloudtrail.arn",
+          "line": 72
+        }
+      ],
+      "target": "aws_kms_key.cloudtrail",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudtrail.account",
+      "consumer_block_lines": [
+        67,
+        99
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "s3_bucket_name             = aws_s3_bucket.cloudtrail.id",
+          "line": 69
+        }
+      ],
+      "target": "aws_s3_bucket.cloudtrail",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudtrail.account",
+      "consumer_block_lines": [
+        67,
+        99
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_s3_bucket_policy.cloudtrail,",
+          "line": 95
+        }
+      ],
+      "target": "aws_s3_bucket_policy.cloudtrail",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudtrail.account",
+      "consumer_block_lines": [
+        67,
+        99
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "sns_topic_name = aws_sns_topic.cloudtrail.name",
+          "line": 74
+        }
+      ],
+      "target": "aws_sns_topic.cloudtrail",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudtrail.account",
+      "consumer_block_lines": [
+        67,
+        99
+      ],
+      "consumer_file": "terraform/environments/dev/cloudtrail.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_sns_topic_policy.cloudtrail",
+          "line": 97
+        }
+      ],
+      "target": "aws_sns_topic_policy.cloudtrail",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_launch_template.application",
+      "consumer_block_lines": [
+        14,
+        88
+      ],
+      "consumer_file": "terraform/environments/dev/compute.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "ecs_cluster_name = aws_ecs_cluster.application.name",
+          "line": 25
+        }
+      ],
+      "target": "aws_ecs_cluster.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_launch_template.application",
+      "consumer_block_lines": [
+        14,
+        88
+      ],
+      "consumer_file": "terraform/environments/dev/compute.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "name = aws_iam_instance_profile.ec2_ssm.name",
+          "line": 39
+        }
+      ],
+      "target": "aws_iam_instance_profile.ec2_ssm",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_launch_template.application",
+      "consumer_block_lines": [
+        14,
+        88
+      ],
+      "consumer_file": "terraform/environments/dev/compute.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_security_group.app.id",
+          "line": 34
+        }
+      ],
+      "target": "aws_security_group.app",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.document_cleanup_lambda",
+      "consumer_block_lines": [
+        74,
+        98
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_document_cleanup_lambda.arn",
+          "line": 75
+        }
+      ],
+      "target": "aws_iam_policy.boundary_document_cleanup_lambda",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_lambda_function.document_cleanup",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_cloudwatch_log_group.document_cleanup",
+          "line": 160
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.document_cleanup",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.document_cleanup",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "TABLE_NAME    = aws_dynamodb_table.submissions.name",
+          "line": 149
+        }
+      ],
+      "target": "aws_dynamodb_table.submissions",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.document_cleanup",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role    = aws_iam_role.document_cleanup_lambda.arn",
+          "line": 130
+        }
+      ],
+      "target": "aws_iam_role.document_cleanup_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function.document_cleanup",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.document_cleanup_lambda,",
+          "line": 159
+        }
+      ],
+      "target": "aws_iam_role_policy.document_cleanup_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function.document_cleanup",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "BUCKET_NAME   = aws_s3_bucket.application.id",
+          "line": 151
+        }
+      ],
+      "target": "aws_s3_bucket.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function_event_invoke_config.document_cleanup",
+      "consumer_block_lines": [
+        175,
+        186
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "destination = aws_sqs_queue.document_cleanup_lambda_failures.arn",
+          "line": 183
+        }
+      ],
+      "target": "aws_sqs_queue.document_cleanup_lambda_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.document_cleanup_scheduler",
+      "consumer_block_lines": [
+        193,
+        227
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_document_cleanup_scheduler.arn",
+          "line": 194
+        }
+      ],
+      "target": "aws_iam_policy.boundary_document_cleanup_scheduler",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_cleanup",
+      "consumer_block_lines": [
+        245,
+        278
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role_arn = aws_iam_role.document_cleanup_scheduler.arn",
+          "line": 262
+        }
+      ],
+      "target": "aws_iam_role.document_cleanup_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_cleanup",
+      "consumer_block_lines": [
+        245,
+        278
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.document_cleanup_scheduler",
+          "line": 276
+        }
+      ],
+      "target": "aws_iam_role_policy.document_cleanup_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_cleanup",
+      "consumer_block_lines": [
+        245,
+        278
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "arn = aws_sqs_queue.document_cleanup_scheduler_dlq.arn",
+          "line": 266
+        }
+      ],
+      "target": "aws_sqs_queue.document_cleanup_scheduler_dlq",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_cleanup_errors",
+      "consumer_block_lines": [
+        285,
+        314
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 306
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_cleanup_lambda_dlq",
+      "consumer_block_lines": [
+        321,
+        350
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 342
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_cleanup_lambda_dlq",
+      "consumer_block_lines": [
+        321,
+        350
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.document_cleanup_lambda_failures.name",
+          "line": 329
+        }
+      ],
+      "target": "aws_sqs_queue.document_cleanup_lambda_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_cleanup_scheduler_dlq",
+      "consumer_block_lines": [
+        357,
+        386
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 378
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_cleanup_scheduler_dlq",
+      "consumer_block_lines": [
+        357,
+        386
+      ],
+      "consumer_file": "terraform/environments/dev/document-cleanup.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.document_cleanup_scheduler_dlq.name",
+          "line": 365
+        }
+      ],
+      "target": "aws_sqs_queue.document_cleanup_scheduler_dlq",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.document_expiry_lambda",
+      "consumer_block_lines": [
+        73,
+        99
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_document_expiry_lambda.arn",
+          "line": 74
+        }
+      ],
+      "target": "aws_iam_policy.boundary_document_expiry_lambda",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_lambda_function.document_expiry",
+      "consumer_block_lines": [
+        130,
+        182
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_cloudwatch_log_group.document_expiry",
+          "line": 174
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.document_expiry",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.document_expiry",
+      "consumer_block_lines": [
+        130,
+        182
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "TABLE_NAME   = aws_dynamodb_table.submissions.name",
+          "line": 164
+        }
+      ],
+      "target": "aws_dynamodb_table.submissions",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.document_expiry",
+      "consumer_block_lines": [
+        130,
+        182
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role    = aws_iam_role.document_expiry_lambda.arn",
+          "line": 145
+        }
+      ],
+      "target": "aws_iam_role.document_expiry_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function.document_expiry",
+      "consumer_block_lines": [
+        130,
+        182
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.document_expiry_lambda,",
+          "line": 173
+        }
+      ],
+      "target": "aws_iam_role_policy.document_expiry_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function_event_invoke_config.document_expiry",
+      "consumer_block_lines": [
+        189,
+        204
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.document_expiry_lambda",
+          "line": 202
+        }
+      ],
+      "target": "aws_iam_role_policy.document_expiry_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function_event_invoke_config.document_expiry",
+      "consumer_block_lines": [
+        189,
+        204
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "destination = aws_sqs_queue.document_expiry_lambda_failures.arn",
+          "line": 197
+        }
+      ],
+      "target": "aws_sqs_queue.document_expiry_lambda_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.document_expiry_scheduler",
+      "consumer_block_lines": [
+        211,
+        247
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_document_expiry_scheduler.arn",
+          "line": 212
+        }
+      ],
+      "target": "aws_iam_policy.boundary_document_expiry_scheduler",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_expiry",
+      "consumer_block_lines": [
+        264,
+        297
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role_arn = aws_iam_role.document_expiry_scheduler.arn",
+          "line": 281
+        }
+      ],
+      "target": "aws_iam_role.document_expiry_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_expiry",
+      "consumer_block_lines": [
+        264,
+        297
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.document_expiry_scheduler",
+          "line": 295
+        }
+      ],
+      "target": "aws_iam_role_policy.document_expiry_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_expiry",
+      "consumer_block_lines": [
+        264,
+        297
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "arn = aws_sqs_queue.document_expiry_scheduler_dlq.arn",
+          "line": 285
+        }
+      ],
+      "target": "aws_sqs_queue.document_expiry_scheduler_dlq",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_expiry_errors",
+      "consumer_block_lines": [
+        304,
+        335
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 327
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_expiry_lambda_dlq",
+      "consumer_block_lines": [
+        342,
+        373
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 365
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_expiry_lambda_dlq",
+      "consumer_block_lines": [
+        342,
+        373
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.document_expiry_lambda_failures.name",
+          "line": 351
+        }
+      ],
+      "target": "aws_sqs_queue.document_expiry_lambda_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_expiry_scheduler_dlq",
+      "consumer_block_lines": [
+        380,
+        411
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 403
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_expiry_scheduler_dlq",
+      "consumer_block_lines": [
+        380,
+        411
+      ],
+      "consumer_file": "terraform/environments/dev/document-expiry.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.document_expiry_scheduler_dlq.name",
+          "line": 389
+        }
+      ],
+      "target": "aws_sqs_queue.document_expiry_scheduler_dlq",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.document_finalization_lambda",
+      "consumer_block_lines": [
+        73,
+        97
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_document_finalization_lambda.arn",
+          "line": 74
+        }
+      ],
+      "target": "aws_iam_policy.boundary_document_finalization_lambda",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_lambda_function.document_finalization",
+      "consumer_block_lines": [
+        114,
+        166
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_cloudwatch_log_group.document_finalization",
+          "line": 158
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.document_finalization",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.document_finalization",
+      "consumer_block_lines": [
+        114,
+        166
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "TABLE_NAME         = aws_dynamodb_table.submissions.name",
+          "line": 148
+        }
+      ],
+      "target": "aws_dynamodb_table.submissions",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.document_finalization",
+      "consumer_block_lines": [
+        114,
+        166
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role    = aws_iam_role.document_finalization_lambda.arn",
+          "line": 129
+        }
+      ],
+      "target": "aws_iam_role.document_finalization_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function.document_finalization",
+      "consumer_block_lines": [
+        114,
+        166
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.document_finalization_lambda,",
+          "line": 157
+        }
+      ],
+      "target": "aws_iam_role_policy.document_finalization_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function.document_finalization",
+      "consumer_block_lines": [
+        114,
+        166
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "BUCKET_NAME        = aws_s3_bucket.application.id",
+          "line": 150
+        }
+      ],
+      "target": "aws_s3_bucket.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function_event_invoke_config.document_finalization",
+      "consumer_block_lines": [
+        173,
+        184
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "destination = aws_sqs_queue.document_finalization_lambda_failures.arn",
+          "line": 181
+        }
+      ],
+      "target": "aws_sqs_queue.document_finalization_lambda_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.document_finalization_scheduler",
+      "consumer_block_lines": [
+        191,
+        225
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_document_finalization_scheduler.arn",
+          "line": 192
+        }
+      ],
+      "target": "aws_iam_policy.boundary_document_finalization_scheduler",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_finalization",
+      "consumer_block_lines": [
+        242,
+        275
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role_arn = aws_iam_role.document_finalization_scheduler.arn",
+          "line": 259
+        }
+      ],
+      "target": "aws_iam_role.document_finalization_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_finalization",
+      "consumer_block_lines": [
+        242,
+        275
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.document_finalization_scheduler",
+          "line": 273
+        }
+      ],
+      "target": "aws_iam_role_policy.document_finalization_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_finalization",
+      "consumer_block_lines": [
+        242,
+        275
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "arn = aws_sqs_queue.document_finalization_scheduler_dlq.arn",
+          "line": 263
+        }
+      ],
+      "target": "aws_sqs_queue.document_finalization_scheduler_dlq",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_finalization_errors",
+      "consumer_block_lines": [
+        282,
+        311
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 303
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_finalization_lambda_dlq",
+      "consumer_block_lines": [
+        318,
+        347
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 339
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_finalization_lambda_dlq",
+      "consumer_block_lines": [
+        318,
+        347
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.document_finalization_lambda_failures.name",
+          "line": 326
+        }
+      ],
+      "target": "aws_sqs_queue.document_finalization_lambda_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_finalization_scheduler_dlq",
+      "consumer_block_lines": [
+        354,
+        383
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 375
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_finalization_scheduler_dlq",
+      "consumer_block_lines": [
+        354,
+        383
+      ],
+      "consumer_file": "terraform/environments/dev/document-finalization.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.document_finalization_scheduler_dlq.name",
+          "line": 362
+        }
+      ],
+      "target": "aws_sqs_queue.document_finalization_scheduler_dlq",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.document_version_hygiene_lambda",
+      "consumer_block_lines": [
+        74,
+        98
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_document_version_hygiene_lambda.arn",
+          "line": 75
+        }
+      ],
+      "target": "aws_iam_policy.boundary_document_version_hygiene_lambda",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_lambda_function.document_version_hygiene",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_cloudwatch_log_group.document_version_hygiene",
+          "line": 160
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.document_version_hygiene",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.document_version_hygiene",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "TABLE_NAME    = aws_dynamodb_table.submissions.name",
+          "line": 149
+        }
+      ],
+      "target": "aws_dynamodb_table.submissions",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.document_version_hygiene",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role    = aws_iam_role.document_version_hygiene_lambda.arn",
+          "line": 130
+        }
+      ],
+      "target": "aws_iam_role.document_version_hygiene_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function.document_version_hygiene",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.document_version_hygiene_lambda,",
+          "line": 159
+        }
+      ],
+      "target": "aws_iam_role_policy.document_version_hygiene_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function.document_version_hygiene",
+      "consumer_block_lines": [
+        115,
+        168
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "BUCKET_NAME   = aws_s3_bucket.application.id",
+          "line": 151
+        }
+      ],
+      "target": "aws_s3_bucket.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function_event_invoke_config.document_version_hygiene",
+      "consumer_block_lines": [
+        175,
+        186
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "destination = aws_sqs_queue.document_version_hygiene_lambda_failures.arn",
+          "line": 183
+        }
+      ],
+      "target": "aws_sqs_queue.document_version_hygiene_lambda_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.document_version_hygiene_scheduler",
+      "consumer_block_lines": [
+        193,
+        227
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_document_version_hygiene_scheduler.arn",
+          "line": 194
+        }
+      ],
+      "target": "aws_iam_policy.boundary_document_version_hygiene_scheduler",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_version_hygiene",
+      "consumer_block_lines": [
+        244,
+        277
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role_arn = aws_iam_role.document_version_hygiene_scheduler.arn",
+          "line": 261
+        }
+      ],
+      "target": "aws_iam_role.document_version_hygiene_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_version_hygiene",
+      "consumer_block_lines": [
+        244,
+        277
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.document_version_hygiene_scheduler",
+          "line": 275
+        }
+      ],
+      "target": "aws_iam_role_policy.document_version_hygiene_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.document_version_hygiene",
+      "consumer_block_lines": [
+        244,
+        277
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "arn = aws_sqs_queue.document_version_hygiene_scheduler_dlq.arn",
+          "line": 265
+        }
+      ],
+      "target": "aws_sqs_queue.document_version_hygiene_scheduler_dlq",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_version_hygiene_errors",
+      "consumer_block_lines": [
+        284,
+        313
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 305
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_version_hygiene_lambda_dlq",
+      "consumer_block_lines": [
+        320,
+        349
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 341
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_version_hygiene_lambda_dlq",
+      "consumer_block_lines": [
+        320,
+        349
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.document_version_hygiene_lambda_failures.name",
+          "line": 328
+        }
+      ],
+      "target": "aws_sqs_queue.document_version_hygiene_lambda_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_version_hygiene_scheduler_dlq",
+      "consumer_block_lines": [
+        356,
+        385
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 377
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.document_version_hygiene_scheduler_dlq",
+      "consumer_block_lines": [
+        356,
+        385
+      ],
+      "consumer_file": "terraform/environments/dev/document-version-hygiene.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.document_version_hygiene_scheduler_dlq.name",
+          "line": 364
+        }
+      ],
+      "target": "aws_sqs_queue.document_version_hygiene_scheduler_dlq",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role_policy.ec2_ecs_agent",
+      "consumer_block_lines": [
+        231,
+        317
+      ],
+      "consumer_file": "terraform/environments/dev/ecs-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "Resource = [aws_ecr_repository.document_api.arn]",
+          "line": 313
+        }
+      ],
+      "target": "aws_ecr_repository.document_api",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role_policy.ec2_ecs_agent",
+      "consumer_block_lines": [
+        231,
+        317
+      ],
+      "consumer_file": "terraform/environments/dev/ecs-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 6,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:cluster/${aws_ecs_cluster.application.name}\"",
+          "line": 258
+        },
+        {
+          "attribute": "name",
+          "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+          "line": 270
+        },
+        {
+          "attribute": "name",
+          "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:cluster/${aws_ecs_cluster.application.name}\",",
+          "line": 278
+        },
+        {
+          "attribute": "name",
+          "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+          "line": 279
+        },
+        {
+          "attribute": "name",
+          "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.application.name}/*\",",
+          "line": 295
+        },
+        {
+          "attribute": "name",
+          "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+          "line": 296
+        }
+      ],
+      "target": "aws_ecs_cluster.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.ecs_task_execution",
+      "consumer_block_lines": [
+        334,
+        355
+      ],
+      "consumer_file": "terraform/environments/dev/ecs-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_ecs_execution.arn",
+          "line": 337
+        }
+      ],
+      "target": "aws_iam_policy.boundary_ecs_execution",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_iam_role.ecs_task",
+      "consumer_block_lines": [
+        378,
+        399
+      ],
+      "consumer_file": "terraform/environments/dev/ecs-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_ecs_task.arn",
+          "line": 381
+        }
+      ],
+      "target": "aws_iam_policy.boundary_ecs_task",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_ecs_cluster_capacity_providers.application",
+      "consumer_block_lines": [
+        44,
+        56
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "cluster_name = aws_ecs_cluster.application.name",
+          "line": 45
+        }
+      ],
+      "target": "aws_ecs_cluster.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_task_definition.application",
+      "consumer_block_lines": [
+        160,
+        181
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_cloudwatch_log_group.ecs_application",
+          "line": 173
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.ecs_application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_task_definition.application",
+      "consumer_block_lines": [
+        160,
+        181
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "task_role_arn      = aws_iam_role.ecs_task.arn",
+          "line": 168
+        }
+      ],
+      "target": "aws_iam_role.ecs_task",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_ecs_task_definition.application",
+      "consumer_block_lines": [
+        160,
+        181
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "execution_role_arn = aws_iam_role.ecs_task_execution.arn",
+          "line": 167
+        }
+      ],
+      "target": "aws_iam_role.ecs_task_execution",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_ecs_service.application",
+      "consumer_block_lines": [
+        183,
+        249
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "cluster         = aws_ecs_cluster.application.id",
+          "line": 185
+        }
+      ],
+      "target": "aws_ecs_cluster.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_service.application",
+      "consumer_block_lines": [
+        183,
+        249
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "security_groups  = [aws_security_group.ecs_tasks.id]",
+          "line": 224
+        }
+      ],
+      "target": "aws_security_group.ecs_tasks",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_service.application",
+      "consumer_block_lines": [
+        183,
+        249
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_subnet.private_a.id,",
+          "line": 220
+        }
+      ],
+      "target": "aws_subnet.private_a",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_service.application",
+      "consumer_block_lines": [
+        183,
+        249
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "aws_subnet.private_b.id",
+          "line": 221
+        }
+      ],
+      "target": "aws_subnet.private_b",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_service.application",
+      "consumer_block_lines": [
+        183,
+        249
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_vpc_endpoint.ecs,",
+          "line": 237
+        }
+      ],
+      "target": "aws_vpc_endpoint.ecs",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_service.application",
+      "consumer_block_lines": [
+        183,
+        249
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_vpc_endpoint.ecs_agent,",
+          "line": 238
+        }
+      ],
+      "target": "aws_vpc_endpoint.ecs_agent",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_service.application",
+      "consumer_block_lines": [
+        183,
+        249
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_vpc_endpoint.ecs_telemetry,",
+          "line": 239
+        }
+      ],
+      "target": "aws_vpc_endpoint.ecs_telemetry",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_service.application",
+      "consumer_block_lines": [
+        183,
+        249
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_vpc_endpoint.logs,",
+          "line": 240
+        }
+      ],
+      "target": "aws_vpc_endpoint.logs",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_ecs_service.application",
+      "consumer_block_lines": [
+        183,
+        249
+      ],
+      "consumer_file": "terraform/environments/dev/ecs.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_vpc_endpoint.secretsmanager",
+          "line": 241
+        }
+      ],
+      "target": "aws_vpc_endpoint.secretsmanager",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudfront_response_headers_policy.frontend",
+      "consumer_block_lines": [
+        208,
+        266
+      ],
+      "consumer_file": "terraform/environments/dev/frontend-hosting.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "bucket_regional_domain_name",
+          "expression": "\"connect-src 'self' ${local.frontend_api_origin} ${local.frontend_cognito_domain} https://cognito-idp.ap-south-1.amazonaws.com https://${aws_s3_bucket.application.bucket_regional_domain_name};\",",
+          "line": 229
+        }
+      ],
+      "target": "aws_s3_bucket.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudfront_distribution.frontend",
+      "consumer_block_lines": [
+        272,
+        344
+      ],
+      "consumer_file": "terraform/environments/dev/frontend-hosting.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "domain_name                 = aws_s3_bucket.frontend[0].bucket_regional_domain_name",
+          "line": 291
+        }
+      ],
+      "target": "aws_s3_bucket.frontend",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_log_delivery_destination.frontend",
+      "consumer_block_lines": [
+        362,
+        373
+      ],
+      "consumer_file": "terraform/environments/dev/frontend-hosting.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "destination_resource_arn = aws_s3_bucket.s3_access_logs.arn",
+          "line": 369
+        }
+      ],
+      "target": "aws_s3_bucket.s3_access_logs",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_log_delivery.frontend",
+      "consumer_block_lines": [
+        376,
+        404
+      ],
+      "consumer_file": "terraform/environments/dev/frontend-hosting.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_s3_bucket_policy.s3_access_logs",
+          "line": 402
+        }
+      ],
+      "target": "aws_s3_bucket_policy.s3_access_logs",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_s3_bucket_policy.frontend",
+      "consumer_block_lines": [
+        410,
+        440
+      ],
+      "consumer_file": "terraform/environments/dev/frontend-hosting.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 2,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "bucket = aws_s3_bucket.frontend[0].id",
+          "line": 412
+        },
+        {
+          "attribute": null,
+          "expression": "Resource = \"${aws_s3_bucket.frontend[0].arn}/*\"",
+          "line": 430
+        }
+      ],
+      "target": "aws_s3_bucket.frontend",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.github_backend_image_publish",
+      "consumer_block_lines": [
+        54,
+        91
+      ],
+      "consumer_file": "terraform/environments/dev/github-backend-image-publishing-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "Federated = aws_iam_openid_connect_provider.github_actions[0].arn",
+          "line": 71
+        }
+      ],
+      "target": "aws_iam_openid_connect_provider.github_actions",
+      "target_stage": "oidc-administration"
+    },
+    {
+      "consumer": "aws_iam_role.github_backend_image_publish",
+      "consumer_block_lines": [
+        54,
+        91
+      ],
+      "consumer_file": "terraform/environments/dev/github-backend-image-publishing-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "permissions_boundary = aws_iam_policy.github_backend_image_publish_boundary[0].arn",
+          "line": 60
+        }
+      ],
+      "target": "aws_iam_policy.github_backend_image_publish_boundary",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_iam_role.github_frontend_deploy",
+      "consumer_block_lines": [
+        86,
+        115
+      ],
+      "consumer_file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "Federated = aws_iam_openid_connect_provider.github_actions[0].arn",
+          "line": 101
+        }
+      ],
+      "target": "aws_iam_openid_connect_provider.github_actions",
+      "target_stage": "oidc-administration"
+    },
+    {
+      "consumer": "aws_iam_role.github_frontend_deploy",
+      "consumer_block_lines": [
+        86,
+        115
+      ],
+      "consumer_file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "permissions_boundary = aws_iam_policy.github_frontend_deploy_boundary[0].arn",
+          "line": 90
+        }
+      ],
+      "target": "aws_iam_policy.github_frontend_deploy_boundary",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_iam_role.github_lambda_signing",
+      "consumer_block_lines": [
+        94,
+        131
+      ],
+      "consumer_file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "Federated = aws_iam_openid_connect_provider.github_actions[0].arn",
+          "line": 111
+        }
+      ],
+      "target": "aws_iam_openid_connect_provider.github_actions",
+      "target_stage": "oidc-administration"
+    },
+    {
+      "consumer": "aws_iam_role.github_lambda_signing",
+      "consumer_block_lines": [
+        94,
+        131
+      ],
+      "consumer_file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "permissions_boundary = aws_iam_policy.github_lambda_signing_boundary[0].arn",
+          "line": 100
+        }
+      ],
+      "target": "aws_iam_policy.github_lambda_signing_boundary",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_iam_role.ec2_ssm",
+      "consumer_block_lines": [
+        5,
+        31
+      ],
+      "consumer_file": "terraform/environments/dev/iam-ec2.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_ec2_ssm.arn",
+          "line": 6
+        }
+      ],
+      "target": "aws_iam_policy.boundary_ec2_ssm",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_iam_policy.boundary_api_gateway_cloudwatch",
+      "consumer_block_lines": [
+        4,
+        18
+      ],
+      "consumer_file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "consumer_stage": "boundary-administration",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "access_log_group_arn    = aws_cloudwatch_log_group.api_gateway_access.arn",
+          "line": 10
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.api_gateway_access",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.jwks_sync_lambda",
+      "consumer_block_lines": [
+        177,
+        203
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_jwks_sync_lambda.arn",
+          "line": 178
+        }
+      ],
+      "target": "aws_iam_policy.boundary_jwks_sync_lambda",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_lambda_function.jwks_sync",
+      "consumer_block_lines": [
+        241,
+        291
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_cloudwatch_log_group.jwks_sync",
+          "line": 283
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.jwks_sync",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.jwks_sync",
+      "consumer_block_lines": [
+        241,
+        291
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "USER_POOL_ID     = aws_cognito_user_pool.application.id",
+          "line": 275
+        }
+      ],
+      "target": "aws_cognito_user_pool.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function.jwks_sync",
+      "consumer_block_lines": [
+        241,
+        291
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role    = aws_iam_role.jwks_sync_lambda.arn",
+          "line": 255
+        }
+      ],
+      "target": "aws_iam_role.jwks_sync_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function.jwks_sync",
+      "consumer_block_lines": [
+        241,
+        291
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.jwks_sync_lambda,",
+          "line": 282
+        }
+      ],
+      "target": "aws_iam_role_policy.jwks_sync_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function.jwks_sync",
+      "consumer_block_lines": [
+        241,
+        291
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "JWKS_BUCKET      = aws_s3_bucket.identity_metadata.id",
+          "line": 276
+        }
+      ],
+      "target": "aws_s3_bucket.identity_metadata",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_function_event_invoke_config.jwks_sync",
+      "consumer_block_lines": [
+        298,
+        313
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.jwks_sync_lambda",
+          "line": 311
+        }
+      ],
+      "target": "aws_iam_role_policy.jwks_sync_lambda",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_lambda_function_event_invoke_config.jwks_sync",
+      "consumer_block_lines": [
+        298,
+        313
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "destination = aws_sqs_queue.jwks_sync_failures.arn",
+          "line": 306
+        }
+      ],
+      "target": "aws_sqs_queue.jwks_sync_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.jwks_scheduler",
+      "consumer_block_lines": [
+        320,
+        356
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_jwks_scheduler.arn",
+          "line": 321
+        }
+      ],
+      "target": "aws_iam_policy.boundary_jwks_scheduler",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.jwks_sync",
+      "consumer_block_lines": [
+        369,
+        402
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "role_arn = aws_iam_role.jwks_scheduler.arn",
+          "line": 386
+        }
+      ],
+      "target": "aws_iam_role.jwks_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.jwks_sync",
+      "consumer_block_lines": [
+        369,
+        402
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": null,
+          "expression": "aws_iam_role_policy.jwks_scheduler",
+          "line": 400
+        }
+      ],
+      "target": "aws_iam_role_policy.jwks_scheduler",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_scheduler_schedule.jwks_sync",
+      "consumer_block_lines": [
+        369,
+        402
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "arn = aws_sqs_queue.jwks_scheduler_failures.arn",
+          "line": 390
+        }
+      ],
+      "target": "aws_sqs_queue.jwks_scheduler_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.jwks_sync_errors",
+      "consumer_block_lines": [
+        409,
+        439
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 431
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.jwks_sync_lambda_dlq",
+      "consumer_block_lines": [
+        446,
+        477
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 469
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.jwks_sync_lambda_dlq",
+      "consumer_block_lines": [
+        446,
+        477
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.jwks_sync_failures.name",
+          "line": 455
+        }
+      ],
+      "target": "aws_sqs_queue.jwks_sync_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.jwks_scheduler_dlq_messages",
+      "consumer_block_lines": [
+        483,
+        514
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 506
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.jwks_scheduler_dlq_messages",
+      "consumer_block_lines": [
+        483,
+        514
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "name",
+          "expression": "QueueName = aws_sqs_queue.jwks_scheduler_failures.name",
+          "line": 492
+        }
+      ],
+      "target": "aws_sqs_queue.jwks_scheduler_failures",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.jwks_stale",
+      "consumer_block_lines": [
+        521,
+        552
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "id",
+          "expression": "UserPoolId = aws_cognito_user_pool.application.id",
+          "line": 530
+        }
+      ],
+      "target": "aws_cognito_user_pool.application",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_cloudwatch_metric_alarm.jwks_stale",
+      "consumer_block_lines": [
+        521,
+        552
+      ],
+      "consumer_file": "terraform/environments/dev/jwks-sync.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_sns_topic.security_alerts.arn",
+          "line": 544
+        }
+      ],
+      "target": "aws_sns_topic.security_alerts",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_lambda_code_signing_config.application",
+      "consumer_block_lines": [
+        172,
+        190
+      ],
+      "consumer_file": "terraform/environments/dev/lambda-code-signing.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "version_arn",
+          "expression": "aws_signer_signing_profile.lambda.version_arn",
+          "line": 177
+        }
+      ],
+      "target": "aws_signer_signing_profile.lambda",
+      "target_stage": "foundation"
+    },
+    {
+      "consumer": "aws_iam_role.tenant_admin_provisioner",
+      "consumer_block_lines": [
+        21,
+        34
+      ],
+      "consumer_file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "consumer_stage": "iam-governance",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "permissions_boundary = aws_iam_policy.boundary_tenant_admin_provisioner.arn",
+          "line": 22
+        }
+      ],
+      "target": "aws_iam_policy.boundary_tenant_admin_provisioner",
+      "target_stage": "boundary-administration"
+    },
+    {
+      "consumer": "aws_vpc_endpoint.s3",
+      "consumer_block_lines": [
+        90,
+        152
+      ],
+      "consumer_file": "terraform/environments/dev/vpc-endpoints.tf",
+      "consumer_stage": "foundation",
+      "occurrence_count": 2,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "AWS = aws_iam_role.ecs_task.arn",
+          "line": 108
+        },
+        {
+          "attribute": "arn",
+          "expression": "AWS = aws_iam_role.ecs_task.arn",
+          "line": 124
+        }
+      ],
+      "target": "aws_iam_role.ecs_task",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_vpc_endpoint.dynamodb",
+      "consumer_block_lines": [
+        171,
+        359
+      ],
+      "consumer_file": "terraform/environments/dev/vpc-endpoints.tf",
+      "consumer_stage": "foundation",
+      "occurrence_count": 9,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "\"aws:PrincipalArn\" = aws_iam_role.ecs_task.arn",
+          "line": 201
+        },
+        {
+          "attribute": "arn",
+          "expression": "\"aws:PrincipalArn\" = aws_iam_role.ecs_task.arn",
+          "line": 221
+        },
+        {
+          "attribute": "arn",
+          "expression": "\"aws:PrincipalArn\" = aws_iam_role.ecs_task.arn",
+          "line": 242
+        },
+        {
+          "attribute": "arn",
+          "expression": "\"aws:PrincipalArn\" = aws_iam_role.ecs_task.arn",
+          "line": 259
+        },
+        {
+          "attribute": "arn",
+          "expression": "\"aws:PrincipalArn\" = aws_iam_role.ecs_task.arn",
+          "line": 276
+        },
+        {
+          "attribute": "arn",
+          "expression": "\"aws:PrincipalArn\" = aws_iam_role.ecs_task.arn",
+          "line": 294
+        },
+        {
+          "attribute": "arn",
+          "expression": "\"aws:PrincipalArn\" = aws_iam_role.ecs_task.arn",
+          "line": 311
+        },
+        {
+          "attribute": "arn",
+          "expression": "\"aws:PrincipalArn\" = aws_iam_role.ecs_task.arn",
+          "line": 330
+        },
+        {
+          "attribute": "arn",
+          "expression": "\"aws:PrincipalArn\" = aws_iam_role.ecs_task.arn",
+          "line": 347
+        }
+      ],
+      "target": "aws_iam_role.ecs_task",
+      "target_stage": "iam-governance"
+    },
+    {
+      "consumer": "aws_wafv2_web_acl_logging_configuration.application",
+      "consumer_block_lines": [
+        13,
+        25
+      ],
+      "consumer_file": "terraform/environments/dev/waf-logging.tf",
+      "consumer_stage": "workloads",
+      "occurrence_count": 1,
+      "occurrences": [
+        {
+          "attribute": "arn",
+          "expression": "aws_cloudwatch_log_group.waf.arn",
+          "line": 17
+        }
+      ],
+      "target": "aws_cloudwatch_log_group.waf",
+      "target_stage": "foundation"
+    }
+  ],
+  "errors": [],
+  "generated_at_utc": "2026-12-06T15:02:42.256789+00:00",
+  "hcl_review_occurrences": [
+    {
+      "expression": "to   = aws_lb_listener.https",
+      "file": "terraform/environments/dev/alb.tf",
+      "line": 16,
+      "reference": "aws_lb_listener.https"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.s3_access_logs",
+      "file": "terraform/environments/dev/alb.tf",
+      "line": 57,
+      "reference": "aws_s3_bucket_policy.s3_access_logs"
+    },
+    {
+      "expression": "certificate_arn = data.aws_acm_certificate.internal_alb.arn",
+      "file": "terraform/environments/dev/alb.tf",
+      "line": 104,
+      "reference": "data.aws_acm_certificate.internal_alb"
+    },
+    {
+      "expression": "resource_arn = \"arn:aws:apigateway:${data.aws_region.current.region}::/restapis/${aws_api_gateway_rest_api.application.id}/stages/${aws_api_gateway_stage.application.stage_name}\"",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 523,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 556,
+      "reference": "aws_kms_key.application_logs"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 556,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "permissions_boundary = aws_iam_policy.boundary_api_gateway_cloudwatch.arn",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 571,
+      "reference": "aws_iam_policy.boundary_api_gateway_cloudwatch"
+    },
+    {
+      "expression": "id      = aws_launch_template.application.id",
+      "file": "terraform/environments/dev/autoscaling.tf",
+      "line": 18,
+      "reference": "aws_launch_template.application"
+    },
+    {
+      "expression": "version = aws_launch_template.application.latest_version",
+      "file": "terraform/environments/dev/autoscaling.tf",
+      "line": 19,
+      "reference": "aws_launch_template.application"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.cloudtrail.arn",
+      "file": "terraform/environments/dev/cloudtrail-cloudwatch.tf",
+      "line": 8,
+      "reference": "aws_kms_key.cloudtrail"
+    },
+    {
+      "expression": "cloudtrail_log_stream_arn = \"${local.cloudtrail_log_group_arn}:log-stream:${data.aws_caller_identity.current.account_id}_CloudTrail_*\"",
+      "file": "terraform/environments/dev/cloudtrail-cloudwatch.tf",
+      "line": 26,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "role   = aws_iam_role.cloudtrail_cloudwatch.id",
+      "file": "terraform/environments/dev/cloudtrail-cloudwatch.tf",
+      "line": 37,
+      "reference": "aws_iam_role.cloudtrail_cloudwatch"
+    },
+    {
+      "expression": "aws_sns_topic_policy.security_alerts",
+      "file": "terraform/environments/dev/cloudtrail-detections.tf",
+      "line": 162,
+      "reference": "aws_sns_topic_policy.security_alerts"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 22,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 22,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:cloudtrail:*:${data.aws_caller_identity.current.account_id}:trail/*\"",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 57,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:cloudtrail:*:${data.aws_caller_identity.current.account_id}:trail/*\"",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 57,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "identifiers = [\"logs.${data.aws_region.current.region}.amazonaws.com\"]",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 110,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSecurityProjectAdmin\"",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 139,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSecurityProjectAdmin\"",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 139,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [\"logs.${data.aws_region.current.region}.amazonaws.com\"]",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 149,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 173,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "policy                  = data.aws_iam_policy_document.cloudtrail_kms.json",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 192,
+      "reference": "data.aws_iam_policy_document.cloudtrail_kms"
+    },
+    {
+      "expression": "target_key_id = aws_kms_key.cloudtrail.key_id",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 208,
+      "reference": "aws_kms_key.cloudtrail"
+    },
+    {
+      "expression": "value       = aws_kms_key.cloudtrail.arn",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 217,
+      "reference": "aws_kms_key.cloudtrail"
+    },
+    {
+      "expression": "kms_master_key_id = aws_kms_key.cloudtrail.arn",
+      "file": "terraform/environments/dev/cloudtrail-sns.tf",
+      "line": 8,
+      "reference": "aws_kms_key.cloudtrail"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.cloudtrail_sns.json",
+      "file": "terraform/environments/dev/cloudtrail-sns.tf",
+      "line": 50,
+      "reference": "data.aws_iam_policy_document.cloudtrail_sns"
+    },
+    {
+      "expression": "kms_master_key_id = aws_kms_key.cloudtrail.arn",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 58,
+      "reference": "aws_kms_key.cloudtrail"
+    },
+    {
+      "expression": "\"${aws_s3_bucket.cloudtrail.arn}/AWSLogs/${data.aws_caller_identity.current.account_id}/*\"",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 150,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.cloudtrail_bucket.json",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 204,
+      "reference": "data.aws_iam_policy_document.cloudtrail_bucket"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.s3_access_logs",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 221,
+      "reference": "aws_s3_bucket_policy.s3_access_logs"
+    },
+    {
+      "expression": "cloudtrail_trail_arn = \"arn:${data.aws_partition.current.partition}:cloudtrail:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:trail/${local.cloudtrail_name}\"",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 12,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "cloudtrail_trail_arn = \"arn:${data.aws_partition.current.partition}:cloudtrail:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:trail/${local.cloudtrail_name}\"",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 12,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "cloudtrail_trail_arn = \"arn:${data.aws_partition.current.partition}:cloudtrail:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:trail/${local.cloudtrail_name}\"",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 12,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "cloudtrail_log_group_arn = \"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:${local.cloudtrail_log_group_name}\"",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 14,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "cloudtrail_log_group_arn = \"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:${local.cloudtrail_log_group_name}\"",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 14,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "cloudtrail_log_group_arn = \"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:${local.cloudtrail_log_group_name}\"",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 14,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 35,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "assume_role_policy   = data.aws_iam_policy_document.cloudtrail_assume_role.json",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 54,
+      "reference": "data.aws_iam_policy_document.cloudtrail_assume_role"
+    },
+    {
+      "expression": "cloud_watch_logs_role_arn  = aws_iam_role.cloudtrail_cloudwatch.arn",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 71,
+      "reference": "aws_iam_role.cloudtrail_cloudwatch"
+    },
+    {
+      "expression": "kms_key_id                 = aws_kms_key.cloudtrail.arn",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 72,
+      "reference": "aws_kms_key.cloudtrail"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.cloudtrail,",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 95,
+      "reference": "aws_s3_bucket_policy.cloudtrail"
+    },
+    {
+      "expression": "aws_sns_topic_policy.cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 97,
+      "reference": "aws_sns_topic_policy.cloudtrail"
+    },
+    {
+      "expression": "value       = aws_iam_role.cloudtrail_cloudwatch.arn",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 112,
+      "reference": "aws_iam_role.cloudtrail_cloudwatch"
+    },
+    {
+      "expression": "image_id      = data.aws_ssm_parameter.amazon_linux_2023.value",
+      "file": "terraform/environments/dev/compute.tf",
+      "line": 19,
+      "reference": "data.aws_ssm_parameter.amazon_linux_2023"
+    },
+    {
+      "expression": "lambda_function_arn = aws_lambda_function.document_cleanup.arn",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 17,
+      "reference": "aws_lambda_function.document_cleanup"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 29,
+      "reference": "aws_kms_key.application_logs"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 29,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "s3_bucket         = data.aws_s3_object.lambda_release_artifacts[\"document_cleanup\"].bucket",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 134,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_key            = data.aws_s3_object.lambda_release_artifacts[\"document_cleanup\"].key",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 135,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_object_version = data.aws_s3_object.lambda_release_artifacts[\"document_cleanup\"].version_id",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 136,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "function_name = aws_lambda_function.document_cleanup.function_name",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 176,
+      "reference": "aws_lambda_function.document_cleanup"
+    },
+    {
+      "expression": "\"aws:SourceAccount\" = data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 212,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 216,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 216,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 216,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "role   = aws_iam_role.document_cleanup_scheduler.id",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 236,
+      "reference": "aws_iam_role.document_cleanup_scheduler"
+    },
+    {
+      "expression": "arn      = aws_lambda_function.document_cleanup.arn",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 261,
+      "reference": "aws_lambda_function.document_cleanup"
+    },
+    {
+      "expression": "role_arn = aws_iam_role.document_cleanup_scheduler.arn",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 262,
+      "reference": "aws_iam_role.document_cleanup_scheduler"
+    },
+    {
+      "expression": "FunctionName = aws_lambda_function.document_cleanup.function_name",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 293,
+      "reference": "aws_lambda_function.document_cleanup"
+    },
+    {
+      "expression": "value       = aws_lambda_function.document_cleanup.arn",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 395,
+      "reference": "aws_lambda_function.document_cleanup"
+    },
+    {
+      "expression": "lambda_function_arn = aws_lambda_function.document_expiry.arn",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 5,
+      "reference": "aws_lambda_function.document_expiry"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 17,
+      "reference": "aws_kms_key.application_logs"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 17,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "s3_bucket         = data.aws_s3_object.lambda_release_artifacts[\"document_expiry\"].bucket",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 149,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_key            = data.aws_s3_object.lambda_release_artifacts[\"document_expiry\"].key",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 150,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_object_version = data.aws_s3_object.lambda_release_artifacts[\"document_expiry\"].version_id",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 151,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "function_name = aws_lambda_function.document_expiry.function_name",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 190,
+      "reference": "aws_lambda_function.document_expiry"
+    },
+    {
+      "expression": "\"aws:SourceAccount\" = data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 231,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 235,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 235,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 235,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "role   = aws_iam_role.document_expiry_scheduler.id",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 256,
+      "reference": "aws_iam_role.document_expiry_scheduler"
+    },
+    {
+      "expression": "arn      = aws_lambda_function.document_expiry.arn",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 280,
+      "reference": "aws_lambda_function.document_expiry"
+    },
+    {
+      "expression": "role_arn = aws_iam_role.document_expiry_scheduler.arn",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 281,
+      "reference": "aws_iam_role.document_expiry_scheduler"
+    },
+    {
+      "expression": "FunctionName = aws_lambda_function.document_expiry.function_name",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 313,
+      "reference": "aws_lambda_function.document_expiry"
+    },
+    {
+      "expression": "value       = aws_lambda_function.document_expiry.arn",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 420,
+      "reference": "aws_lambda_function.document_expiry"
+    },
+    {
+      "expression": "lambda_function_arn = aws_lambda_function.document_finalization.arn",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 16,
+      "reference": "aws_lambda_function.document_finalization"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 28,
+      "reference": "aws_kms_key.application_logs"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 28,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "s3_bucket         = data.aws_s3_object.lambda_release_artifacts[\"document_finalization\"].bucket",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 133,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_key            = data.aws_s3_object.lambda_release_artifacts[\"document_finalization\"].key",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 134,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_object_version = data.aws_s3_object.lambda_release_artifacts[\"document_finalization\"].version_id",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 135,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "function_name = aws_lambda_function.document_finalization.function_name",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 174,
+      "reference": "aws_lambda_function.document_finalization"
+    },
+    {
+      "expression": "\"aws:SourceAccount\" = data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 210,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 214,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 214,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 214,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "role   = aws_iam_role.document_finalization_scheduler.id",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 234,
+      "reference": "aws_iam_role.document_finalization_scheduler"
+    },
+    {
+      "expression": "arn      = aws_lambda_function.document_finalization.arn",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 258,
+      "reference": "aws_lambda_function.document_finalization"
+    },
+    {
+      "expression": "role_arn = aws_iam_role.document_finalization_scheduler.arn",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 259,
+      "reference": "aws_iam_role.document_finalization_scheduler"
+    },
+    {
+      "expression": "FunctionName = aws_lambda_function.document_finalization.function_name",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 290,
+      "reference": "aws_lambda_function.document_finalization"
+    },
+    {
+      "expression": "value       = aws_lambda_function.document_finalization.arn",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 392,
+      "reference": "aws_lambda_function.document_finalization"
+    },
+    {
+      "expression": "lambda_function_arn = aws_lambda_function.document_version_hygiene.arn",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 17,
+      "reference": "aws_lambda_function.document_version_hygiene"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 29,
+      "reference": "aws_kms_key.application_logs"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 29,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "s3_bucket         = data.aws_s3_object.lambda_release_artifacts[\"document_version_hygiene\"].bucket",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 134,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_key            = data.aws_s3_object.lambda_release_artifacts[\"document_version_hygiene\"].key",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 135,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_object_version = data.aws_s3_object.lambda_release_artifacts[\"document_version_hygiene\"].version_id",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 136,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "function_name = aws_lambda_function.document_version_hygiene.function_name",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 176,
+      "reference": "aws_lambda_function.document_version_hygiene"
+    },
+    {
+      "expression": "\"aws:SourceAccount\" = data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 212,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 216,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 216,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 216,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "role   = aws_iam_role.document_version_hygiene_scheduler.id",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 236,
+      "reference": "aws_iam_role.document_version_hygiene_scheduler"
+    },
+    {
+      "expression": "arn      = aws_lambda_function.document_version_hygiene.arn",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 260,
+      "reference": "aws_lambda_function.document_version_hygiene"
+    },
+    {
+      "expression": "role_arn = aws_iam_role.document_version_hygiene_scheduler.arn",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 261,
+      "reference": "aws_iam_role.document_version_hygiene_scheduler"
+    },
+    {
+      "expression": "FunctionName = aws_lambda_function.document_version_hygiene.function_name",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 292,
+      "reference": "aws_lambda_function.document_version_hygiene"
+    },
+    {
+      "expression": "value       = aws_lambda_function.document_version_hygiene.arn",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 394,
+      "reference": "aws_lambda_function.document_version_hygiene"
+    },
+    {
+      "expression": "kms_key_arn = aws_kms_key.application.arn",
+      "file": "terraform/environments/dev/dynamodb.tf",
+      "line": 222,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "kms_key_arn = aws_kms_key.application.arn",
+      "file": "terraform/environments/dev/dynamodb.tf",
+      "line": 294,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "kms_key_arn = aws_kms_key.application.arn",
+      "file": "terraform/environments/dev/dynamodb.tf",
+      "line": 358,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "kms_key_arn = aws_kms_key.application.arn",
+      "file": "terraform/environments/dev/dynamodb.tf",
+      "line": 397,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "partition           = data.aws_partition.current.partition",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 5,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "region              = data.aws_region.current.region",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 6,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "account_id          = data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 7,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "Resource = [aws_kms_key.ecs_tls.arn]",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 50,
+      "reference": "aws_kms_key.ecs_tls"
+    },
+    {
+      "expression": "Resource = [aws_kms_key.application.arn]",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 174,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "Resource = [aws_kms_key.application.arn]",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 193,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 205,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "Resource = [aws_kms_key.application.arn]",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 214,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:cluster/${aws_ecs_cluster.application.name}\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 258,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:cluster/${aws_ecs_cluster.application.name}\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 258,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:cluster/${aws_ecs_cluster.application.name}\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 258,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 270,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 270,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 270,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:cluster/${aws_ecs_cluster.application.name}\",",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 278,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:cluster/${aws_ecs_cluster.application.name}\",",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 278,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:cluster/${aws_ecs_cluster.application.name}\",",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 278,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 279,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 279,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 279,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.application.name}/*\",",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 295,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.application.name}/*\",",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 295,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.application.name}/*\",",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 295,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 296,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 296,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:container-instance/${aws_ecs_cluster.application.name}/*\"",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 296,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "kms_key_id              = aws_kms_key.ecs_tls.arn",
+      "file": "terraform/environments/dev/ecs-tls.tf",
+      "line": 12,
+      "reference": "aws_kms_key.ecs_tls"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 61,
+      "reference": "aws_kms_key.application_logs"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 61,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "{ name = \"DOCUMENTS_KMS_KEY_ARN\", value = aws_kms_key.application.arn },",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 131,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "aws_lb_listener.https,",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 236,
+      "reference": "aws_lb_listener.https"
+    },
+    {
+      "expression": "bucket_prefix = \"cloudsec-frontend-${data.aws_caller_identity.current.account_id}-\"",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 24,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.frontend[0].id",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 36,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.frontend[0].id",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 45,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.frontend[0].id",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 55,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.frontend[0].id",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 71,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.frontend[0].id",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 84,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "domain_name                 = aws_s3_bucket.frontend[0].bucket_regional_domain_name",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 291,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.s3_access_logs",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 402,
+      "reference": "aws_s3_bucket_policy.s3_access_logs"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.frontend[0].id",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 412,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "Resource = \"${aws_s3_bucket.frontend[0].arn}/*\"",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 430,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "? aws_s3_bucket.frontend[0].id",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 477,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "? aws_s3_bucket.frontend[0].arn",
+      "file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+      "line": 12,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": ": \"arn:aws:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/FRONTEND-HOSTING-DISABLED\"",
+      "file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+      "line": 19,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:signer:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:/signing-jobs/*\"",
+      "file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "line": 21,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:signer:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:/signing-jobs/*\"",
+      "file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "line": 21,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:signer:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:/signing-jobs/*\"",
+      "file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "line": 21,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"${aws_s3_bucket.lambda_signing_artifacts.arn}/unsigned/*\"",
+      "file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "line": 33,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "Resource = \"${aws_s3_bucket.lambda_signing_artifacts.arn}/signed/*\"",
+      "file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "line": 43,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "execution_log_group_arn = \"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:API-Gateway-Execution-Logs_*\"",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 9,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "execution_log_group_arn = \"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:API-Gateway-Execution-Logs_*\"",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 9,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "execution_log_group_arn = \"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:API-Gateway-Execution-Logs_*\"",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 9,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "policy      = data.aws_iam_policy_document.tenant_admin_provisioner.json",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 167,
+      "reference": "data.aws_iam_policy_document.tenant_admin_provisioner"
+    },
+    {
+      "expression": "kms_key_arn = aws_kms_key.application.arn",
+      "file": "terraform/environments/dev/invitations.tf",
+      "line": 60,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.identity_metadata.json",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 106,
+      "reference": "data.aws_iam_policy_document.identity_metadata"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 123,
+      "reference": "aws_kms_key.application_logs"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 123,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "jwks_sync_lambda_arn             = aws_lambda_function.jwks_sync.arn",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 171,
+      "reference": "aws_lambda_function.jwks_sync"
+    },
+    {
+      "expression": "s3_bucket         = data.aws_s3_object.lambda_release_artifacts[\"jwks_sync\"].bucket",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 259,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_key            = data.aws_s3_object.lambda_release_artifacts[\"jwks_sync\"].key",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 260,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "s3_object_version = data.aws_s3_object.lambda_release_artifacts[\"jwks_sync\"].version_id",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 261,
+      "reference": "data.aws_s3_object.lambda_release_artifacts"
+    },
+    {
+      "expression": "function_name = aws_lambda_function.jwks_sync.function_name",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 299,
+      "reference": "aws_lambda_function.jwks_sync"
+    },
+    {
+      "expression": "\"aws:SourceAccount\" = data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 340,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 344,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 344,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"aws:SourceArn\" = \"arn:${data.aws_partition.current.partition}:scheduler:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:schedule-group/default\"",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 344,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "role   = aws_iam_role.jwks_scheduler.id",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 360,
+      "reference": "aws_iam_role.jwks_scheduler"
+    },
+    {
+      "expression": "arn      = aws_lambda_function.jwks_sync.arn",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 385,
+      "reference": "aws_lambda_function.jwks_sync"
+    },
+    {
+      "expression": "role_arn = aws_iam_role.jwks_scheduler.arn",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 386,
+      "reference": "aws_iam_role.jwks_scheduler"
+    },
+    {
+      "expression": "FunctionName = aws_lambda_function.jwks_sync.function_name",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 417,
+      "reference": "aws_lambda_function.jwks_sync"
+    },
+    {
+      "expression": "value       = aws_lambda_function.jwks_sync.arn",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 571,
+      "reference": "aws_lambda_function.jwks_sync"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 17,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 17,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 32,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 32,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [\"dynamodb.${data.aws_region.current.region}.amazonaws.com\"]",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 48,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 66,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 77,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 77,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [\"dynamodb.${data.aws_region.current.region}.amazonaws.com\"]",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 87,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 98,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 98,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [\"dynamodb.${data.aws_region.current.region}.amazonaws.com\"]",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 108,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "policy                  = data.aws_iam_policy_document.application_kms.json",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 124,
+      "reference": "data.aws_iam_policy_document.application_kms"
+    },
+    {
+      "expression": "target_key_id = aws_kms_key.application.key_id",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 136,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "value       = aws_kms_key.application.arn",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 142,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 161,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 161,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"logs.${data.aws_region.current.region}.amazonaws.com\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 177,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-expiry\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 196,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-expiry\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 196,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-expiry\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 196,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-cleanup\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 197,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-cleanup\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 197,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-cleanup\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 197,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-finalization\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 198,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-finalization\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 198,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-finalization\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 198,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-jwks-sync\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 199,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-jwks-sync\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 199,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-jwks-sync\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 199,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-version-hygiene\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 200,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-version-hygiene\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 200,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/cloudsec-document-version-hygiene\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 200,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/apigateway/cloudsec-document-api\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 201,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/apigateway/cloudsec-document-api\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 201,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/apigateway/cloudsec-document-api\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 201,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/ecs/cloudsec-document-api\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 202,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/ecs/cloudsec-document-api\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 202,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/ecs/cloudsec-document-api\",",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 202,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSecurityProjectAdmin\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 215,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSecurityProjectAdmin\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 215,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"logs.${data.aws_region.current.region}.amazonaws.com\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 227,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.application_logs_kms.json",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 242,
+      "reference": "data.aws_iam_policy_document.application_logs_kms"
+    },
+    {
+      "expression": "target_key_id = aws_kms_key.application_logs.key_id",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 254,
+      "reference": "aws_kms_key.application_logs"
+    },
+    {
+      "expression": "target_key_id = aws_kms_key.application_logs.key_id",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 254,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "value       = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 259,
+      "reference": "aws_kms_key.application_logs"
+    },
+    {
+      "expression": "value       = aws_kms_key.application_logs.arn",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 259,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 280,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 280,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "policy                  = data.aws_iam_policy_document.ecs_tls_kms.json",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 293,
+      "reference": "data.aws_iam_policy_document.ecs_tls_kms"
+    },
+    {
+      "expression": "target_key_id = aws_kms_key.ecs_tls.key_id",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 305,
+      "reference": "aws_kms_key.ecs_tls"
+    },
+    {
+      "expression": "value       = aws_kms_key.ecs_tls.arn",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 310,
+      "reference": "aws_kms_key.ecs_tls"
+    },
+    {
+      "expression": "bucket_prefix = \"cloudsec-lambda-signing-${data.aws_caller_identity.current.account_id}-\"",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 12,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.lambda_signing_artifacts.id",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 26,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.lambda_signing_artifacts.id",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 36,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.lambda_signing_artifacts.id",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 45,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.lambda_signing_artifacts.id",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 54,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.lambda_signing_artifacts.id",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 68,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "aws_s3_bucket.lambda_signing_artifacts.arn,",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 122,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "\"${aws_s3_bucket.lambda_signing_artifacts.arn}/*\"",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 123,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "bucket = aws_s3_bucket.lambda_signing_artifacts.id",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 141,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.lambda_signing_artifacts.json",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 142,
+      "reference": "data.aws_iam_policy_document.lambda_signing_artifacts"
+    },
+    {
+      "expression": "value       = aws_s3_bucket.lambda_signing_artifacts.id",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 199,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "local.lambda_release_manifest.account_id == data.aws_caller_identity.current.account_id &&",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 267,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "local.lambda_release_manifest.region == data.aws_region.current.region &&",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 268,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "local.lambda_release_manifest.artifacts[each.key].bucket == aws_s3_bucket.lambda_signing_artifacts.id &&",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 272,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 117,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*\"",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 124,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*\"",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 124,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*\"",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 124,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"${aws_s3_bucket.vpc_flow_logs.arn}/AWSLogs/${data.aws_caller_identity.current.account_id}/*\"",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 143,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 155,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*\"",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 162,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*\"",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 162,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*\"",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 162,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.vpc_flow_logs_bucket.json",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 199,
+      "reference": "data.aws_iam_policy_document.vpc_flow_logs_bucket"
+    },
+    {
+      "expression": "value       = data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/main.tf",
+      "line": 22,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "value       = data.aws_caller_identity.current.arn",
+      "file": "terraform/environments/dev/main.tf",
+      "line": 27,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "value       = data.aws_region.current.region",
+      "file": "terraform/environments/dev/main.tf",
+      "line": 32,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.vpc_flow_logs",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 195,
+      "reference": "aws_s3_bucket_policy.vpc_flow_logs"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 136,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 168,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"${aws_s3_bucket.s3_access_logs.arn}/alb/AWSLogs/${data.aws_caller_identity.current.account_id}/*\"",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 194,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 200,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:elasticloadbalancing:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:loadbalancer/app/*\"",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 207,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:elasticloadbalancing:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:loadbalancer/app/*\"",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 207,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:elasticloadbalancing:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:loadbalancer/app/*\"",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 207,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 235,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [aws_s3_bucket.frontend[0].arn]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 241,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 268,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 300,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [aws_s3_bucket.lambda_signing_artifacts.arn]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 306,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 332,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"${aws_s3_bucket.s3_access_logs.arn}/AWSLogs/${data.aws_caller_identity.current.account_id}/CloudFront/*\"",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 387,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "values   = [data.aws_caller_identity.current.account_id]",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 399,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.s3_access_logs.json",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 418,
+      "reference": "data.aws_iam_policy_document.s3_access_logs"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 436,
+      "reference": "aws_s3_bucket_policy.s3_access_logs"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 451,
+      "reference": "aws_s3_bucket_policy.s3_access_logs"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 466,
+      "reference": "aws_s3_bucket_policy.s3_access_logs"
+    },
+    {
+      "expression": "bucket        = aws_s3_bucket.lambda_signing_artifacts.id",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 476,
+      "reference": "aws_s3_bucket.lambda_signing_artifacts"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 481,
+      "reference": "aws_s3_bucket_policy.s3_access_logs"
+    },
+    {
+      "expression": "bucket        = aws_s3_bucket.frontend[0].id",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 492,
+      "reference": "aws_s3_bucket.frontend"
+    },
+    {
+      "expression": "aws_s3_bucket_policy.s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 497,
+      "reference": "aws_s3_bucket_policy.s3_access_logs"
+    },
+    {
+      "expression": "security_alarm_arn_pattern = \"arn:${data.aws_partition.current.partition}:cloudwatch:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:alarm:cloudsec-*\"",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 8,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "security_alarm_arn_pattern = \"arn:${data.aws_partition.current.partition}:cloudwatch:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:alarm:cloudsec-*\"",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 8,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "security_alarm_arn_pattern = \"arn:${data.aws_partition.current.partition}:cloudwatch:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:alarm:cloudsec-*\"",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 8,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "kms_master_key_id = aws_kms_key.cloudtrail.arn",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 18,
+      "reference": "aws_kms_key.cloudtrail"
+    },
+    {
+      "expression": "data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 56,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.security_alerts_sns.json",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 73,
+      "reference": "data.aws_iam_policy_document.security_alerts_sns"
+    },
+    {
+      "expression": "kms_master_key_id = aws_kms_key.application.arn",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 59,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "values   = [aws_kms_key.application.arn]",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 160,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.application_bucket.json",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 169,
+      "reference": "data.aws_iam_policy_document.application_bucket"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSecurityProjectAdmin\"",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 15,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSecurityProjectAdmin\"",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 15,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "permissions_boundary = aws_iam_policy.boundary_tenant_admin_provisioner.arn",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 22,
+      "reference": "aws_iam_policy.boundary_tenant_admin_provisioner"
+    },
+    {
+      "expression": "assume_role_policy   = data.aws_iam_policy_document.tenant_admin_provisioner_trust.json",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 25,
+      "reference": "data.aws_iam_policy_document.tenant_admin_provisioner"
+    },
+    {
+      "expression": "assume_role_policy   = data.aws_iam_policy_document.tenant_admin_provisioner_trust.json",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 25,
+      "reference": "data.aws_iam_policy_document.tenant_admin_provisioner_trust"
+    },
+    {
+      "expression": "aws_kms_key.application.arn",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 111,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "\"dynamodb.${data.aws_region.current.region}.amazonaws.com\"",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 119,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "data.aws_caller_identity.current.account_id",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 138,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "aws_kms_key.application.arn",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 152,
+      "reference": "aws_kms_key.application"
+    },
+    {
+      "expression": "\"dynamodb.${data.aws_region.current.region}.amazonaws.com\"",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 160,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "role   = aws_iam_role.tenant_admin_provisioner.id",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 168,
+      "reference": "aws_iam_role.tenant_admin_provisioner"
+    },
+    {
+      "expression": "policy = data.aws_iam_policy_document.tenant_admin_provisioner.json",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 169,
+      "reference": "data.aws_iam_policy_document.tenant_admin_provisioner"
+    },
+    {
+      "expression": "value       = aws_iam_role.tenant_admin_provisioner.arn",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 179,
+      "reference": "aws_iam_role.tenant_admin_provisioner"
+    },
+    {
+      "expression": "value       = aws_iam_role.tenant_admin_provisioner.name",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 184,
+      "reference": "aws_iam_role.tenant_admin_provisioner"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 22,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root\"",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 22,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"logs.${data.aws_region.current.region}.amazonaws.com\"",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 39,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:aws-waf-logs-cloudsec-application\"",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 58,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:aws-waf-logs-cloudsec-application\"",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 58,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:aws-waf-logs-cloudsec-application\"",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 58,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSecurityProjectAdmin\"",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 72,
+      "reference": "data.aws_partition.current"
+    },
+    {
+      "expression": "\"arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSecurityProjectAdmin\"",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 72,
+      "reference": "data.aws_caller_identity.current"
+    },
+    {
+      "expression": "\"logs.${data.aws_region.current.region}.amazonaws.com\"",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 84,
+      "reference": "data.aws_region.current"
+    },
+    {
+      "expression": "policy                  = data.aws_iam_policy_document.waf_logs.json",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 98,
+      "reference": "data.aws_iam_policy_document.waf_logs"
+    },
+    {
+      "expression": "target_key_id = aws_kms_key.waf_logs.key_id",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 113,
+      "reference": "aws_kms_key.waf_logs"
+    },
+    {
+      "expression": "kms_key_id        = aws_kms_key.waf_logs.arn",
+      "file": "terraform/environments/dev/waf-logging.tf",
+      "line": 4,
+      "reference": "aws_kms_key.waf_logs"
+    }
+  ],
+  "hcl_review_records": [
+    {
+      "record": {
+        "reference": "data.aws_acm_certificate.internal_alb",
+        "source": "aws_lb_listener.https",
+        "source_stage": "workloads"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_region.current",
+        "source": "aws_wafv2_web_acl_association.api_gateway",
+        "source_stage": "workloads"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.cloudtrail_kms",
+        "source": "aws_kms_key.cloudtrail",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.cloudtrail_sns",
+        "source": "aws_sns_topic_policy.cloudtrail",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.cloudtrail_bucket",
+        "source": "aws_s3_bucket_policy.cloudtrail",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.cloudtrail_assume_role",
+        "source": "aws_iam_role.cloudtrail_cloudwatch",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_ssm_parameter.amazon_linux_2023",
+        "source": "aws_launch_template.application",
+        "source_stage": "workloads"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_s3_object.lambda_release_artifacts",
+        "source": "aws_lambda_function.document_cleanup",
+        "source_stage": "workloads"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_caller_identity.current",
+        "source": "aws_iam_role.document_cleanup_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_partition.current",
+        "source": "aws_iam_role.document_cleanup_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_region.current",
+        "source": "aws_iam_role.document_cleanup_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_s3_object.lambda_release_artifacts",
+        "source": "aws_lambda_function.document_expiry",
+        "source_stage": "workloads"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_caller_identity.current",
+        "source": "aws_iam_role.document_expiry_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_partition.current",
+        "source": "aws_iam_role.document_expiry_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_region.current",
+        "source": "aws_iam_role.document_expiry_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_s3_object.lambda_release_artifacts",
+        "source": "aws_lambda_function.document_finalization",
+        "source_stage": "workloads"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_caller_identity.current",
+        "source": "aws_iam_role.document_finalization_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_partition.current",
+        "source": "aws_iam_role.document_finalization_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_region.current",
+        "source": "aws_iam_role.document_finalization_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_s3_object.lambda_release_artifacts",
+        "source": "aws_lambda_function.document_version_hygiene",
+        "source_stage": "workloads"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_caller_identity.current",
+        "source": "aws_iam_role.document_version_hygiene_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_partition.current",
+        "source": "aws_iam_role.document_version_hygiene_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_region.current",
+        "source": "aws_iam_role.document_version_hygiene_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_caller_identity.current",
+        "source": "aws_iam_role_policy.ec2_ecs_agent",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_partition.current",
+        "source": "aws_iam_role_policy.ec2_ecs_agent",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_region.current",
+        "source": "aws_iam_role_policy.ec2_ecs_agent",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_caller_identity.current",
+        "source": "aws_s3_bucket.frontend",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_caller_identity.current",
+        "source": "aws_iam_policy.boundary_api_gateway_cloudwatch",
+        "source_stage": "boundary-administration"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_partition.current",
+        "source": "aws_iam_policy.boundary_api_gateway_cloudwatch",
+        "source_stage": "boundary-administration"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_region.current",
+        "source": "aws_iam_policy.boundary_api_gateway_cloudwatch",
+        "source_stage": "boundary-administration"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.tenant_admin_provisioner",
+        "source": "aws_iam_policy.boundary_tenant_admin_provisioner",
+        "source_stage": "boundary-administration"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.identity_metadata",
+        "source": "aws_s3_bucket_policy.identity_metadata",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_s3_object.lambda_release_artifacts",
+        "source": "aws_lambda_function.jwks_sync",
+        "source_stage": "workloads"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_caller_identity.current",
+        "source": "aws_iam_role.jwks_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_partition.current",
+        "source": "aws_iam_role.jwks_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_region.current",
+        "source": "aws_iam_role.jwks_scheduler",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.application_kms",
+        "source": "aws_kms_key.application",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.application_logs_kms",
+        "source": "aws_kms_key.application_logs",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.ecs_tls_kms",
+        "source": "aws_kms_key.ecs_tls",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_caller_identity.current",
+        "source": "aws_s3_bucket.lambda_signing_artifacts",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.lambda_signing_artifacts",
+        "source": "aws_s3_bucket_policy.lambda_signing_artifacts",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.vpc_flow_logs_bucket",
+        "source": "aws_s3_bucket_policy.vpc_flow_logs",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.s3_access_logs",
+        "source": "aws_s3_bucket_policy.s3_access_logs",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.security_alerts_sns",
+        "source": "aws_sns_topic_policy.security_alerts",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.application_bucket",
+        "source": "aws_s3_bucket_policy.application",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.tenant_admin_provisioner_trust",
+        "source": "aws_iam_role.tenant_admin_provisioner",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.tenant_admin_provisioner",
+        "source": "aws_iam_role_policy.tenant_admin_provisioner",
+        "source_stage": "iam-governance"
+      },
+      "record_type": "object"
+    },
+    {
+      "record": {
+        "reference": "data.aws_iam_policy_document.waf_logs",
+        "source": "aws_kms_key.waf_logs",
+        "source_stage": "foundation"
+      },
+      "record_type": "object"
+    }
+  ],
+  "report_version": 1,
+  "status": "consumer_specific_static_audit",
+  "summary": {
+    "consumer_block_errors": 0,
+    "consumer_blocks_located": 149,
+    "cross_root_references": 149,
+    "hcl_review_occurrences": 322,
+    "hcl_review_records": 48
+  }
+}

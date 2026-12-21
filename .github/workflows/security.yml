@@ -116,29 +116,18 @@ jobs:
         run: |
           set -euo pipefail
 
-          root_tf_files=()
-          while IFS= read -r file; do
-            root_tf_files+=("$file")
-          done < <(find terraform/environments/dev -maxdepth 1 -type f -name '*.tf' -print | sort)
-
-          if ((${#root_tf_files[@]} == 0)); then
-            echo "No top-level Terraform files found in terraform/environments/dev" >&2
-            exit 1
-          fi
+          echo "::group::Checkov: terraform/bootstrap"
+          uvx --python 3.12 --from checkov==3.4.3 checkov \
+            --directory terraform/bootstrap \
+            --framework terraform \
+            --config-file .checkov.yaml \
+            --evaluate-variables true \
+            --quiet
+          echo "::endgroup::"
 
           checkov_vars="$(mktemp)"
           trap 'rm -f "$checkov_vars"' EXIT
           printf 'enable_frontend_hosting = true\n' > "$checkov_vars"
-
-          echo "::group::Checkov: terraform/environments/dev (canonical root)"
-          uvx --python 3.12 --from checkov==3.4.3 checkov \
-            --file "${root_tf_files[@]}" \
-            --framework terraform \
-            --config-file .checkov.yaml \
-            --var-file "$checkov_vars" \
-            --evaluate-variables true \
-            --quiet
-          echo "::endgroup::"
 
           extracted_roots=(
             foundation
@@ -151,7 +140,7 @@ jobs:
           for root_name in "${extracted_roots[@]}"; do
             root="terraform/environments/dev/${root_name}"
 
-            echo "::group::Checkov: ${root} (extracted root)"
+            echo "::group::Checkov: ${root}"
             uvx --python 3.12 --from checkov==3.4.3 checkov \
               --directory "$root" \
               --framework terraform \
@@ -162,12 +151,6 @@ jobs:
             echo "::endgroup::"
           done
 
-  container:
-    name: Container Vulnerability Scanning
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 

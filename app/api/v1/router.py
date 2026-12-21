@@ -5,6 +5,7 @@ from app.api.v1.endpoints import (
     auth,
     documents,
     health,
+    invitations,
     submissions,
     tenants,
     workflow,
@@ -19,3 +20,5 @@ api_router.include_router(submissions.router)
 api_router.include_router(documents.router)
 api_router.include_router(workflow.router)
 api_router.include_router(audit.router)
+api_router.include_router(invitations.admin_router)
+api_router.include_router(invitations.accept_router)

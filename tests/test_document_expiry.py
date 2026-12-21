@@ -1,7 +1,7 @@
 import importlib.util
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from botocore.exceptions import ClientError
@@ -305,8 +305,76 @@ class TestCandidateValidation:
                 NOW,
             )
 
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("tenant_id", ""),
+            ("tenant_id", "."),
+            ("tenant_id", ".."),
+            ("tenant_id", "tenant/invalid"),
+            ("submission_id", ""),
+            ("submission_id", "."),
+            ("submission_id", ".."),
+            ("submission_id", "submission/invalid"),
+            ("document_id", ""),
+            ("document_id", "."),
+            ("document_id", ".."),
+            ("document_id", "document/invalid"),
+            ("document_id", "a" * 129),
+        ],
+    )
+    def test_invalid_identifiers_rejected(self, field, value):
+        item = make_candidate()
+        item[field] = {"S": value}
+
+        shard = handler_module.get_document_expiry_shard(
+            DOCUMENT_ID,
+            4,
+        )
+
+        with pytest.raises(handler_module.CandidateValidationError):
+            handler_module.validate_candidate(
+                item,
+                shard,
+                4,
+                NOW,
+            )
+
 
 class TestCleanupTransaction:
+    def test_expiry_policy_matches_transaction_item_operations(self):
+        import json
+
+        policy_path = (
+            PROJECT_ROOT
+            / "terraform"
+            / "modules"
+            / "shared-iam-policy-documents"
+            / "templates"
+            / "CloudSec-Boundary-cloudsec-document-expiry-lambda-role.json.tftpl"
+        )
+        policy = json.loads(policy_path.read_text())
+
+        statement = next(
+            item
+            for item in policy["Statement"]
+            if item["Sid"] == "ReconcileExpiredDocumentCounters"
+        )
+
+        assert statement["Action"] == "dynamodb:TransactWriteItems"
+        assert statement["Resource"] == "${submissions_table_arn}"
+
+        transaction = handler_module.build_cleanup_transaction(
+            "test-submissions",
+            validated_candidate(),
+            "2026-11-14T12:00:00Z",
+        )
+
+        assert [set(item) for item in transaction] == [{"Update"}, {"Update"}]
+        assert all(
+            item["Update"]["TableName"] == "test-submissions" for item in transaction
+        )
+
     def test_transaction_updates_all_four_counters(self):
         candidate = validated_candidate()
 
@@ -606,7 +674,12 @@ class TestShardProcessing:
 
         dynamodb.query.return_value = {
             "Items": [{"PK": {"S": "invalid"}}] * 3,
-            "LastEvaluatedKey": {"PK": {"S": "next"}},
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#next"},
+                "SK": {"S": "DOCUMENT#next"},
+                "GSI3PK": {"S": "PENDING#00"},
+                "GSI3SK": {"S": "2026-11-14T12:00:00Z#next"},
+            },
         }
 
         result = handler_module.query_shard(
@@ -650,8 +723,10 @@ class TestShardProcessing:
             {
                 "Items": [{"PK": {"S": "invalid"}}],
                 "LastEvaluatedKey": {
-                    "PK": {"S": "next"},
-                    "SK": {"S": "next"},
+                    "PK": {"S": "TENANT#next"},
+                    "SK": {"S": "DOCUMENT#next"},
+                    "GSI3PK": {"S": "PENDING#00"},
+                    "GSI3SK": {"S": "2026-11-14T12:00:00Z#next"},
                 },
             },
             {
@@ -675,8 +750,10 @@ class TestShardProcessing:
         second_query = dynamodb.query.call_args_list[1].kwargs
 
         assert second_query["ExclusiveStartKey"] == {
-            "PK": {"S": "next"},
-            "SK": {"S": "next"},
+            "PK": {"S": "TENANT#next"},
+            "SK": {"S": "DOCUMENT#next"},
+            "GSI3PK": {"S": "PENDING#00"},
+            "GSI3SK": {"S": "2026-11-14T12:00:00Z#next"},
         }
 
     def test_time_budget_stops_processing(self):
@@ -706,6 +783,141 @@ class TestShardProcessing:
                 datetime(2026, 11, 14, 12, 0, 0),
             )
 
+    def test_query_shard_stops_before_next_candidate_when_time_runs_low(self):
+        dynamodb = MagicMock()
+        dynamodb.query.return_value = {
+            "Items": [
+                make_candidate(),
+                make_candidate(),
+            ]
+        }
+
+        with patch.object(
+            handler_module,
+            "transition_expired_candidate",
+            return_value=True,
+        ) as transition:
+            context = MagicMock()
+            context.get_remaining_time_in_millis.side_effect = [
+                6000,
+                6000,
+                1000,
+                1000,
+            ]
+
+            shard = handler_module.get_document_expiry_shard(
+                DOCUMENT_ID,
+                4,
+            )
+
+            result = handler_module.query_shard(
+                dynamodb,
+                "test-submissions",
+                "PendingDocumentExpiryIndex",
+                shard,
+                4,
+                100,
+                NOW,
+                context,
+            )
+
+            assert result["processed"] == 1
+            assert result["transitioned"] == 1
+            transition.assert_called_once()
+
 
 if __name__ == "__main__":
     pytest.main([__file__, "-q"])
+
+# DynamoDB query pagination validation
+
+
+def test_expiry_query_rejects_malformed_response():
+    dynamodb = MagicMock()
+    dynamodb.query.return_value = None
+
+    with pytest.raises(TypeError, match="invalid query response"):
+        handler_module.query_shard(
+            dynamodb, "test-submissions", "PendingDocumentExpiryIndex", 0, 4, 10, NOW
+        )
+
+
+def test_expiry_query_rejects_malformed_continuation_key():
+    dynamodb = MagicMock()
+    dynamodb.query.return_value = {
+        "Items": [],
+        "LastEvaluatedKey": {"PK": {"S": "TENANT#a"}, "SK": {"S": "DOCUMENT#a"}},
+    }
+
+    with pytest.raises(TypeError, match="invalid LastEvaluatedKey"):
+        handler_module.query_shard(
+            dynamodb, "test-submissions", "PendingDocumentExpiryIndex", 0, 4, 10, NOW
+        )
+
+
+def test_expiry_query_rejects_cursor_cycle():
+    dynamodb = MagicMock()
+    dynamodb.query.side_effect = [
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI3PK": {"S": "INDEX#00"},
+                "GSI3SK": {"S": "a"},
+            },
+        },
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#b"},
+                "SK": {"S": "DOCUMENT#b"},
+                "GSI3PK": {"S": "INDEX#00"},
+                "GSI3SK": {"S": "b"},
+            },
+        },
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI3PK": {"S": "INDEX#00"},
+                "GSI3SK": {"S": "a"},
+            },
+        },
+    ]
+
+    with pytest.raises(RuntimeError, match="cursor repeated or cycled"):
+        handler_module.query_shard(
+            dynamodb, "test-submissions", "PendingDocumentExpiryIndex", 0, 4, 10, NOW
+        )
+
+    assert dynamodb.query.call_count == 3
+
+
+def test_expiry_query_allows_empty_page_with_advancing_cursor():
+    dynamodb = MagicMock()
+    dynamodb.query.side_effect = [
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI3PK": {"S": "INDEX#00"},
+                "GSI3SK": {"S": "a"},
+            },
+        },
+        {"Items": []},
+    ]
+
+    handler_module.query_shard(
+        dynamodb, "test-submissions", "PendingDocumentExpiryIndex", 0, 4, 10, NOW
+    )
+
+    assert dynamodb.query.call_count == 2
+    assert dynamodb.query.call_args_list[1].kwargs["ExclusiveStartKey"] == {
+        "PK": {"S": "TENANT#a"},
+        "SK": {"S": "DOCUMENT#a"},
+        "GSI3PK": {"S": "INDEX#00"},
+        "GSI3SK": {"S": "a"},
+    }

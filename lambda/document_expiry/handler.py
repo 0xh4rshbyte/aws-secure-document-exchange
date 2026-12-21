@@ -19,6 +19,7 @@ CLEANUP_GRACE_HOURS = 24
 
 TABLE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{3,255}$")
 INDEX_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{3,255}$")
+IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 
 class ConfigurationError(ValueError):
@@ -159,6 +160,13 @@ def validate_candidate(
     tenant_id = decode_string_attribute(item, "tenant_id")
     submission_id = decode_string_attribute(item, "submission_id")
     document_id = decode_string_attribute(item, "document_id")
+    for value, name in (
+        (tenant_id, "tenant_id"),
+        (submission_id, "submission_id"),
+        (document_id, "document_id"),
+    ):
+        if not IDENTIFIER_PATTERN.fullmatch(value) or value in {".", ".."}:
+            raise CandidateValidationError(f"Invalid {name}")
     object_key = decode_string_attribute(item, "object_key")
     status = decode_string_attribute(item, "status")
     expires_at = decode_string_attribute(item, "expires_at")
@@ -430,6 +438,49 @@ def has_time_remaining(context) -> bool:
     return remaining_method() > TIME_BUFFER_MS
 
 
+def _validate_query_page(
+    response, index_partition_key, index_sort_key, visited_cursors
+):
+    """Validate a DynamoDB query page and reject repeated continuation keys."""
+
+    if not isinstance(response, dict):
+        raise TypeError("DynamoDB returned an invalid query response")
+
+    items = response.get("Items")
+    if not isinstance(items, list):
+        raise TypeError("DynamoDB returned an invalid query Items collection")
+
+    last_evaluated_key = response.get("LastEvaluatedKey")
+
+    if last_evaluated_key is None:
+        return items, None
+
+    expected_keys = {"PK", "SK", index_partition_key, index_sort_key}
+
+    if (
+        not isinstance(last_evaluated_key, dict)
+        or set(last_evaluated_key) != expected_keys
+    ):
+        raise TypeError("DynamoDB returned an invalid LastEvaluatedKey")
+
+    for key_name, attribute in last_evaluated_key.items():
+        if (
+            not isinstance(attribute, dict)
+            or set(attribute) != {"S"}
+            or not isinstance(attribute["S"], str)
+            or not attribute["S"]
+        ):
+            raise TypeError("DynamoDB returned an invalid LastEvaluatedKey attribute")
+
+    cursor = tuple((key, last_evaluated_key[key]["S"]) for key in sorted(expected_keys))
+
+    if cursor in visited_cursors:
+        raise RuntimeError("DynamoDB pagination cursor repeated or cycled")
+
+    visited_cursors.add(cursor)
+    return items, last_evaluated_key
+
+
 def query_shard(
     dynamodb,
     table_name: str,
@@ -453,6 +504,7 @@ def query_shard(
     invalid = 0
 
     exclusive_start_key = None
+    visited_cursors = set()
 
     while processed < max_items and has_time_remaining(context):
         remaining = max_items - processed
@@ -490,13 +542,18 @@ def query_shard(
 
         response = dynamodb.query(**query_arguments)
 
-        items = response.get("Items", [])
+        items, exclusive_start_key = _validate_query_page(
+            response, "GSI3PK", "GSI3SK", visited_cursors
+        )
 
         if not isinstance(items, list):
             raise TypeError("DynamoDB returned an invalid query result")
 
         for item in items:
             if processed >= max_items:
+                break
+
+            if not has_time_remaining(context):
                 break
 
             processed += 1
@@ -520,8 +577,6 @@ def query_shard(
 
         if processed >= max_items or not has_time_remaining(context):
             break
-
-        exclusive_start_key = response.get("LastEvaluatedKey")
 
         if not exclusive_start_key:
             break

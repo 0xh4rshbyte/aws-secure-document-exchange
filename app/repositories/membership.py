@@ -5,6 +5,7 @@ from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
 from app.core.config import Settings
+from app.repositories.dynamodb_serialization import serialize_transaction_items
 
 
 class MembershipActorAuthorizationError(Exception):
@@ -25,12 +26,16 @@ class MembershipRepository(Protocol):
     def list_memberships(
         self,
         user_id: str,
-    ) -> list[dict[str, Any]]: ...
+        limit: int,
+        exclusive_start_key: dict[str, Any] | None = None,
+    ) -> dict[str, Any]: ...
 
     def list_tenant_members(
         self,
         tenant_id: str,
-    ) -> list[dict[str, Any]]: ...
+        limit: int,
+        exclusive_start_key: dict[str, Any] | None = None,
+    ) -> dict[str, Any]: ...
 
     def change_member_role(
         self,
@@ -64,6 +69,11 @@ class DynamoDBMembershipRepository:
 
         self.table = dynamodb.Table(settings.memberships_table_name)
         self.client = self.table.meta.client
+        self.transaction_client = boto3.client(
+            "dynamodb",
+            region_name=settings.aws_region,
+            endpoint_url=settings.dynamodb_endpoint_url,
+        )
         self.audit_table_name = settings.audit_events_table_name
 
     def get_membership(
@@ -84,50 +94,36 @@ class DynamoDBMembershipRepository:
     def list_memberships(
         self,
         user_id: str,
-    ) -> list[dict[str, Any]]:
-        items: list[dict[str, Any]] = []
-
+        limit: int,
+        exclusive_start_key: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         query_kwargs = {
             "KeyConditionExpression": Key("PK").eq(f"USER#{user_id}"),
+            "Limit": limit,
             "ConsistentRead": True,
         }
 
-        while True:
-            response = self.table.query(**query_kwargs)
-            items.extend(response.get("Items", []))
+        if exclusive_start_key is not None:
+            query_kwargs["ExclusiveStartKey"] = exclusive_start_key
 
-            last_evaluated_key = response.get("LastEvaluatedKey")
-
-            if not last_evaluated_key:
-                break
-
-            query_kwargs["ExclusiveStartKey"] = last_evaluated_key
-
-        return items
+        return self.table.query(**query_kwargs)
 
     def list_tenant_members(
         self,
         tenant_id: str,
-    ) -> list[dict[str, Any]]:
-        items: list[dict[str, Any]] = []
-
+        limit: int,
+        exclusive_start_key: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         query_kwargs = {
             "IndexName": "TenantMembersIndex",
             "KeyConditionExpression": Key("GSI1PK").eq(f"TENANT#{tenant_id}"),
+            "Limit": limit,
         }
 
-        while True:
-            response = self.table.query(**query_kwargs)
-            items.extend(response.get("Items", []))
+        if exclusive_start_key is not None:
+            query_kwargs["ExclusiveStartKey"] = exclusive_start_key
 
-            last_evaluated_key = response.get("LastEvaluatedKey")
-
-            if not last_evaluated_key:
-                break
-
-            query_kwargs["ExclusiveStartKey"] = last_evaluated_key
-
-        return items
+        return self.table.query(**query_kwargs)
 
     def change_member_role(
         self,
@@ -206,94 +202,94 @@ class DynamoDBMembershipRepository:
         update_values: dict[str, Any],
     ) -> None:
         try:
-            self.client.transact_write_items(
-                TransactItems=[
-                    {
-                        "ConditionCheck": {
-                            "TableName": self.table.name,
-                            "Key": {
-                                "PK": f"USER#{actor_id}",
-                                "SK": f"TENANT#{tenant_id}",
-                            },
-                            "ConditionExpression": (
-                                "#role = :tenant_admin "
-                                "AND #status = :active "
-                                "AND user_id = :actor_id "
-                                "AND tenant_id = :tenant_id"
-                            ),
-                            "ExpressionAttributeNames": {
-                                "#role": "role",
-                                "#status": "status",
-                            },
-                            "ExpressionAttributeValues": {
-                                ":tenant_admin": "TENANT_ADMIN",
-                                ":active": "ACTIVE",
-                                ":actor_id": actor_id,
-                                ":tenant_id": tenant_id,
-                            },
-                        }
-                    },
-                    {
-                        "Update": {
-                            "TableName": self.table.name,
-                            "Key": {
-                                "PK": f"USER#{target_user_id}",
-                                "SK": f"TENANT#{tenant_id}",
-                            },
-                            "UpdateExpression": update_expression,
-                            "ConditionExpression": (
-                                "#role = :expected_role "
-                                "AND #status = :active "
-                                "AND user_id = :target_user_id "
-                                "AND tenant_id = :tenant_id"
-                            ),
-                            "ExpressionAttributeNames": {
-                                "#role": "role",
-                                "#status": "status",
-                            },
-                            "ExpressionAttributeValues": {
-                                ":expected_role": expected_role,
-                                ":active": "ACTIVE",
-                                ":target_user_id": target_user_id,
-                                ":tenant_id": tenant_id,
-                                **update_values,
-                            },
-                        }
-                    },
-                    {
-                        "Put": {
-                            "TableName": self.audit_table_name,
-                            "Item": audit_event,
-                            "ConditionExpression": (
-                                "attribute_not_exists(PK) AND attribute_not_exists(SK)"
-                            ),
-                        }
-                    },
-                ]
+            self.transaction_client.transact_write_items(
+                TransactItems=serialize_transaction_items(
+                    [
+                        {
+                            "ConditionCheck": {
+                                "TableName": self.table.name,
+                                "Key": {
+                                    "PK": f"USER#{actor_id}",
+                                    "SK": f"TENANT#{tenant_id}",
+                                },
+                                "ConditionExpression": (
+                                    "#role = :tenant_admin "
+                                    "AND #status = :active "
+                                    "AND user_id = :actor_id "
+                                    "AND tenant_id = :tenant_id"
+                                ),
+                                "ExpressionAttributeNames": {
+                                    "#role": "role",
+                                    "#status": "status",
+                                },
+                                "ExpressionAttributeValues": {
+                                    ":tenant_admin": "TENANT_ADMIN",
+                                    ":active": "ACTIVE",
+                                    ":actor_id": actor_id,
+                                    ":tenant_id": tenant_id,
+                                },
+                            }
+                        },
+                        {
+                            "Update": {
+                                "TableName": self.table.name,
+                                "Key": {
+                                    "PK": f"USER#{target_user_id}",
+                                    "SK": f"TENANT#{tenant_id}",
+                                },
+                                "UpdateExpression": update_expression,
+                                "ConditionExpression": (
+                                    "#role = :expected_role "
+                                    "AND #status = :active "
+                                    "AND user_id = :target_user_id "
+                                    "AND tenant_id = :tenant_id"
+                                ),
+                                "ExpressionAttributeNames": {
+                                    "#role": "role",
+                                    "#status": "status",
+                                },
+                                "ExpressionAttributeValues": {
+                                    ":expected_role": expected_role,
+                                    ":active": "ACTIVE",
+                                    ":target_user_id": target_user_id,
+                                    ":tenant_id": tenant_id,
+                                    **update_values,
+                                },
+                            }
+                        },
+                        {
+                            "Put": {
+                                "TableName": self.audit_table_name,
+                                "Item": audit_event,
+                                "ConditionExpression": (
+                                    "attribute_not_exists(PK) AND attribute_not_exists(SK)"
+                                ),
+                            }
+                        },
+                    ]
+                )
             )
 
         except ClientError as exc:
             error_code = exc.response.get("Error", {}).get("Code")
 
             if error_code == "TransactionCanceledException":
-                reasons = exc.response.get("CancellationReasons", [])
+                reasons = exc.response.get("CancellationReasons")
 
                 if (
-                    len(reasons) > 0
-                    and reasons[0].get("Code") == "ConditionalCheckFailed"
+                    not isinstance(reasons, list)
+                    or len(reasons) < 3
+                    or not all(isinstance(reason, dict) for reason in reasons[:3])
                 ):
+                    raise
+
+                if reasons[0].get("Code") == "ConditionalCheckFailed":
                     raise MembershipActorAuthorizationError from exc
 
-                if (
-                    len(reasons) > 1
-                    and reasons[1].get("Code") == "ConditionalCheckFailed"
-                ):
+                if reasons[1].get("Code") == "ConditionalCheckFailed":
                     raise MembershipStateConflictError from exc
 
-                if (
-                    len(reasons) > 2
-                    and reasons[2].get("Code") == "ConditionalCheckFailed"
-                ):
+                if reasons[2].get("Code") == "ConditionalCheckFailed":
                     raise MembershipStateConflictError from exc
 
             raise

@@ -196,7 +196,8 @@ DynamoDB point-in-time recovery and S3 versioning provide recovery capabilities 
 | API protection | AWS WAF |
 | Private application ingress | API Gateway VPC Link V2 |
 | Load balancing | Internal Application Load Balancer |
-| Compute | Amazon EC2 Auto Scaling Group |
+| Compute orchestration | Amazon ECS service |
+| Compute capacity | Amazon EC2 Auto Scaling Group managed by an ECS capacity provider |
 | Container runtime | Docker |
 | Container registry | Amazon ECR |
 | Primary database | Amazon DynamoDB |
@@ -248,7 +249,11 @@ The platform uses a public API Gateway entry point and a private application-pro
                   Load Balancer
                          |
                          v
-                 Private EC2 ASG
+                 Amazon ECS Service
+                         |
+              ECS Capacity Provider
+                         |
+             EC2 Auto Scaling Group
                    Docker Runtime
                          |
                          v
@@ -268,7 +273,7 @@ The platform uses a public API Gateway entry point and a private application-pro
        AWS Signer / ECR / VPC Endpoints
 ```
 
-The frontend is a separate application component. A production frontend hosting service and its associated security headers have not yet been configured.
+The frontend is a separate application component. Optional production hosting is configured in Terraform using a private S3 bucket, CloudFront Origin Access Control, HTTPS delivery, SPA routing, and a CloudFront response-headers policy. This configuration is conditional on `enable_frontend_hosting`, which defaults to `false`; it has not been deployed or validated against live AWS resources.
 
 ## 6. Application Roles and Permissions
 
@@ -385,7 +390,7 @@ The request path is:
 4. API Gateway's Cognito authorizer validates the configured authorization requirements.
 5. API Gateway forwards authorized traffic through VPC Link V2.
 6. The internal ALB receives traffic from the VPC Link security group.
-7. The ALB forwards traffic to the private EC2 application tier.
+7. The ALB forwards HTTPS traffic to private ECS task ENIs through an IP target group.
 8. FastAPI performs independent token validation and application-level authorization.
 
 ### 8.3 Security Group Boundaries
@@ -394,8 +399,8 @@ The intended application traffic flow is:
 
 | Source | Destination | Port |
 |---|---|---:|
-| VPC Link security group | ALB security group | TCP 80 |
-| ALB security group | Application security group | TCP 8080 |
+| VPC Link security group | ALB security group | TCP 443 (HTTPS) |
+| ALB security group | ECS task security group | TCP 8080 (HTTPS) |
 | Application security group | Required VPC endpoints | TCP 443 |
 
 The ALB accepts inbound traffic only from the VPC Link security group.
@@ -404,13 +409,14 @@ The application instances accept inbound traffic only from the ALB security grou
 
 The application instances do not receive direct public ingress.
 
-### 8.4 Internal Transport Encryption Limitation
+### 8.4 Internal Transport Encryption
 
-The API Gateway-to-ALB integration and ALB-to-instance target traffic currently use HTTP.
+Terraform configures HTTPS for both internal transport legs:
 
-The ALB is internal and security-group restricted, but this does not provide end-to-end transport encryption across those internal hops.
+- API Gateway VPC Link to the internal ALB on TCP 443.
+- Internal ALB to ECS task IP targets on TCP 8080.
 
-An HTTPS backend and certificate strategy remain deployment hardening requirements.
+Security-group references restrict communication between these components. Live certificate validity, health checks, and end-to-end transport enforcement remain unverified until deployment.
 
 ### 8.5 VPC Endpoints
 
@@ -609,22 +615,20 @@ These are configured monitoring and recovery mechanisms. Successful live notific
 
 ## 12. Compute, Containers, and Deployment Integrity
 
-### 12.1 EC2 Application Tier
+### 12.1 ECS Application Service and EC2 Capacity
 
-The application runs on EC2 instances in the private subnets.
+The FastAPI application runs as a container in an Amazon ECS service using the EC2 launch type. The task definition uses `awsvpc` networking, so each task receives its own elastic network interface in a private subnet. The internal ALB uses an IP target group to route traffic to task ENIs.
 
-The Auto Scaling Group has:
+An ECS capacity provider manages the EC2 Auto Scaling Group that supplies container capacity.
 
-- Minimum capacity conditional on the configured image digest.
-- Desired capacity conditional on the configured image digest.
-- Maximum capacity of two instances.
+The Auto Scaling Group is configured with:
+
+- Minimum capacity: 0.
+- Desired capacity: 0 initially; ECS capacity-provider management controls subsequent capacity.
+- Maximum capacity: 3 instances.
 - Instances distributed across the two private subnets.
 
-When no application image digest is configured, minimum and desired capacity are zero.
-
-When a digest is configured, minimum and desired capacity are one.
-
-This configuration does not guarantee high availability.
+The ECS service desired count is zero when no application image digest is configured and one when a digest is configured. The ASG maximum does not itself establish scaling policies or guarantee high availability.
 
 ### 12.2 EC2 Security
 
@@ -662,6 +666,15 @@ The private ECR repository is configured with:
 - KMS encryption.
 - Lifecycle cleanup of untagged images.
 - Retention of the ten most recent tagged images.
+
+The repository uses ECR's KMS encryption mode without specifying a
+customer-managed KMS key. ECR therefore uses its AWS-managed KMS key
+(`aws/ecr`) rather than a dedicated project CMK.
+
+This retains KMS-backed encryption at rest without introducing another
+customer-managed key policy, lifecycle, and operational dependency for
+container image storage. The application and CloudTrail data stores
+continue to use their explicitly configured customer-managed keys.
 
 Scan on push is configured; enhanced scanning is not assumed.
 
@@ -806,9 +819,7 @@ Application data is rendered as React text. No unsafe HTML-rendering sinks were 
 
 ### 14.5 Frontend Hosting Limitation
 
-A production frontend hosting layer has not yet been configured in Terraform or the reviewed deployment configuration.
-
-Consequently, production delivery of the following response headers is still pending:
+Optional production frontend hosting and its response-header policy are defined in Terraform. They are conditional on `enable_frontend_hosting`, which defaults to `false`. Until that option is enabled and deployed, production delivery of the following response headers is not established:
 
 - Content-Security-Policy.
 - Strict-Transport-Security.
@@ -827,13 +838,14 @@ The architecture uses two Availability Zones for its public and private subnet l
 However:
 
 - The ASG can scale to zero when no application image digest is configured.
-- The ASG maximum capacity is two.
-- Desired capacity is one when an image digest is configured.
+- The ASG maximum capacity is three.
+- The ECS service desired count is one when an image digest is configured.
+- The ASG initially has minimum and desired capacity of zero; ECS capacity-provider management controls capacity.
 - Interface VPC endpoints are currently configured only in private subnet A.
 - There is no NAT Gateway.
 - EC2 detailed monitoring is disabled.
 - API Gateway X-Ray tracing is disabled.
-- Internal ALB and target traffic currently use HTTP.
+- The ALB listener and target group are configured for HTTPS on ports 443 and 8080 respectively; live certificate and connectivity validation remain pending.
 
 These are operational and deployment considerations, not proof of a deployed high-availability service.
 
@@ -845,7 +857,7 @@ The architecture intentionally avoids NAT Gateway costs, but private-instance bo
 
 The backend test suite has reached:
 
-**969 passed, 8 subtests passed.**
+**1,940 passed, 8 skipped, with 55 subtests passed.**
 
 The reviewed areas include:
 
@@ -878,11 +890,13 @@ The reviewed Terraform configuration passed:
 - `terraform validate`.
 - Checkov infrastructure scanning.
 
-Latest recorded Checkov result:
+Latest post-archive local Checkov 3.4.3 result — December 17, 2026:
 
-- 640 passed.
+- 1,215 passed across bootstrap and five extracted roots.
 - 0 failed.
-- 67 skipped.
+- 111 skipped across the six roots.
+
+These are aggregate scanner counts, not unique project-wide findings. The six scanned roots are bootstrap and the five extracted development roots. GitHub-hosted workflow execution remains unverified.
 
 The documented Checkov exceptions are maintained separately in:
 

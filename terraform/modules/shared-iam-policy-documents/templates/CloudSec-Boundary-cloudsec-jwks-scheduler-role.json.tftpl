@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeJWKSFunction",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "${jwks_sync_lambda_arn}"
+    },
+    {
+      "Sid": "SendSchedulerFailuresToDLQ",
+      "Effect": "Allow",
+      "Action": "sqs:SendMessage",
+      "Resource": "${jwks_scheduler_failure_queue_arn}"
+    }
+  ]
+}

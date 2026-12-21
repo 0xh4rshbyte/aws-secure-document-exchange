@@ -16,6 +16,10 @@ def repository(monkeypatch):
         "app.repositories.submission.boto3.resource",
         lambda *args, **kwargs: dynamodb,
     )
+    monkeypatch.setattr(
+        "app.repositories.submission.boto3.client",
+        lambda *args, **kwargs: table.meta.client,
+    )
 
     settings = Settings(
         aws_region="ap-south-1",
@@ -143,3 +147,114 @@ def test_submitter_query_returns_pagination_key(repository):
     )
 
     assert result["LastEvaluatedKey"] == last_key
+
+
+# Global document reviewer parent-submission lookup regression tests.
+
+
+def test_get_submissions_batch_uses_strongly_consistent_reads(repository):
+    from boto3.dynamodb.types import TypeSerializer
+
+    repo, table = repository
+    serializer = TypeSerializer()
+
+    item = {
+        "PK": serializer.serialize("TENANT#tenant-a"),
+        "SK": serializer.serialize("SUBMISSION#submission-123"),
+        "tenant_id": serializer.serialize("tenant-a"),
+        "submission_id": serializer.serialize("submission-123"),
+        "status": serializer.serialize("SUBMITTED"),
+    }
+
+    table.meta.client.batch_get_item.return_value = {
+        "Responses": {table.name: [item]},
+        "UnprocessedKeys": {},
+    }
+
+    result = repo.get_submissions_batch("tenant-a", ["submission-123"])
+
+    assert "submission-123" in result
+    assert result["submission-123"]["status"] == "SUBMITTED"
+
+    request = table.meta.client.batch_get_item.call_args.kwargs["RequestItems"][
+        table.name
+    ]
+
+    assert request["ConsistentRead"] is True
+    assert len(request["Keys"]) == 1
+
+
+def test_get_submissions_batch_splits_requests_at_100_keys(repository):
+    repo, table = repository
+    client = table.meta.client
+
+    client.batch_get_item.return_value = {
+        "Responses": {},
+        "UnprocessedKeys": {},
+    }
+
+    submission_ids = [f"submission-{index}" for index in range(205)]
+
+    result = repo.get_submissions_batch("tenant-a", submission_ids)
+
+    assert result == {}
+    assert client.batch_get_item.call_count == 3
+
+    batch_sizes = [
+        len(call.kwargs["RequestItems"][table.name]["Keys"])
+        for call in client.batch_get_item.call_args_list
+    ]
+
+    assert batch_sizes == [100, 100, 5]
+
+    for call in client.batch_get_item.call_args_list:
+        request = call.kwargs["RequestItems"][table.name]
+        assert request["ConsistentRead"] is True
+
+
+def test_get_submissions_batch_retries_unprocessed_keys(repository, monkeypatch):
+    from boto3.dynamodb.types import TypeSerializer
+
+    repo, table = repository
+    client = table.meta.client
+    serializer = TypeSerializer()
+
+    item = {
+        "PK": serializer.serialize("TENANT#tenant-a"),
+        "SK": serializer.serialize("SUBMISSION#submission-123"),
+        "tenant_id": serializer.serialize("tenant-a"),
+        "submission_id": serializer.serialize("submission-123"),
+        "status": serializer.serialize("SUBMITTED"),
+    }
+
+    client.batch_get_item.side_effect = [
+        {
+            "Responses": {},
+            "UnprocessedKeys": {
+                table.name: {
+                    "Keys": [
+                        {
+                            "PK": serializer.serialize("TENANT#tenant-a"),
+                            "SK": serializer.serialize("SUBMISSION#submission-123"),
+                        }
+                    ],
+                    "ConsistentRead": True,
+                }
+            },
+        },
+        {
+            "Responses": {table.name: [item]},
+            "UnprocessedKeys": {},
+        },
+    ]
+
+    monkeypatch.setattr("time.sleep", lambda _: None)
+
+    result = repo.get_submissions_batch("tenant-a", ["submission-123"])
+
+    assert result["submission-123"]["status"] == "SUBMITTED"
+    assert client.batch_get_item.call_count == 2
+
+    retry_request = client.batch_get_item.call_args.kwargs["RequestItems"][table.name]
+
+    assert retry_request["ConsistentRead"] is True

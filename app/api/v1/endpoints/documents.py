@@ -6,6 +6,7 @@ from app.core.authorization import (
     TenantMembership,
     get_tenant_membership,
 )
+from app.repositories.audit import AuditRepository
 from app.repositories.document import (
     DocumentRepository,
 )
@@ -17,6 +18,7 @@ from app.schemas.document import (
     DocumentUploadRequest,
     DocumentUploadResponse,
 )
+from app.services.audit import get_audit_repository
 from app.services.documents import (
     complete_document_upload,
     create_document_download,
@@ -24,6 +26,7 @@ from app.services.documents import (
     get_document_repository,
     get_storage_service,
     list_submission_documents,
+    list_tenant_documents,
 )
 from app.services.storage import S3StorageService
 from app.services.submissions import get_submission_repository
@@ -157,6 +160,10 @@ async def download_document(
         S3StorageService,
         Depends(get_storage_service),
     ],
+    audit_repository: Annotated[
+        AuditRepository,
+        Depends(get_audit_repository),
+    ],
 ) -> DocumentDownloadResponse:
 
     return await create_document_download(
@@ -167,6 +174,7 @@ async def download_document(
         submission_repository=submission_repository,
         document_repository=document_repository,
         storage=storage,
+        audit_repository=audit_repository,
     )
 
 
@@ -206,6 +214,31 @@ async def list_documents(
     return await list_submission_documents(
         tenant_id=tenant_id,
         submission_id=submission_id,
+        membership=membership,
+        submission_repository=submission_repository,
+        document_repository=document_repository,
+        limit=limit,
+        cursor=cursor,
+    )
+
+
+@router.get(
+    "/{tenant_id}/documents",
+    response_model=DocumentListResponse,
+)
+async def get_tenant_documents(
+    tenant_id: Annotated[
+        str,
+        Path(min_length=1, max_length=128),
+    ],
+    limit: int = Query(default=20, ge=1, le=100),
+    cursor: str | None = Query(default=None, max_length=4096),
+    membership: TenantMembership = Depends(get_tenant_membership),  # noqa: B008
+    submission_repository: SubmissionRepository = Depends(get_submission_repository),  # noqa: B008
+    document_repository: DocumentRepository = Depends(get_document_repository),  # noqa: B008
+):
+    return await list_tenant_documents(
+        tenant_id=tenant_id,
         membership=membership,
         submission_repository=submission_repository,
         document_repository=document_repository,

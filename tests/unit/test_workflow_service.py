@@ -624,3 +624,43 @@ def test_transition_request_rejects_non_strict_versions(
             target_status=SubmissionStatus.SUBMITTED,
             expected_version=expected_version,
         )
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        True,
+        False,
+        0,
+        -1,
+        1.0,
+        1.5,
+        "1",
+        Decimal("0"),
+        Decimal("-1"),
+        Decimal("1.5"),
+        Decimal("NaN"),
+        Decimal("Infinity"),
+        None,
+        [],
+        {},
+    ],
+)
+def test_normalize_submission_version_rejects_invalid_values(value):
+    assert workflow.normalize_submission_version(value) is None
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (1, 1),
+        (42, 42),
+        (Decimal("1"), 1),
+        (Decimal("42"), 42),
+    ],
+)
+def test_normalize_submission_version_accepts_positive_integers(
+    value,
+    expected,
+):
+    assert workflow.normalize_submission_version(value) == expected

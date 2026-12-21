@@ -1,0 +1,90 @@
+{
+  "artifact": "terraform-restructure-audit-reconciliation-v1",
+  "artifact_version": 1,
+  "status": "planning_only_not_approved_for_source_extraction",
+  "generated_at_utc": "2026-12-10T10:38:16.892392+00:00",
+  "purpose": "Document a verified cross-stage Terraform dependency omitted from both preliminary static audit v1 artifacts.",
+  "reconciliation_summary": {
+    "manifest_cross_stage_references": 150,
+    "consumer_audit_cross_root_references": 149,
+    "interface_audit_cross_root_references": 149,
+    "missing_dependency_pairs": 1,
+    "additional_dependency_pairs": 0
+  },
+  "reconciled_dependencies": [
+    {
+      "source": "aws_iam_role_policy.github_frontend_deploy",
+      "source_stage": "workloads",
+      "target": "aws_iam_role.github_frontend_deploy",
+      "target_stage": "iam-governance",
+      "evidence_type": "verified_original_hcl_and_extracted_interface",
+      "manifest_record": {
+        "source": "aws_iam_role_policy.github_frontend_deploy",
+        "source_stage": "workloads",
+        "reference": "aws_iam_role.github_frontend_deploy",
+        "target_stage": "iam-governance"
+      },
+      "ownership_record": {
+        "kind": "resource",
+        "address": "aws_iam_role_policy.github_frontend_deploy",
+        "type": "aws_iam_role_policy",
+        "name": "github_frontend_deploy",
+        "file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+        "line": 123,
+        "proposed_stage": "workloads",
+        "classification_confidence": "high",
+        "references": [
+          "aws_iam_role.github_frontend_deploy"
+        ]
+      },
+      "original_configuration": {
+        "file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+        "line": 126,
+        "expression": "role  = aws_iam_role.github_frontend_deploy[0].id",
+        "sha256": "284a56001e430d56f46dfdc483a7f64f61c0a2d749b1c667d83a0ec11bffce96"
+      },
+      "extracted_configuration": {
+        "file": "terraform/environments/dev/workloads/github-frontend-deployment-iam.tf",
+        "line": 7,
+        "expression": "role  = var.github_frontend_deploy_role_name",
+        "sha256": "1e64118fcb4f0f714923286bd01a25c67f465399831afdbf219c1e5643289a39",
+        "transformation": "Direct same-root role reference replaced by the IAM Governance output consumed through the Workloads input variable."
+      },
+      "audit_v1_coverage": {
+        "consumer_audit": "omitted",
+        "interface_audit": "omitted",
+        "reason": "The exact dependency is absent from both audit record collections. The underlying scanner omission has not yet been established."
+      }
+    }
+  ],
+  "source_artifacts": {
+    "manifest": {
+      "path": "terraform/environments/dev/terraform-restructure-extraction-manifest-v1.json",
+      "sha256": "689f5a78e15ef373aaee25a45894cba15e1c1b1c12074358f51d00bb1533d63c"
+    },
+    "ownership": {
+      "path": "terraform/environments/dev/terraform-restructure-ownership-v2.json",
+      "sha256": "6f16d7f499ce5f90b0b01c49989bb464368362b1ee28f47355ed9b28f41b43fa"
+    },
+    "consumer_audit_v1": {
+      "path": "terraform/environments/dev/terraform-restructure-consumer-audit-v1.json",
+      "sha256": "df5be8d68f96612e299b47c3901074cc415bddce0e503dafcf290d47ae02e9b3"
+    },
+    "interface_audit_v1": {
+      "path": "terraform/environments/dev/terraform-restructure-interface-audit-v1.json",
+      "sha256": "3db98846809577d7c760e543139e335a45c4e72edbe11f441d0bf24c55f8c96c"
+    }
+  },
+  "methodology": [
+    "Compare unique source-target pairs against the extraction manifest.",
+    "Verify the dependency in the original Terraform HCL.",
+    "Verify the corresponding extracted-root input transformation.",
+    "Verify ownership classification and manifest source integrity.",
+    "Preserve preliminary audit artifacts without modifying their results."
+  ],
+  "limitations": [
+    "The precise reason for the static scanner omission remains unverified.",
+    "This reconciliation does not constitute Terraform state migration approval.",
+    "This reconciliation does not authorize source-root retirement or deployment."
+  ]
+}

@@ -42,17 +42,21 @@ def jwks_provider():
 
 @pytest.fixture
 async def client():
-    app.dependency_overrides.clear()
+    original_overrides = app.dependency_overrides.copy()
 
-    transport = ASGITransport(app=app)
+    try:
+        app.dependency_overrides.clear()
 
-    async with AsyncClient(
-        transport=transport,
-        base_url="http://test",
-    ) as test_client:
-        yield test_client
+        transport = ASGITransport(app=app)
 
-    app.dependency_overrides.clear()
+        async with AsyncClient(
+            transport=transport,
+            base_url="http://test",
+        ) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(original_overrides)
 
 
 @pytest.mark.anyio

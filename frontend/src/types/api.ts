@@ -27,6 +27,11 @@ export interface TenantMembership {
   role: TenantRole;
 }
 
+export interface TenantMembershipListResponse {
+  items: TenantMembership[];
+  next_cursor: string | null;
+}
+
 export interface TenantContext {
   tenant_id: string;
   user_id: string;
@@ -201,4 +206,61 @@ export interface TenantAuditEventListResponse {
 export interface PaginatedRequest {
   limit?: number;
   cursor?: string | null;
+}
+
+
+export type InvitationRole = "SUBMITTER" | "REVIEWER";
+export type InvitationStatus = "PENDING" | "ACCEPTED" | "REVOKED";
+
+export interface InvitationCreateRequest {
+  email: string;
+  role: InvitationRole;
+  expires_in_hours: number;
+}
+
+export interface InvitationCreateResponse {
+  invitation_id: string;
+  tenant_id: string;
+  email: string;
+  role: InvitationRole;
+  status: InvitationStatus;
+  created_at: string;
+  expires_at: string;
+  token: string;
+}
+
+export interface InvitationListItem {
+  invitation_id: string;
+  tenant_id: string;
+  email: string;
+  role: InvitationRole;
+  status: InvitationStatus;
+  created_by: string;
+  created_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+  revoked_at: string | null;
+}
+
+export interface InvitationListResponse {
+  items: InvitationListItem[];
+  next_cursor: string | null;
+}
+
+export interface InvitationMutationResponse {
+  invitation_id: string;
+  tenant_id: string;
+  status: "REVOKED";
+  updated_at: string;
+}
+
+export interface AcceptInvitationRequest {
+  token: string;
+}
+
+export interface InvitationAcceptanceResponse {
+  tenant_id: string;
+  role: InvitationRole;
+  status: "ACTIVE";
+  accepted_at: string;
 }

@@ -1,6 +1,7 @@
 from unittest.mock import MagicMock
 
 import pytest
+from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 
 from app.repositories.submission import (
@@ -8,6 +9,12 @@ from app.repositories.submission import (
     SubmissionActorAuthorizationError,
     SubmissionStateConflictError,
 )
+
+_serializer = TypeSerializer()
+
+
+def serialize_map(values):
+    return {name: _serializer.serialize(value) for name, value in values.items()}
 
 
 @pytest.fixture
@@ -18,6 +25,7 @@ def repository():
     repo.table.name = "cloudsec-submissions-dev"
 
     repo.client = repo.table.meta.client
+    repo.transaction_client = repo.client
     repo.audit_table_name = "cloudsec-audit-events-dev"
     repo.memberships_table_name = "cloudsec-tenant-memberships-dev"
 
@@ -91,22 +99,26 @@ def test_transition_writes_submission_and_audit_atomically(
 
     assert update["TableName"] == "cloudsec-submissions-dev"
 
-    assert update["Key"] == {
-        "PK": "TENANT#tenant-a",
-        "SK": "SUBMISSION#submission-123",
-    }
+    assert update["Key"] == serialize_map(
+        {
+            "PK": "TENANT#tenant-a",
+            "SK": "SUBMISSION#submission-123",
+        }
+    )
 
-    assert update["ExpressionAttributeValues"] == {
-        ":previous_status": "DRAFT",
-        ":new_status": "SUBMITTED",
-        ":expected_version": 1,
-        ":next_version": 2,
-        ":updated_at": "2026-11-12T12:00:00Z",
-        ":gsi2pk": "TENANT#tenant-a#STATUS#SUBMITTED",
-        ":owner_id": "user-a",
-        ":zero": 0,
-        ":one": 1,
-    }
+    assert update["ExpressionAttributeValues"] == serialize_map(
+        {
+            ":previous_status": "DRAFT",
+            ":new_status": "SUBMITTED",
+            ":expected_version": 1,
+            ":next_version": 2,
+            ":updated_at": "2026-11-12T12:00:00Z",
+            ":gsi2pk": "TENANT#tenant-a#STATUS#SUBMITTED",
+            ":owner_id": "user-a",
+            ":zero": 0,
+            ":one": 1,
+        }
+    )
 
     condition = update["ConditionExpression"]
 
@@ -122,20 +134,24 @@ def test_transition_writes_submission_and_audit_atomically(
 
     assert membership_check["TableName"] == ("cloudsec-tenant-memberships-dev")
 
-    assert membership_check["Key"] == {
-        "PK": "USER#user-a",
-        "SK": "TENANT#tenant-a",
-    }
+    assert membership_check["Key"] == serialize_map(
+        {
+            "PK": "USER#user-a",
+            "SK": "TENANT#tenant-a",
+        }
+    )
 
-    assert membership_check["ExpressionAttributeValues"] == {
-        ":actor_role": "SUBMITTER",
-        ":active": "ACTIVE",
-        ":actor_id": "user-a",
-        ":tenant_id": "tenant-a",
-    }
+    assert membership_check["ExpressionAttributeValues"] == serialize_map(
+        {
+            ":actor_role": "SUBMITTER",
+            ":active": "ACTIVE",
+            ":actor_id": "user-a",
+            ":tenant_id": "tenant-a",
+        }
+    )
 
     assert put["TableName"] == "cloudsec-audit-events-dev"
-    assert put["Item"] == audit_event
+    assert put["Item"] == serialize_map(audit_event)
 
     assert put["ConditionExpression"] == (
         "attribute_not_exists(PK) AND attribute_not_exists(SK)"
@@ -275,17 +291,21 @@ def test_reviewer_transition_checks_active_membership_atomically(
     check = transactions[2]["ConditionCheck"]
 
     assert check["TableName"] == "cloudsec-tenant-memberships-dev"
-    assert check["Key"] == {
-        "PK": "USER#reviewer-a",
-        "SK": "TENANT#tenant-a",
-    }
+    assert check["Key"] == serialize_map(
+        {
+            "PK": "USER#reviewer-a",
+            "SK": "TENANT#tenant-a",
+        }
+    )
 
-    assert check["ExpressionAttributeValues"] == {
-        ":actor_role": "REVIEWER",
-        ":active": "ACTIVE",
-        ":actor_id": "reviewer-a",
-        ":tenant_id": "tenant-a",
-    }
+    assert check["ExpressionAttributeValues"] == serialize_map(
+        {
+            ":actor_role": "REVIEWER",
+            ":active": "ACTIVE",
+            ":actor_id": "reviewer-a",
+            ":tenant_id": "tenant-a",
+        }
+    )
 
 
 def test_inactive_reviewer_membership_rejects_transition(
@@ -313,3 +333,82 @@ def test_inactive_reviewer_membership_rejects_transition(
             actor_id="reviewer-a",
             actor_role="REVIEWER",
         )
+
+
+@pytest.mark.parametrize(
+    ("include_reasons", "reasons"),
+    [
+        (False, None),
+        (True, None),
+        (True, {}),
+        (True, []),
+        (True, [{"Code": "None"}]),
+        (True, [{"Code": "None"}, {"Code": "None"}]),
+        (True, [{"Code": "None"}, None, {"Code": "None"}]),
+        (True, [{"Code": "None"}, {"Code": "None"}, "invalid"]),
+        (True, [None, {"Code": "None"}, {"Code": "None"}]),
+    ],
+)
+def test_malformed_cancellation_reasons_preserve_original_error(
+    repository,
+    audit_event,
+    include_reasons,
+    reasons,
+):
+    response = {
+        "Error": {
+            "Code": "TransactionCanceledException",
+            "Message": "Test error",
+        }
+    }
+
+    if include_reasons:
+        response["CancellationReasons"] = reasons
+
+    original_error = ClientError(response, "TransactWriteItems")
+    repository.client.transact_write_items.side_effect = original_error
+
+    with pytest.raises(ClientError) as exc_info:
+        repository.transition_submission(
+            tenant_id="tenant-a",
+            submission_id="submission-123",
+            previous_status="DRAFT",
+            new_status="SUBMITTED",
+            expected_version=1,
+            updated_at="2026-11-12T12:00:00Z",
+            audit_event=audit_event,
+            actor_id="user-a",
+            actor_role="SUBMITTER",
+        )
+
+    assert exc_info.value is original_error
+
+
+def test_unclassified_cancellation_reasons_preserve_original_error(
+    repository,
+    audit_event,
+):
+    original_error = make_client_error(
+        "TransactionCanceledException",
+        [
+            {"Code": "None"},
+            {"Code": "None"},
+            {"Code": "None"},
+        ],
+    )
+    repository.client.transact_write_items.side_effect = original_error
+
+    with pytest.raises(ClientError) as exc_info:
+        repository.transition_submission(
+            tenant_id="tenant-a",
+            submission_id="submission-123",
+            previous_status="DRAFT",
+            new_status="SUBMITTED",
+            expected_version=1,
+            updated_at="2026-11-12T12:00:00Z",
+            audit_event=audit_event,
+            actor_id="user-a",
+            actor_role="SUBMITTER",
+        )
+
+    assert exc_info.value is original_error

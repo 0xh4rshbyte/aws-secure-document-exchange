@@ -1,0 +1,332 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageTaggedProjectWafWebAcl",
+      "Effect": "Allow",
+      "Action": [
+        "wafv2:DeleteWebACL",
+        "wafv2:GetWebACL",
+        "wafv2:UpdateWebACL",
+        "wafv2:ListTagsForResource",
+        "wafv2:TagResource",
+        "wafv2:UntagResource",
+        "wafv2:PutLoggingConfiguration",
+        "wafv2:DeleteLoggingConfiguration",
+        "wafv2:GetLoggingConfiguration"
+      ],
+      "Resource": "arn:aws:wafv2:ap-south-1:117088935455:regional/webacl/cloudsec-application-waf/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "AssociateProjectWafWithApiGatewayStages",
+      "Effect": "Allow",
+      "Action": "wafv2:AssociateWebACL",
+      "Resource": "arn:aws:wafv2:ap-south-1:117088935455:regional/webacl/cloudsec-application-waf/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "CreateProjectWafWebAcl",
+      "Effect": "Allow",
+      "Action": "wafv2:CreateWebACL",
+      "Resource": "arn:aws:wafv2:ap-south-1:117088935455:regional/webacl/cloudsec-application-waf/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ListWafWebAcls",
+      "Effect": "Allow",
+      "Action": "wafv2:ListWebACLs",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "CreateProjectCloudFrontDistribution",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateDistribution"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ManageProjectCloudFrontDistribution",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:DeleteDistribution",
+        "cloudfront:GetDistribution",
+        "cloudfront:GetDistributionConfig",
+        "cloudfront:UpdateDistribution",
+        "cloudfront:CreateInvalidation"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:distribution/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ListCloudFrontDistributions",
+      "Effect": "Allow",
+      "Action": "cloudfront:ListDistributions",
+      "Resource": "*"
+    },
+    {
+      "Sid": "CreateProjectCloudFrontFunction",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateFunction"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ManageProjectCloudFrontFunction",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:DeleteFunction",
+        "cloudfront:DescribeFunction",
+        "cloudfront:GetFunction",
+        "cloudfront:PublishFunction",
+        "cloudfront:UpdateFunction"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:function/cloudsec-frontend-spa-routing",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ListCloudFrontFunctions",
+      "Effect": "Allow",
+      "Action": "cloudfront:ListFunctions",
+      "Resource": "*"
+    },
+    {
+      "Sid": "CreateAndListCloudFrontOriginAccessControls",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateOriginAccessControl",
+        "cloudfront:ListOriginAccessControls"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageCloudFrontOriginAccessControls",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:GetOriginAccessControlConfig",
+        "cloudfront:UpdateOriginAccessControl"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:origin-access-control/*"
+    },
+    {
+      "Sid": "CreateAndListCloudFrontCachePolicies",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateCachePolicy",
+        "cloudfront:ListCachePolicies"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageCloudFrontCachePolicies",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetCachePolicy",
+        "cloudfront:GetCachePolicyConfig",
+        "cloudfront:UpdateCachePolicy"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:cache-policy/*"
+    },
+    {
+      "Sid": "CreateAndListCloudFrontResponseHeadersPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateResponseHeadersPolicy",
+        "cloudfront:ListResponseHeadersPolicies"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageCloudFrontResponseHeadersPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetResponseHeadersPolicy",
+        "cloudfront:GetResponseHeadersPolicyConfig",
+        "cloudfront:UpdateResponseHeadersPolicy"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:response-headers-policy/*"
+    },
+    {
+      "Sid": "AllowCloudFrontVendedLogDelivery",
+      "Effect": "Allow",
+      "Action": "cloudfront:AllowVendedLogDeliveryForResource",
+      "Resource": "arn:aws:cloudfront::117088935455:distribution/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "TagExistingProjectCloudFrontDistributions",
+      "Effect": "Allow",
+      "Action": "cloudfront:TagResource",
+      "Resource": "arn:aws:cloudfront::117088935455:distribution/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev",
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "UntagProjectCloudFrontResources",
+      "Effect": "Allow",
+      "Action": "cloudfront:UntagResource",
+      "Resource": [
+        "arn:aws:cloudfront::117088935455:distribution/*",
+        "arn:aws:cloudfront::117088935455:function/cloudsec-frontend-spa-routing"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        },
+        "ForAllValues:StringNotEquals": {
+          "aws:TagKeys": [
+            "Project",
+            "Environment"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ListProjectCloudFrontResourceTags",
+      "Effect": "Allow",
+      "Action": "cloudfront:ListTagsForResource",
+      "Resource": [
+        "arn:aws:cloudfront::117088935455:distribution/*",
+        "arn:aws:cloudfront::117088935455:function/cloudsec-frontend-spa-routing"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ManageProjectApiGatewayWafAssociations",
+      "Effect": "Allow",
+      "Action": "apigateway:SetWebACL",
+      "Resource": "arn:aws:apigateway:ap-south-1::/restapis/*/stages/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "TagNewProjectCloudFrontFunction",
+      "Effect": "Allow",
+      "Action": "cloudfront:TagResource",
+      "Resource": "arn:aws:cloudfront::117088935455:function/cloudsec-frontend-spa-routing",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev",
+          "aws:RequestTag/Name": "cloudsec-frontend-spa-routing"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "Project",
+            "Environment",
+            "Name"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "TagNewProjectWafWebAcl",
+      "Effect": "Allow",
+      "Action": "wafv2:TagResource",
+      "Resource": "arn:aws:wafv2:ap-south-1:117088935455:regional/webacl/cloudsec-application-waf/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev",
+          "aws:RequestTag/Name": "cloudsec-application-waf"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "Project",
+            "Environment",
+            "Name"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "TagNewProjectCloudFrontDistribution",
+      "Effect": "Allow",
+      "Action": "cloudfront:TagResource",
+      "Resource": "arn:aws:cloudfront::117088935455:distribution/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev",
+          "aws:RequestTag/Name": "cloudsec-frontend-distribution"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "Project",
+            "Environment",
+            "Name"
+          ]
+        }
+      }
+    }
+  ]
+}

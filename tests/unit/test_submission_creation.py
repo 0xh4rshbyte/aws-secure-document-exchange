@@ -28,9 +28,15 @@ class FakeMembershipRepository:
 class FakeSubmissionRepository:
     def __init__(self):
         self.created_submissions = []
+        self.created_by = []
+        self.audit_events = []
 
-    def create_submission(self, submission):
+    def create_submission(self, submission, actor_id, *, audit_event=None):
         self.created_submissions.append(submission.copy())
+        self.created_by.append(actor_id)
+        self.audit_events.append(
+            audit_event.copy() if audit_event is not None else None
+        )
 
     def get_submission(self, tenant_id, submission_id):
         return None
@@ -48,20 +54,23 @@ def fake_repository():
 
 @pytest.fixture
 def override_dependencies(fake_repository):
-    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
-        sub="user-123",
-        client_id="test-client",
-        token_use="access",
-        scope="openid email cloudsec-api/access",
-    )
+    original_overrides = app.dependency_overrides.copy()
 
-    app.dependency_overrides[get_membership_repository] = FakeMembershipRepository
+    try:
+        app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+            sub="user-123",
+            client_id="test-client",
+            token_use="access",
+            scope="openid email cloudsec-api/access",
+        )
 
-    app.dependency_overrides[get_submission_repository] = lambda: fake_repository
+        app.dependency_overrides[get_membership_repository] = FakeMembershipRepository
+        app.dependency_overrides[get_submission_repository] = lambda: fake_repository
 
-    yield fake_repository
-
-    app.dependency_overrides.clear()
+        yield fake_repository
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(original_overrides)
 
 
 @pytest.mark.anyio
@@ -89,6 +98,18 @@ async def test_submitter_can_create_submission(override_dependencies):
     assert "submission_id" in body
 
     assert len(override_dependencies.created_submissions) == 1
+    assert override_dependencies.created_by == ["user-123"]
+
+    event = override_dependencies.audit_events[0]
+    assert event["event_type"] == "SUBMISSION_CREATED"
+    assert event["tenant_id"] == "tenant-a"
+    assert event["submission_id"] == body["submission_id"]
+    assert event["actor_id"] == "user-123"
+    assert event["actor_role"] == "SUBMITTER"
+    assert event["event_id"]
+    assert event["timestamp"]
+    assert event["request_id"]
+    assert_audit_event_has_no_sensitive_fields(event)
 
 
 @pytest.mark.anyio
@@ -220,3 +241,18 @@ async def test_submission_title_cannot_be_too_short(override_dependencies):
 
     assert response.status_code == 422
     assert override_dependencies.created_submissions == []
+
+
+def assert_audit_event_has_no_sensitive_fields(event):
+    forbidden_fields = {
+        "filename",
+        "original_filename",
+        "object_key",
+        "upload_url",
+        "download_url",
+        "presigned_url",
+        "file_content",
+        "content",
+    }
+
+    assert forbidden_fields.isdisjoint(event)

@@ -1,0 +1,131 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ssm:DescribeAssociation",
+        "ssm:GetDeployablePatchSnapshotForInstance",
+        "ssm:GetDocument",
+        "ssm:DescribeDocument",
+        "ssm:GetManifest",
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:ListAssociations",
+        "ssm:ListInstanceAssociations",
+        "ssm:PutInventory",
+        "ssm:PutComplianceItems",
+        "ssm:PutConfigurePackageResult",
+        "ssm:UpdateAssociationStatus",
+        "ssm:UpdateInstanceAssociationStatus",
+        "ssm:UpdateInstanceInformation"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ssmmessages:CreateControlChannel",
+        "ssmmessages:CreateDataChannel",
+        "ssmmessages:OpenControlChannel",
+        "ssmmessages:OpenDataChannel"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2messages:AcknowledgeMessage",
+        "ec2messages:DeleteMessage",
+        "ec2messages:FailMessage",
+        "ec2messages:GetEndpoint",
+        "ec2messages:GetMessages",
+        "ec2messages:SendReply"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ECSAgentEndpointDiscovery",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:DiscoverPollEndpoint"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ECSClusterRegistrationAndReporting",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:DeregisterContainerInstance",
+        "ecs:RegisterContainerInstance",
+        "ecs:SubmitAttachmentStateChanges",
+        "ecs:SubmitContainerStateChange",
+        "ecs:SubmitTaskStateChange"
+      ],
+      "Resource": [
+        "arn:${partition}:ecs:${region}:${account_id}:cluster/${cluster_name}"
+      ]
+    },
+    {
+      "Sid": "ECSContainerInstanceCommunication",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:Poll",
+        "ecs:StartTelemetrySession",
+        "ecs:UpdateContainerInstancesState"
+      ],
+      "Resource": [
+        "arn:${partition}:ecs:${region}:${account_id}:container-instance/${cluster_name}/*"
+      ]
+    },
+    {
+      "Sid": "ECSTagResourceDuringRegistration",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:TagResource"
+      ],
+      "Resource": [
+        "arn:${partition}:ecs:${region}:${account_id}:cluster/${cluster_name}",
+        "arn:${partition}:ecs:${region}:${account_id}:container-instance/${cluster_name}/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "ecs:CreateAction": [
+            "RegisterContainerInstance"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ECSListTaskAndContainerInstanceTags",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:${partition}:ecs:${region}:${account_id}:task/${cluster_name}/*",
+        "arn:${partition}:ecs:${region}:${account_id}:container-instance/${cluster_name}/*"
+      ]
+    },
+    {
+      "Sid": "EC2ECRAuthorizationToken",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:GetAuthorizationToken"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "EC2ECRImagePull",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer"
+      ],
+      "Resource": [
+        "arn:${partition}:ecr:${region}:${account_id}:repository/${ecr_repository_name}"
+      ]
+    }
+  ]
+}

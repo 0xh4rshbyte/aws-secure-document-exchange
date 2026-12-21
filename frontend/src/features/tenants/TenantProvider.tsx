@@ -68,7 +68,10 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     retry: 1,
   });
 
-  const tenants = useMemo(() => tenantsQuery.data ?? [], [tenantsQuery.data]);
+  const tenants = useMemo(
+    () => tenantsQuery.data?.items ?? [],
+    [tenantsQuery.data],
+  );
 
   const activeTenant = useMemo(() => {
     if (tenants.length === 0) {

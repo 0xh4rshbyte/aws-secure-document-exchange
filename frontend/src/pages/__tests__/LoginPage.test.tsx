@@ -70,6 +70,9 @@ describe("LoginPage", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
   });
 
@@ -188,6 +191,9 @@ describe("LoginPage", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderLogin();
@@ -215,6 +221,9 @@ describe("LoginPage", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderLogin({
@@ -249,6 +258,9 @@ describe("LoginPage", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderLogin();

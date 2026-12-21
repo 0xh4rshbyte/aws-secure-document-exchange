@@ -192,7 +192,7 @@ def validate_candidate(item, shard, shard_count, now):
     ):
         _validate_identifier(value, name)
 
-    if version_id == "null":
+    if version_id != version_id.strip() or version_id == "null":
         raise CandidateValidationError("Accepted S3 version ID is not valid")
 
     expected_pk = f"TENANT#{tenant_id}#SUBMISSION#{submission_id}"
@@ -343,6 +343,7 @@ def collect_exact_key_versions(
 
     key_marker = None
     version_id_marker = None
+    visited_markers = set()
 
     collected = {
         "versions": [],
@@ -381,7 +382,10 @@ def collect_exact_key_versions(
 
         collected["delete_markers"].extend(page_entries["delete_markers"])
 
-        truncated = page.get("IsTruncated", False)
+        if "IsTruncated" not in page:
+            raise S3HygieneError("S3 response is missing pagination indicator")
+
+        truncated = page["IsTruncated"]
 
         if not isinstance(truncated, bool):
             raise S3HygieneError("Invalid S3 pagination indicator")
@@ -403,8 +407,12 @@ def collect_exact_key_versions(
         if next_key_marker == key_marker and next_version_marker == version_id_marker:
             raise S3HygieneError("S3 pagination marker did not advance")
 
-        key_marker = next_key_marker
-        version_id_marker = next_version_marker
+        next_markers = (next_key_marker, next_version_marker)
+        if next_markers in visited_markers:
+            raise S3HygieneError("S3 pagination marker cycle detected")
+
+        visited_markers.add(next_markers)
+        key_marker, version_id_marker = next_markers
 
     return collected
 
@@ -631,6 +639,49 @@ def _empty_result():
     return {key: 0 for key in RESULT_KEYS}
 
 
+def _validate_query_page(
+    response, index_partition_key, index_sort_key, visited_cursors
+):
+    """Validate a DynamoDB query page and reject repeated continuation keys."""
+
+    if not isinstance(response, dict):
+        raise TypeError("DynamoDB returned an invalid query response")
+
+    items = response.get("Items")
+    if not isinstance(items, list):
+        raise TypeError("DynamoDB returned an invalid query Items collection")
+
+    last_evaluated_key = response.get("LastEvaluatedKey")
+
+    if last_evaluated_key is None:
+        return items, None
+
+    expected_keys = {"PK", "SK", index_partition_key, index_sort_key}
+
+    if (
+        not isinstance(last_evaluated_key, dict)
+        or set(last_evaluated_key) != expected_keys
+    ):
+        raise TypeError("DynamoDB returned an invalid LastEvaluatedKey")
+
+    for key_name, attribute in last_evaluated_key.items():
+        if (
+            not isinstance(attribute, dict)
+            or set(attribute) != {"S"}
+            or not isinstance(attribute["S"], str)
+            or not attribute["S"]
+        ):
+            raise TypeError("DynamoDB returned an invalid LastEvaluatedKey attribute")
+
+    cursor = tuple((key, last_evaluated_key[key]["S"]) for key in sorted(expected_keys))
+
+    if cursor in visited_cursors:
+        raise RuntimeError("DynamoDB pagination cursor repeated or cycled")
+
+    visited_cursors.add(cursor)
+    return items, last_evaluated_key
+
+
 def query_hygiene_shard(
     dynamodb,
     s3,
@@ -642,6 +693,7 @@ def query_hygiene_shard(
 ):
     result = _empty_result()
     exclusive_start_key = None
+    visited_cursors = set()
 
     while result["processed"] < max_items and has_time_remaining(context):
         remaining = max_items - result["processed"]
@@ -661,7 +713,9 @@ def query_hygiene_shard(
             query_arguments["ExclusiveStartKey"] = exclusive_start_key
 
         response = dynamodb.query(**query_arguments)
-        items = response.get("Items", [])
+        items, exclusive_start_key = _validate_query_page(
+            response, "GSI3PK", "GSI3SK", visited_cursors
+        )
 
         if not isinstance(items, list):
             raise TypeError("DynamoDB returned an invalid query result")
@@ -710,8 +764,6 @@ def query_hygiene_shard(
 
         if result["processed"] >= max_items or not has_time_remaining(context):
             break
-
-        exclusive_start_key = response.get("LastEvaluatedKey")
 
         if not exclusive_start_key:
             break

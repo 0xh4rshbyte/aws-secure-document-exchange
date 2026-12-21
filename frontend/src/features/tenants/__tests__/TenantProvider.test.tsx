@@ -59,6 +59,13 @@ const contextB: TenantContext = {
   role: "SUBMITTER",
 };
 
+function tenantList(items: TenantMembership[]) {
+  return {
+    items,
+    next_cursor: null,
+  };
+}
+
 function createWrapper() {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -87,6 +94,9 @@ function setAuthenticatedUser(user = userA) {
     error: null,
     refreshSession: vi.fn(),
     logout: vi.fn(),
+    isMockMode: false,
+    mockRole: null,
+    switchMockRole: vi.fn(),
   });
 }
 
@@ -97,7 +107,8 @@ describe("TenantProvider", () => {
 
     setAuthenticatedUser();
 
-    mockListTenants.mockResolvedValue([tenantA, tenantB]);
+    mockListTenants.mockResolvedValue(tenantList([tenantA, tenantB]));
+
     mockGetContext.mockImplementation(async (tenantId) => {
       if (tenantId === tenantA.tenant_id) return contextA;
       if (tenantId === tenantB.tenant_id) return contextB;
@@ -113,6 +124,9 @@ describe("TenantProvider", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     const { Wrapper } = createWrapper();
@@ -143,7 +157,6 @@ describe("TenantProvider", () => {
       expect(result.current.tenantContext).toEqual(contextA);
     });
 
-    expect(mockListTenants).toHaveBeenCalledTimes(1);
     expect(mockListTenants).toHaveBeenCalledTimes(1);
     expect(mockGetContext).toHaveBeenCalledWith("tenant-a");
   });
@@ -235,19 +248,17 @@ describe("TenantProvider", () => {
     sessionStorage.setItem("cloudsecure.activeTenant.user-a", "tenant-b");
     sessionStorage.setItem("cloudsecure.activeTenant.user-b", "tenant-c");
 
+    let currentUserId = "user-a";
+
     mockListTenants.mockImplementation(async () => {
-      const currentUserId =
-        mockUseAuth.mock.results.at(-1)?.value?.user?.userId;
+      if (currentUserId === "user-b") {
+        return tenantList([tenantB, tenantC]);
+      }
 
-      if (currentUserId === "user-b") return [tenantB, tenantC];
-
-      return [tenantA, tenantB];
+      return tenantList([tenantA, tenantB]);
     });
 
     mockGetContext.mockImplementation(async (tenantId) => {
-      const currentUserId =
-        mockUseAuth.mock.results.at(-1)?.value?.user?.userId;
-
       if (tenantId === "tenant-b") {
         return {
           tenant_id: "tenant-b",
@@ -277,6 +288,7 @@ describe("TenantProvider", () => {
       expect(result.current.activeTenant).toEqual(tenantB);
     });
 
+    currentUserId = "user-b";
     setAuthenticatedUser(userB);
 
     rerender();
@@ -332,7 +344,7 @@ describe("TenantProvider", () => {
       expect(result.current.tenants).toEqual([tenantA, tenantB]);
     });
 
-    mockListTenants.mockResolvedValue([tenantB, tenantC]);
+    mockListTenants.mockResolvedValue(tenantList([tenantB, tenantC]));
 
     await act(async () => {
       await result.current.refreshTenants();

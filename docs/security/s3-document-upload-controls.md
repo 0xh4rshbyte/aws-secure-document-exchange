@@ -149,12 +149,17 @@ The Terraform-managed bucket configures:
 - A bucket policy requiring SSE-KMS and the configured KMS key.
 - Incomplete multipart upload cleanup.
 
-The EC2 application role is restricted to the tenant object prefix.
-It receives the required S3 object operations and KMS permissions
-through S3, subject to the configured encryption context.
+The ECS application task role (`cloudsec-ecs-application-task-role`)
+receives `s3:GetObject`, `s3:GetObjectVersion`, and `s3:PutObject`
+permissions scoped to the application bucket's `tenants/*` object
+prefix. Its separate JWKS read permission is scoped to the
+`security/jwks.json` object in the identity metadata bucket.
 
-The application role does not receive general bucket listing or
-object deletion permissions.
+The application IAM policy does not grant `s3:ListBucket` or
+`s3:DeleteObject`. Its application KMS permissions are limited to
+`kms:GenerateDataKey` and `kms:Decrypt` through the regional S3
+service, with the configured application-bucket encryption-context
+condition.
 
 ## Known limitations
 

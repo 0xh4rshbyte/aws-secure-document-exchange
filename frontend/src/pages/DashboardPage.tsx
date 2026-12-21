@@ -33,7 +33,7 @@ const PAGE_SIZE = 20;
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, available: true },
   { label: "Submissions", icon: FileText, available: true },
-  { label: "Documents", icon: FolderOpen, available: false },
+  { label: "Documents", icon: FolderOpen, available: true },
   { label: "Team members", icon: Users, available: true },
   { label: "Audit activity", icon: ClipboardList, available: true },
 ];
@@ -455,10 +455,15 @@ export default function DashboardPage() {
                   disabled={!available}
                   title={available ? label : "Coming soon"}
                   onClick={() => {
-                    if (!available) return;
-                    setActivePage(label);
-                    setSidebarOpen(false);
-                  }}
+            if (!available) return;
+            if (label === "Documents") {
+              navigate("/documents");
+              setSidebarOpen(false);
+              return;
+            }
+            setActivePage(label);
+            setSidebarOpen(false);
+          }}
                   className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
                     active
                       ? "bg-blue-500/15 font-medium text-blue-300"
@@ -482,9 +487,8 @@ export default function DashboardPage() {
 
         <div className="mt-auto border-t border-white/10 p-4">
           <button
-            disabled
-            title="Settings are not implemented yet"
-            className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600"
+            onClick={() => navigate("/settings")}
+            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 transition hover:bg-white/5 hover:text-white"
           >
             <Settings size={18} />
             Settings

@@ -1,0 +1,32 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "QueryPendingDocumentExpiryIndex",
+      "Effect": "Allow",
+      "Action": "dynamodb:Query",
+      "Resource": "${pending_expiry_index_arn}"
+    },
+    {
+      "Sid": "ReconcileExpiredDocumentCounters",
+      "Effect": "Allow",
+      "Action": "dynamodb:UpdateItem",
+      "Resource": "${submissions_table_arn}"
+    },
+    {
+      "Sid": "LambdaLogging",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "${log_stream_arn}"
+    },
+    {
+      "Sid": "SendLambdaFailureRecordsToSQS",
+      "Effect": "Allow",
+      "Action": "sqs:SendMessage",
+      "Resource": "${failure_queue_arn}"
+    }
+  ]
+}

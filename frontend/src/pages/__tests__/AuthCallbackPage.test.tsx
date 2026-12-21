@@ -62,6 +62,9 @@ describe("AuthCallbackPage", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderCallback();
@@ -91,6 +94,9 @@ describe("AuthCallbackPage", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderCallback();
@@ -113,6 +119,9 @@ describe("AuthCallbackPage", () => {
       error: "Cognito session validation failed",
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderCallback();
@@ -143,6 +152,9 @@ describe("AuthCallbackPage", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderCallback();
@@ -188,6 +200,9 @@ describe("AuthCallbackPage", () => {
         error: null,
         refreshSession: vi.fn(),
         logout: vi.fn(),
+        isMockMode: false,
+        mockRole: null,
+        switchMockRole: vi.fn(),
     });
 
     render(
@@ -229,6 +244,9 @@ describe("AuthCallbackPage", () => {
         error: null,
         refreshSession: vi.fn(),
         logout: vi.fn(),
+        isMockMode: false,
+        mockRole: null,
+        switchMockRole: vi.fn(),
     });
 
     render(

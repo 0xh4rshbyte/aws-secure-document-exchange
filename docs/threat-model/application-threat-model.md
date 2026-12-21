@@ -58,8 +58,9 @@ The system consists of:
 | AWS WAF | Web request filtering and rate-based protection |
 | VPC Link V2 | Private connectivity from API Gateway |
 | Internal ALB | Private application traffic distribution |
-| EC2 Auto Scaling Group | Application compute |
-| Docker | Application container execution |
+| Amazon ECS service | Application container orchestration and execution |
+| ECS capacity provider and EC2 Auto Scaling Group | Underlying container compute capacity |
+| Docker | Application container runtime |
 | FastAPI | Authentication validation, authorization, business logic |
 | DynamoDB | Submission, membership, and audit records |
 | S3 | Document and supporting object storage |
@@ -176,7 +177,7 @@ VPC Link V2
 Internal Application Load Balancer
     |
     v
-Private EC2 Instance
+ECS Task ENI (awsvpc)
     |
     v
 FastAPI
@@ -425,7 +426,7 @@ Information disclosure involves unauthorized exposure of documents, identity inf
 | I-05 | Public S3 access exposes documents | Broad data exposure | Block Public Access, bucket ownership controls, private bucket policy | Live bucket policy and access behavior not validated |
 | I-06 | Sensitive information appears in application logs | Confidentiality breach | Application logging avoids record values; API access logs exclude bodies and authorization headers | Exception traceback content requires continued review |
 | I-07 | Browser XSS exposes authentication tokens | Account compromise | React text rendering and no identified unsafe HTML sinks | Browser storage remains JavaScript-accessible |
-| I-08 | Weak encryption policy permits plaintext transport | Data exposure | S3 policies deny insecure transport | Internal ALB and target traffic use HTTP |
+| I-08 | Weak encryption policy permits plaintext transport | Data exposure | S3 policies deny insecure transport; ALB listener and target group are configured for HTTPS | Live certificate validity and end-to-end transport enforcement remain unverified |
 | I-09 | KMS permissions allow unintended data decryption | Confidentiality breach | Restricted IAM and key policies | Live key-policy evaluation remains pending |
 
 #### Existing Mitigations
@@ -447,9 +448,9 @@ Information disclosure involves unauthorized exposure of documents, identity inf
 
 - Presigned URLs can be shared or stolen before expiration.
 - Browser-accessible token storage increases the impact of successful XSS.
-- Internal HTTP transport remains a deployment hardening concern.
+- ALB-to-task HTTPS is configured in Terraform; certificate validity and deployed end-to-end enforcement require live validation.
 - Malware scanning is not implemented.
-- No production frontend Content Security Policy or security-header configuration exists.
+- Optional CloudFront hosting and a response-headers policy defining CSP and other browser security headers exist in Terraform, but are disabled by default and have not been deployed.
 - CloudTrail data-event coverage is not configured.
 - Live S3 and KMS access policies have not been validated.
 
@@ -488,7 +489,7 @@ Denial of Service involves exhausting application, network, database, storage, o
 - Its URI scope-down condition requires routing verification.
 - A compromised or abusive authenticated user may still consume application resources.
 - A $20 budget alert does not automatically prevent further charges.
-- NAT-free bootstrap and package retrieval need deployment testing.
+- ECS host bootstrap and AMI-supplied Docker/ECS agent dependencies require deployment validation; the bootstrap does not install packages.
 - No comprehensive application-wide per-user quota system has been established.
 
 ### 6.6 Elevation of Privilege
@@ -532,9 +533,9 @@ Elevation of Privilege involves obtaining permissions beyond the intended role o
 | Component | Primary threats | Key controls | Remaining concern |
 |---|---|---|---|
 | Cognito | Spoofing, token theft | JWT validation, short token lifetime, required scope | Account compromise and browser token exposure |
-| Frontend | Information disclosure, spoofing | Protected routes, API scope checks, React text rendering | No production CSP or hosting security headers |
+| Frontend | Information disclosure, spoofing | Protected routes, API scope checks, React text rendering | Optional CloudFront CSP and security-header policy is configured but disabled by default and not deployed |
 | API Gateway | DoS, spoofing | Cognito authorizer, WAF, access logs | WAF path coverage and live behavior |
-| VPC Link and ALB | Information disclosure, unauthorized ingress | Internal ALB, security-group restrictions | Internal HTTP transport |
+| VPC Link and ALB | Information disclosure, unauthorized ingress | Internal ALB, HTTPS listener, HTTPS IP target group, security-group restrictions | Live certificate and connectivity validation remains pending |
 | FastAPI | BOLA, privilege escalation, tampering | Server-side authorization and validation | Continuous regression testing required |
 | DynamoDB | Tampering, information disclosure | Tenant keys, conditional writes, transactions, IAM | Live IAM and transaction validation |
 | S3 | Information disclosure, tampering | Private bucket, SSE-KMS, presigned URLs, versioning | Malware scanning and live policy validation |
@@ -570,7 +571,7 @@ The following controls have implementation or configuration evidence.
 | Container hardening | Implemented | Locally tested |
 | Frontend authentication handling | Implemented | Automated tests |
 | Frontend production security headers | Pending hosting layer | Not validated |
-| Internal HTTPS | Not configured | Not validated |
+| Internal HTTPS | Configured in Terraform for ALB listener and task target traffic | Not validated against deployed AWS resources |
 
 ## 9. Residual Risk Register
 
@@ -579,13 +580,13 @@ The following risks remain after considering the implemented controls.
 | ID | Residual risk | Severity | Recommended treatment |
 |---|---|---|---|
 | RR-01 | Browser-accessible token storage increases impact of XSS | Medium | Evaluate token storage options and maintain strict frontend security controls |
-| RR-02 | Production frontend hosting and security headers are absent | High | Select hosting layer and configure CSP and security headers |
-| RR-03 | Internal application traffic uses HTTP | Medium | Introduce TLS for internal hops and validate certificate handling |
+| RR-02 | Optional production frontend hosting and security-header configuration are disabled by default | High | Enable the S3/CloudFront hosting option when ready, deploy it through the approved process, and validate CSP and response headers |
+| RR-03 | ALB-to-task HTTPS configuration has not been validated against deployed resources | Medium | Validate certificate handling, health checks, and end-to-end HTTPS after authorized deployment |
 | RR-04 | WAF rate-limit path coverage has not been verified | High | Confirm API Gateway stage and backend path mapping |
 | RR-05 | CloudTrail data events are not configured | Medium | Decide whether S3 object-level auditing is required |
 | RR-06 | CloudTrail SNS KMS permission scope needs review | Medium | Verify AWS service requirements and tighten policy where possible |
-| RR-07 | Private EC2 bootstrap package retrieval is not validated | High | Test package installation and dependency retrieval without NAT |
-| RR-08 | Interface endpoints exist only in one private subnet | Medium | Evaluate multi-AZ endpoint placement |
+| RR-07 | ECS host bootstrap and AMI-supplied runtime dependencies are not deployment-validated | Medium | Verify the resolved ECS-optimized AL2023 AMI, Docker runtime, ECS agent, and required private endpoint connectivity |
+| RR-08 | Interface endpoint ENIs and connectivity have not been validated in the deployed environment | Medium | Verify endpoint ENIs and connectivity across both private Availability Zones during controlled deployment |
 | RR-09 | Malware scanning and deeper document validation are absent | Medium | Evaluate asynchronous document scanning |
 | RR-10 | S3 Object Lock is not configured | Medium | Evaluate immutable retention requirements for audit records |
 | RR-11 | WAF IP-based throttling does not provide per-user quotas | Medium | Evaluate authenticated user and tenant-level limits |
@@ -672,12 +673,13 @@ The following tests should be performed before production deployment.
 
 Recorded backend baseline:
 
-- 931 tests passed.
-- 8 subtests passed.
+- 1,940 tests passed.
+- 55 subtests passed.
+- 8 tests skipped; they require LocalStack (`RUN_LOCALSTACK_TESTS=1`).
 
 Recorded frontend baseline:
 
-- 157 tests passed across 11 test files.
+- 264 tests passed across 21 test files.
 - ESLint passed.
 - TypeScript and Vite production build passed.
 
@@ -685,9 +687,9 @@ Recorded frontend baseline:
 
 Recorded Terraform validation:
 
-- `terraform fmt -check` passed.
-- `terraform validate` passed.
-- Checkov: 640 passed, 0 failed, 67 skipped.
+- `terraform fmt -check -recursive terraform` passed.
+- `terraform validate -no-color` passed for all six active Terraform roots.
+- Checkov 3.4.3: 1,215 passed, 0 failed, 111 skipped across bootstrap and the five extracted development roots.
 
 Documented Checkov exceptions are maintained in:
 

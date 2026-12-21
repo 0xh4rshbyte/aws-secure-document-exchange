@@ -32,6 +32,15 @@ class StorageObjectValidationError(Exception):
     pass
 
 
+def is_valid_s3_version_id(version_id: object) -> bool:
+    return (
+        isinstance(version_id, str)
+        and bool(version_id)
+        and version_id == version_id.strip()
+        and version_id != "null"
+    )
+
+
 class S3StorageService:
     def __init__(self, settings=None, s3_client=None):
         settings = settings or get_settings()
@@ -50,7 +59,11 @@ class S3StorageService:
         self.client = s3_client or boto3.client(
             "s3",
             region_name=settings.aws_region,
-            config=Config(signature_version="s3v4"),
+            config=Config(
+                connect_timeout=2,
+                read_timeout=10,
+                signature_version="s3v4",
+            ),
         )
 
     def generate_upload_request(
@@ -124,11 +137,7 @@ class S3StorageService:
         version_id: str,
         expected_content_type: str,
     ) -> None:
-        if (
-            not isinstance(version_id, str)
-            or not version_id.strip()
-            or version_id == "null"
-        ):
+        if not is_valid_s3_version_id(version_id):
             raise StorageObjectValidationError("A valid S3 object version is required")
 
         signatures = FILE_SIGNATURES.get(expected_content_type)
@@ -184,11 +193,7 @@ class S3StorageService:
         if content_type not in ALLOWED_CONTENT_TYPES:
             raise ValueError("Unsupported document content type")
 
-        if (
-            not isinstance(version_id, str)
-            or not version_id.strip()
-            or version_id == "null"
-        ):
+        if not is_valid_s3_version_id(version_id):
             raise ValueError("A valid S3 object version is required")
 
         safe_filename = filename.replace("\\", "_").replace("/", "_")

@@ -15,6 +15,7 @@ IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 MAX_SHARD_COUNT = 16
 MAX_ITEMS_LIMIT = 100
 S3_PAGE_SIZE = 1000
+MAX_S3_VERSIONS_PER_DOCUMENT = 5000
 MINIMUM_REMAINING_TIME_MS = 5000
 
 
@@ -346,28 +347,28 @@ def list_object_versions_page(
 def get_exact_key_versions(page, object_key):
     """Filter out keys that merely share the requested prefix."""
 
+    if not isinstance(page, dict):
+        raise S3CleanupError("S3 returned an invalid version listing")
+
     objects = []
 
-    for version in page.get("Versions", []):
-        if version.get("Key") == object_key:
-            version_id = version.get("VersionId")
+    for collection_name in ("Versions", "DeleteMarkers"):
+        entries = page.get(collection_name, [])
 
-            if not isinstance(version_id, str):
-                raise S3CleanupError("S3 returned a version without a version ID")
+        if not isinstance(entries, list):
+            raise S3CleanupError("S3 returned an invalid version collection")
 
-            objects.append(
-                {
-                    "Key": object_key,
-                    "VersionId": version_id,
-                }
-            )
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise S3CleanupError("S3 returned an invalid version entry")
 
-    for marker in page.get("DeleteMarkers", []):
-        if marker.get("Key") == object_key:
-            version_id = marker.get("VersionId")
+            if entry.get("Key") != object_key:
+                continue
 
-            if not isinstance(version_id, str):
-                raise S3CleanupError("S3 returned a delete marker without a version ID")
+            version_id = entry.get("VersionId")
+
+            if not isinstance(version_id, str) or not version_id:
+                raise S3CleanupError("S3 returned a version without a valid version ID")
 
             objects.append(
                 {
@@ -379,17 +380,69 @@ def get_exact_key_versions(page, object_key):
     return objects
 
 
+def get_next_version_markers(
+    page,
+    key_marker,
+    version_id_marker,
+    operation,
+):
+    """Validate S3 version-list pagination markers."""
+
+    is_truncated = page.get("IsTruncated")
+
+    if not isinstance(is_truncated, bool):
+        raise S3CleanupError(
+            f"S3 returned an invalid pagination flag during {operation}"
+        )
+
+    if not is_truncated:
+        return None
+
+    next_key_marker = page.get("NextKeyMarker")
+    next_version_marker = page.get("NextVersionIdMarker")
+
+    if not isinstance(next_key_marker, str) or not next_key_marker:
+        raise S3CleanupError(
+            f"S3 returned truncated {operation} without a valid key marker"
+        )
+
+    if next_version_marker is not None and (
+        not isinstance(next_version_marker, str) or not next_version_marker
+    ):
+        raise S3CleanupError(
+            f"S3 returned an invalid version marker during {operation}"
+        )
+
+    current_markers = (key_marker, version_id_marker)
+    next_markers = (next_key_marker, next_version_marker)
+
+    if next_markers == current_markers:
+        raise S3CleanupError(
+            f"S3 returned non-advancing pagination markers during {operation}"
+        )
+
+    return next_markers
+
+
 def delete_exact_key_versions(
     s3,
     bucket_name,
     object_key,
+    context=None,
 ):
     """Delete every version and delete marker for one exact object key."""
 
     key_marker = None
     version_id_marker = None
+    visited_markers = set()
+    versions_processed = 0
 
     while True:
+        if not has_time_remaining(context):
+            raise S3CleanupError(
+                "Lambda time budget exhausted during S3 version deletion"
+            )
+
         page = list_object_versions_page(
             s3,
             bucket_name,
@@ -399,8 +452,17 @@ def delete_exact_key_versions(
         )
 
         objects = get_exact_key_versions(page, object_key)
+        versions_processed += len(objects)
+
+        if versions_processed > MAX_S3_VERSIONS_PER_DOCUMENT:
+            raise S3CleanupError(
+                "S3 object version history exceeds the processing limit"
+            )
 
         if objects:
+            if not has_time_remaining(context):
+                raise S3CleanupError("Lambda time budget exhausted before S3 deletion")
+
             response = s3.delete_objects(
                 Bucket=bucket_name,
                 Delete={
@@ -411,6 +473,9 @@ def delete_exact_key_versions(
 
             errors = response.get("Errors", [])
 
+            if not isinstance(errors, list):
+                raise S3CleanupError("S3 returned an invalid deletion response")
+
             if errors:
                 error_codes = sorted(
                     {str(error.get("Code", "Unknown"))[:64] for error in errors}
@@ -420,17 +485,21 @@ def delete_exact_key_versions(
                     "S3 version deletion failed: " + ",".join(error_codes)
                 )
 
-        if not page.get("IsTruncated", False):
+        next_markers = get_next_version_markers(
+            page,
+            key_marker,
+            version_id_marker,
+            "deletion",
+        )
+
+        if next_markers is None:
             break
 
-        next_key_marker = page.get("NextKeyMarker")
-        next_version_marker = page.get("NextVersionIdMarker")
+        if next_markers in visited_markers:
+            raise S3CleanupError("S3 pagination marker cycle detected during deletion")
 
-        if not next_key_marker:
-            raise S3CleanupError("S3 returned truncated results without a key marker")
-
-        key_marker = next_key_marker
-        version_id_marker = next_version_marker
+        visited_markers.add(next_markers)
+        key_marker, version_id_marker = next_markers
 
     return True
 
@@ -439,13 +508,19 @@ def verify_object_key_empty(
     s3,
     bucket_name,
     object_key,
+    context=None,
 ):
     """Verify no versions or delete markers remain for the exact key."""
 
     key_marker = None
     version_id_marker = None
+    visited_markers = set()
+    versions_processed = 0
 
     while True:
+        if not has_time_remaining(context):
+            raise S3CleanupError("Lambda time budget exhausted during S3 verification")
+
         page = list_object_versions_page(
             s3,
             bucket_name,
@@ -454,22 +529,32 @@ def verify_object_key_empty(
             version_id_marker,
         )
 
-        if get_exact_key_versions(page, object_key):
+        objects = get_exact_key_versions(page, object_key)
+        versions_processed += len(objects)
+
+        if objects:
             return False
 
-        if not page.get("IsTruncated", False):
+        if versions_processed > MAX_S3_VERSIONS_PER_DOCUMENT:
+            raise S3CleanupError("S3 verification exceeded the version-history limit")
+
+        next_markers = get_next_version_markers(
+            page,
+            key_marker,
+            version_id_marker,
+            "verification",
+        )
+
+        if next_markers is None:
             return True
 
-        next_key_marker = page.get("NextKeyMarker")
-        next_version_marker = page.get("NextVersionIdMarker")
-
-        if not next_key_marker:
+        if next_markers in visited_markers:
             raise S3CleanupError(
-                "S3 returned truncated verification without a key marker"
+                "S3 pagination marker cycle detected during verification"
             )
 
-        key_marker = next_key_marker
-        version_id_marker = next_version_marker
+        visited_markers.add(next_markers)
+        key_marker, version_id_marker = next_markers
 
 
 def transition_cleanup_complete(
@@ -555,31 +640,43 @@ def record_cleanup_error(
     timestamp,
     error_code,
 ):
-    """Record a bounded error code without storing raw service messages."""
+    """Record a bounded error code without storing raw service messages.
 
-    dynamodb.update_item(
-        TableName=table_name,
-        Key={
-            "PK": {"S": candidate["pk"]},
-            "SK": {"S": candidate["sk"]},
-        },
-        UpdateExpression=(
-            "SET last_cleanup_error = :error, last_cleanup_error_at = :timestamp"
-        ),
-        ConditionExpression=(
-            "#status = :pending AND GSI4PK = :gsi4pk AND GSI4SK = :gsi4sk"
-        ),
-        ExpressionAttributeNames={
-            "#status": "status",
-        },
-        ExpressionAttributeValues={
-            ":error": {"S": error_code[:64]},
-            ":timestamp": {"S": timestamp},
-            ":pending": {"S": "CLEANUP_PENDING"},
-            ":gsi4pk": {"S": candidate["gsi4pk"]},
-            ":gsi4sk": {"S": candidate["gsi4sk"]},
-        },
-    )
+    Return False when the candidate is stale because another worker has
+    already changed its cleanup state. Unexpected DynamoDB errors propagate.
+    """
+
+    try:
+        dynamodb.update_item(
+            TableName=table_name,
+            Key={
+                "PK": {"S": candidate["pk"]},
+                "SK": {"S": candidate["sk"]},
+            },
+            UpdateExpression=(
+                "SET last_cleanup_error = :error, last_cleanup_error_at = :timestamp"
+            ),
+            ConditionExpression=(
+                "#status = :pending AND GSI4PK = :gsi4pk AND GSI4SK = :gsi4sk"
+            ),
+            ExpressionAttributeNames={
+                "#status": "status",
+            },
+            ExpressionAttributeValues={
+                ":error": {"S": error_code[:64]},
+                ":timestamp": {"S": timestamp},
+                ":pending": {"S": "CLEANUP_PENDING"},
+                ":gsi4pk": {"S": candidate["gsi4pk"]},
+                ":gsi4sk": {"S": candidate["gsi4sk"]},
+            },
+        )
+    except ClientError as exc:
+        error = exc.response.get("Error", {})
+        if error.get("Code") == "ConditionalCheckFailedException":
+            return False
+        raise
+
+    return True
 
 
 def cleanup_candidate(
@@ -588,6 +685,7 @@ def cleanup_candidate(
     config,
     candidate,
     now,
+    context=None,
 ):
     """Delete and verify one document's complete S3 version history."""
 
@@ -608,12 +706,14 @@ def cleanup_candidate(
             s3,
             config["bucket_name"],
             candidate["object_key"],
+            context,
         )
 
         if not verify_object_key_empty(
             s3,
             config["bucket_name"],
             candidate["object_key"],
+            context,
         ):
             raise S3CleanupError("S3 object versions remain after deletion")
 
@@ -631,13 +731,20 @@ def cleanup_candidate(
             str(error_code),
         )[:64]
 
-        record_cleanup_error(
+        error_recorded = record_cleanup_error(
             dynamodb,
             config["table_name"],
             candidate,
             timestamp,
             error_code,
         )
+
+        if not error_recorded:
+            logger.info(
+                "Skipping stale cleanup failure update for document_id=%s",
+                candidate["document_id"],
+            )
+            return "skipped"
 
         logger.warning(
             "Document cleanup failed for document_id=%s error=%s",
@@ -655,6 +762,49 @@ def cleanup_candidate(
     )
 
     return "completed" if completed else "skipped"
+
+
+def _validate_query_page(
+    response, index_partition_key, index_sort_key, visited_cursors
+):
+    """Validate a DynamoDB query page and reject repeated continuation keys."""
+
+    if not isinstance(response, dict):
+        raise TypeError("DynamoDB returned an invalid query response")
+
+    items = response.get("Items")
+    if not isinstance(items, list):
+        raise TypeError("DynamoDB returned an invalid query Items collection")
+
+    last_evaluated_key = response.get("LastEvaluatedKey")
+
+    if last_evaluated_key is None:
+        return items, None
+
+    expected_keys = {"PK", "SK", index_partition_key, index_sort_key}
+
+    if (
+        not isinstance(last_evaluated_key, dict)
+        or set(last_evaluated_key) != expected_keys
+    ):
+        raise TypeError("DynamoDB returned an invalid LastEvaluatedKey")
+
+    for key_name, attribute in last_evaluated_key.items():
+        if (
+            not isinstance(attribute, dict)
+            or set(attribute) != {"S"}
+            or not isinstance(attribute["S"], str)
+            or not attribute["S"]
+        ):
+            raise TypeError("DynamoDB returned an invalid LastEvaluatedKey attribute")
+
+    cursor = tuple((key, last_evaluated_key[key]["S"]) for key in sorted(expected_keys))
+
+    if cursor in visited_cursors:
+        raise RuntimeError("DynamoDB pagination cursor repeated or cycled")
+
+    visited_cursors.add(cursor)
+    return items, last_evaluated_key
 
 
 def query_cleanup_shard(
@@ -681,6 +831,7 @@ def query_cleanup_shard(
     }
 
     exclusive_start_key = None
+    visited_cursors = set()
 
     while result["processed"] < max_items:
         if not has_time_remaining(context):
@@ -722,7 +873,9 @@ def query_cleanup_shard(
             arguments["ExclusiveStartKey"] = exclusive_start_key
 
         response = dynamodb.query(**arguments)
-        items = response.get("Items", [])
+        items, exclusive_start_key = _validate_query_page(
+            response, "GSI4PK", "GSI4SK", visited_cursors
+        )
 
         if not isinstance(items, list):
             raise TypeError("DynamoDB returned an invalid query result")
@@ -757,6 +910,7 @@ def query_cleanup_shard(
                 config,
                 candidate,
                 now,
+                context,
             )
 
             if outcome == "completed":
@@ -771,8 +925,6 @@ def query_cleanup_shard(
 
         if not has_time_remaining(context):
             break
-
-        exclusive_start_key = response.get("LastEvaluatedKey")
 
         if not exclusive_start_key:
             break

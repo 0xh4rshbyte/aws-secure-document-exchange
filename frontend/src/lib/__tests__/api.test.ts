@@ -17,6 +17,14 @@ const validToken = {
   toString: () => "test-access-token",
 };
 
+const validIdToken = {
+  payload: {
+    email: "tester@example.com",
+    email_verified: true,
+  },
+  toString: () => "test-id-token",
+};
+
 function createAdapter() {
   return vi.fn(async (config: InternalAxiosRequestConfig) => ({
     data: { success: true },
@@ -34,6 +42,7 @@ describe("API client authentication and request boundaries", () => {
     mockFetchAuthSession.mockResolvedValue({
       tokens: {
         accessToken: validToken,
+        idToken: validIdToken,
       },
     } as never);
   });
@@ -48,6 +57,7 @@ describe("API client authentication and request boundaries", () => {
     const config = adapter.mock.calls[0][0];
 
     expect(config.headers.Authorization).toBe("Bearer test-access-token");
+    expect(config.headers["X-Cognito-ID-Token"]).toBe("test-id-token");
   });
 
   it("rejects requests when no access token is available", async () => {
@@ -59,6 +69,24 @@ describe("API client authentication and request boundaries", () => {
 
     await expect(api.get("/tenants", { adapter })).rejects.toThrow(
       "No authenticated access token is available.",
+    );
+
+    expect(adapter).not.toHaveBeenCalled();
+  });
+
+
+  it("rejects requests when no ID token is available", async () => {
+    mockFetchAuthSession.mockResolvedValue({
+      tokens: {
+        accessToken: validToken,
+        idToken: undefined,
+      },
+    } as never);
+
+    const adapter = createAdapter();
+
+    await expect(api.get("/tenants", { adapter })).rejects.toThrow(
+      "No authenticated ID token is available.",
     );
 
     expect(adapter).not.toHaveBeenCalled();

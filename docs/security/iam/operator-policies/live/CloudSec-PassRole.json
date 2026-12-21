@@ -1,0 +1,77 @@
+{
+  "PolicyName": "CloudSec-PassRole",
+  "PolicyArn": "arn:aws:iam::117088935455:policy/CloudSec-PassRole",
+  "DefaultVersionId": "v1",
+  "PolicyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "PassLambdaExecutionRoles",
+        "Effect": "Allow",
+        "Action": "iam:PassRole",
+        "Resource": [
+          "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-lambda-role",
+          "arn:aws:iam::117088935455:role/cloudsec-jwks-sync-lambda-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-finalization-lambda-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-lambda-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-expiry-lambda-role"
+        ],
+        "Condition": {
+          "StringEquals": {
+            "iam:PassedToService": "lambda.amazonaws.com"
+          }
+        }
+      },
+      {
+        "Sid": "PassSchedulerExecutionRoles",
+        "Effect": "Allow",
+        "Action": "iam:PassRole",
+        "Resource": [
+          "arn:aws:iam::117088935455:role/cloudsec-document-cleanup-scheduler-role",
+          "arn:aws:iam::117088935455:role/cloudsec-jwks-scheduler-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-finalization-scheduler-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-version-hygiene-scheduler-role",
+          "arn:aws:iam::117088935455:role/cloudsec-document-expiry-scheduler-role"
+        ],
+        "Condition": {
+          "StringEquals": {
+            "iam:PassedToService": "scheduler.amazonaws.com"
+          }
+        }
+      },
+      {
+        "Sid": "PassCloudTrailLoggingRole",
+        "Effect": "Allow",
+        "Action": "iam:PassRole",
+        "Resource": "arn:aws:iam::117088935455:role/CloudTrailCloudWatchLogsRole",
+        "Condition": {
+          "StringEquals": {
+            "iam:PassedToService": "cloudtrail.amazonaws.com"
+          }
+        }
+      },
+      {
+        "Sid": "PassApiGatewayLoggingRole",
+        "Effect": "Allow",
+        "Action": "iam:PassRole",
+        "Resource": "arn:aws:iam::117088935455:role/cloudsec-api-gateway-cloudwatch",
+        "Condition": {
+          "StringEquals": {
+            "iam:PassedToService": "apigateway.amazonaws.com"
+          }
+        }
+      },
+      {
+        "Sid": "PassEc2InstanceRole",
+        "Effect": "Allow",
+        "Action": "iam:PassRole",
+        "Resource": "arn:aws:iam::117088935455:role/cloudsec-ec2-ssm-role",
+        "Condition": {
+          "StringEquals": {
+            "iam:PassedToService": "ec2.amazonaws.com"
+          }
+        }
+      }
+    ]
+  }
+}

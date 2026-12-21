@@ -1,0 +1,44 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DescribeLogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogGroups"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CreateExecutionLogGroup",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup"
+      ],
+      "Resource": "${execution_log_group_arn}"
+    },
+    {
+      "Sid": "DescribeExecutionAndAccessLogStreams",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": [
+        "${execution_log_group_arn}",
+        "${access_log_group_arn}"
+      ]
+    },
+    {
+      "Sid": "WriteExecutionAndAccessLogStreams",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": [
+        "${execution_log_group_arn}:log-stream:*",
+        "${access_log_group_arn}:log-stream:*"
+      ]
+    }
+  ]
+}

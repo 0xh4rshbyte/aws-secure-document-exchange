@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowCreateCloudTrailLogStreams",
+      "Effect": "Allow",
+      "Action": "logs:CreateLogStream",
+      "Resource": "${cloudtrail_log_stream_arn}"
+    },
+    {
+      "Sid": "AllowPublishCloudTrailEvents",
+      "Effect": "Allow",
+      "Action": "logs:PutLogEvents",
+      "Resource": "${cloudtrail_log_stream_arn}"
+    }
+  ]
+}

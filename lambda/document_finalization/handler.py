@@ -16,6 +16,7 @@ TIMESTAMP_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 S3_PAGE_SIZE = 1000
+MAX_S3_INSPECTION_ENTRIES = 5000
 TIME_BUFFER_MS = 5000
 FINALIZATION_GRACE = timedelta(hours=24)
 
@@ -263,11 +264,23 @@ def list_object_versions_page(
     return s3.list_object_versions(**arguments)
 
 
-def verify_object_key_empty(s3, bucket_name, object_key):
+def verify_object_key_empty(
+    s3,
+    bucket_name,
+    object_key,
+    context=None,
+):
     key_marker = None
     version_id_marker = None
+    visited_markers = set()
+    inspected_entries = 0
 
     while True:
+        if not _time_remaining(context):
+            raise S3InspectionError(
+                "Insufficient Lambda execution time for S3 verification"
+            )
+
         page = list_object_versions_page(
             s3,
             bucket_name,
@@ -276,10 +289,23 @@ def verify_object_key_empty(s3, bucket_name, object_key):
             version_id_marker,
         )
 
-        if get_exact_key_versions(page, object_key):
+        exact_key_versions = get_exact_key_versions(page, object_key)
+
+        if exact_key_versions:
             return False
 
-        truncated = page.get("IsTruncated", False)
+        versions = page.get("Versions", [])
+        delete_markers = page.get("DeleteMarkers", [])
+
+        inspected_entries += len(versions) + len(delete_markers)
+
+        if inspected_entries > MAX_S3_INSPECTION_ENTRIES:
+            raise S3InspectionError("S3 inspection exceeded the maximum entry limit")
+
+        if "IsTruncated" not in page:
+            raise S3InspectionError("S3 response is missing pagination indicator")
+
+        truncated = page["IsTruncated"]
 
         if not isinstance(truncated, bool):
             raise S3InspectionError("Invalid S3 pagination indicator")
@@ -301,8 +327,12 @@ def verify_object_key_empty(s3, bucket_name, object_key):
         if next_key_marker == key_marker and next_version_marker == version_id_marker:
             raise S3InspectionError("S3 pagination marker did not advance")
 
-        key_marker = next_key_marker
-        version_id_marker = next_version_marker
+        next_markers = (next_key_marker, next_version_marker)
+        if next_markers in visited_markers:
+            raise S3InspectionError("S3 pagination marker cycle detected")
+
+        visited_markers.add(next_markers)
+        key_marker, version_id_marker = next_markers
 
 
 def requeue_document(dynamodb, table_name, candidate, now):
@@ -325,6 +355,7 @@ def requeue_document(dynamodb, table_name, candidate, now):
             ),
             ConditionExpression=(
                 "#status = :complete "
+                "AND #entity_type = :entity_type "
                 "AND #tenant_id = :tenant_id "
                 "AND #submission_id = :submission_id "
                 "AND #document_id = :document_id "
@@ -333,10 +364,11 @@ def requeue_document(dynamodb, table_name, candidate, now):
                 "AND #cleanup_after = :cleanup_after "
                 "AND #finalize_after = :finalize_after "
                 "AND #gsi4pk = :old_gsi4pk "
-                "AND #gsi4sk = :old_gsi4sk"
+                "AND #gsi4sk = :old_gsi4sk "
             ),
             ExpressionAttributeNames={
                 "#status": "status",
+                "#entity_type": "entity_type",
                 "#gsi4pk": "GSI4PK",
                 "#gsi4sk": "GSI4SK",
                 "#requeued_at": "finalization_requeued_at",
@@ -364,6 +396,7 @@ def requeue_document(dynamodb, table_name, candidate, now):
                 ":finalize_after": {"S": candidate["finalize_after"]},
                 ":old_gsi4pk": {"S": candidate["gsi4pk"]},
                 ":old_gsi4sk": {"S": candidate["gsi4sk"]},
+                ":entity_type": {"S": "DOCUMENT"},
             },
         )
 
@@ -403,7 +436,8 @@ def delete_finalized_document(
                 "AND #finalize_after = :finalize_after "
                 "AND #gsi4pk = :gsi4pk "
                 "AND #gsi4sk = :gsi4sk "
-                "AND #finalize_after <= :now"
+                "AND #finalize_after <= :now "
+                "AND #entity_type = :entity_type "
             ),
             ExpressionAttributeNames={
                 "#status": "status",
@@ -417,6 +451,7 @@ def delete_finalized_document(
                 "#finalize_after": "finalize_after",
                 "#gsi4pk": "GSI4PK",
                 "#gsi4sk": "GSI4SK",
+                "#entity_type": "entity_type",
             },
             ExpressionAttributeValues={
                 ":complete": {"S": "CLEANUP_COMPLETE"},
@@ -431,6 +466,7 @@ def delete_finalized_document(
                 ":gsi4pk": {"S": candidate["gsi4pk"]},
                 ":gsi4sk": {"S": candidate["gsi4sk"]},
                 ":now": {"S": now},
+                ":entity_type": {"S": "DOCUMENT"},
             },
         )
 
@@ -451,6 +487,7 @@ def finalize_candidate(
     config,
     candidate,
     now,
+    context=None,
 ):
     now_string = format_utc_timestamp(now)
 
@@ -458,6 +495,7 @@ def finalize_candidate(
         s3,
         config["bucket_name"],
         candidate["object_key"],
+        context,
     )
 
     if not is_empty:
@@ -493,6 +531,49 @@ def _time_remaining(context):
     return context.get_remaining_time_in_millis() > TIME_BUFFER_MS
 
 
+def _validate_query_page(
+    response, index_partition_key, index_sort_key, visited_cursors
+):
+    """Validate a DynamoDB query page and reject repeated continuation keys."""
+
+    if not isinstance(response, dict):
+        raise TypeError("DynamoDB returned an invalid query response")
+
+    items = response.get("Items")
+    if not isinstance(items, list):
+        raise TypeError("DynamoDB returned an invalid query Items collection")
+
+    last_evaluated_key = response.get("LastEvaluatedKey")
+
+    if last_evaluated_key is None:
+        return items, None
+
+    expected_keys = {"PK", "SK", index_partition_key, index_sort_key}
+
+    if (
+        not isinstance(last_evaluated_key, dict)
+        or set(last_evaluated_key) != expected_keys
+    ):
+        raise TypeError("DynamoDB returned an invalid LastEvaluatedKey")
+
+    for key_name, attribute in last_evaluated_key.items():
+        if (
+            not isinstance(attribute, dict)
+            or set(attribute) != {"S"}
+            or not isinstance(attribute["S"], str)
+            or not attribute["S"]
+        ):
+            raise TypeError("DynamoDB returned an invalid LastEvaluatedKey attribute")
+
+    cursor = tuple((key, last_evaluated_key[key]["S"]) for key in sorted(expected_keys))
+
+    if cursor in visited_cursors:
+        raise RuntimeError("DynamoDB pagination cursor repeated or cycled")
+
+    visited_cursors.add(cursor)
+    return items, last_evaluated_key
+
+
 def query_finalization_shard(
     dynamodb,
     s3,
@@ -504,6 +585,7 @@ def query_finalization_shard(
 ):
     result = _empty_result()
     exclusive_start_key = None
+    visited_cursors = set()
 
     while result["processed"] < max_items and _time_remaining(context):
         remaining = max_items - result["processed"]
@@ -523,7 +605,9 @@ def query_finalization_shard(
             query_arguments["ExclusiveStartKey"] = exclusive_start_key
 
         response = dynamodb.query(**query_arguments)
-        items = response.get("Items", [])
+        items, exclusive_start_key = _validate_query_page(
+            response, "GSI4PK", "GSI4SK", visited_cursors
+        )
 
         if not isinstance(items, list):
             raise TypeError("DynamoDB returned an invalid query result")
@@ -556,6 +640,7 @@ def query_finalization_shard(
                     config,
                     candidate,
                     now,
+                    context,
                 )
 
                 if outcome == "deleted":
@@ -574,8 +659,6 @@ def query_finalization_shard(
 
         if result["processed"] >= max_items or not _time_remaining(context):
             break
-
-        exclusive_start_key = response.get("LastEvaluatedKey")
 
         if not exclusive_start_key:
             break

@@ -31,6 +31,7 @@ api.interceptors.request.use(async (config) => {
 
   const session = await fetchAuthSession();
   const accessToken = session.tokens?.accessToken;
+  const idToken = session.tokens?.idToken;
 
   if (!accessToken) {
     throw new Error("No authenticated access token is available.");
@@ -43,7 +44,12 @@ api.interceptors.request.use(async (config) => {
     throw new Error("Access token is missing the required API scope.");
   }
 
+  if (!idToken) {
+    throw new Error("No authenticated ID token is available.");
+  }
+
   config.headers.Authorization = `Bearer ${accessToken.toString()}`;
+  config.headers["X-Cognito-ID-Token"] = idToken.toString();
 
   return config;
 });

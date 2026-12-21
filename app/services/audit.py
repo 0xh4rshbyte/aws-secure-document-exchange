@@ -152,7 +152,18 @@ def _validate_audit_event(
     if item["SK"] != expected_sk:
         raise ValueError("Audit event key does not match event identity")
 
-    return AuditEventResponse.model_validate(item)
+    storage_fields = {
+        "PK",
+        "SK",
+        "GSI1PK",
+        "GSI1SK",
+        "entity_type",
+    }
+    response_data = {
+        key: value for key, value in item.items() if key not in storage_fields
+    }
+
+    return AuditEventResponse.model_validate(response_data)
 
 
 async def get_submission_audit_history(
@@ -278,6 +289,8 @@ def _validate_tenant_audit_key(
     valid_prefixes = (
         f"TENANT#{tenant_id}#SUBMISSION#",
         f"TENANT#{tenant_id}#MEMBERSHIP#",
+        f"TENANT#{tenant_id}#INVITATION#",
+        f"TENANT#{tenant_id}#TENANT",
     )
 
     if not any(
@@ -364,7 +377,15 @@ def _validate_tenant_audit_event(
     if item.get("GSI1SK") != expected_sk:
         raise ValueError("Audit event index sort key mismatch")
 
-    if event_type == "SUBMISSION_STATUS_CHANGED":
+    submission_event_types = {
+        "SUBMISSION_STATUS_CHANGED",
+        "SUBMISSION_CREATED",
+        "DOCUMENT_UPLOAD_RESERVED",
+        "DOCUMENT_UPLOAD_COMPLETED",
+        "DOCUMENT_DOWNLOAD_AUTHORIZED",
+    }
+
+    if event_type in submission_event_types:
         submission_id = item.get("submission_id")
 
         if not isinstance(submission_id, str) or not submission_id:
@@ -372,9 +393,52 @@ def _validate_tenant_audit_event(
 
         expected_pk = f"TENANT#{tenant_id}#SUBMISSION#{submission_id}"
 
+        if event_type in {
+            "DOCUMENT_UPLOAD_RESERVED",
+            "DOCUMENT_UPLOAD_COMPLETED",
+            "DOCUMENT_DOWNLOAD_AUTHORIZED",
+        }:
+            document_id = item.get("document_id")
+
+            if not isinstance(document_id, str) or not document_id:
+                raise ValueError("Invalid document audit identity")
+
+        if event_type in {
+            "DOCUMENT_UPLOAD_RESERVED",
+            "DOCUMENT_UPLOAD_COMPLETED",
+        }:
+            size_bytes = item.get("size_bytes")
+
+            if type(size_bytes) is not int or not 1 <= size_bytes <= 10 * 1024 * 1024:
+                raise ValueError("Invalid document audit size")
+
+            if item.get("content_type") not in {
+                "application/pdf",
+                "image/jpeg",
+                "image/png",
+            }:
+                raise ValueError("Invalid document audit content type")
+
+        if event_type == "SUBMISSION_CREATED":
+            if item.get("actor_role") != "SUBMITTER":
+                raise ValueError("Invalid submission creator role")
+
+        elif event_type in {
+            "DOCUMENT_UPLOAD_RESERVED",
+            "DOCUMENT_UPLOAD_COMPLETED",
+        }:
+            if item.get("actor_role") != "SUBMITTER":
+                raise ValueError("Invalid document upload actor role")
+
+        elif event_type == "DOCUMENT_DOWNLOAD_AUTHORIZED" and item.get(
+            "actor_role"
+        ) not in {"SUBMITTER", "REVIEWER"}:
+            raise ValueError("Invalid document download actor role")
+
     elif event_type in (
         "MEMBERSHIP_ROLE_CHANGED",
         "MEMBERSHIP_DEACTIVATED",
+        "TENANT_ADMIN_PROVISIONED",
     ):
         target_user_id = item.get("target_user_id")
 
@@ -382,6 +446,84 @@ def _validate_tenant_audit_event(
             raise ValueError("Invalid membership audit identity")
 
         expected_pk = f"TENANT#{tenant_id}#MEMBERSHIP#{target_user_id}"
+
+        if event_type == "TENANT_ADMIN_PROVISIONED":
+            if item.get("actor_role") != "PROVISIONING_OPERATOR":
+                raise ValueError("Invalid provisioning actor role")
+
+            if item.get("new_role") != "TENANT_ADMIN":
+                raise ValueError("Invalid provisioned membership role")
+
+            if item.get("new_status") != "ACTIVE":
+                raise ValueError("Invalid provisioned membership status")
+
+    elif event_type == "TENANT_CREATED":
+        if item.get("actor_role") != "TENANT_ADMIN":
+            raise ValueError("Invalid tenant creation actor role")
+
+        tenant_name = item.get("tenant_name")
+
+        if (
+            not isinstance(tenant_name, str)
+            or not 2 <= len(tenant_name) <= 100
+            or tenant_name != tenant_name.strip()
+        ):
+            raise ValueError("Invalid tenant creation name")
+
+        expected_pk = f"TENANT#{tenant_id}#TENANT"
+
+    elif event_type in {
+        "INVITATION_CREATED",
+        "INVITATION_REVOKED",
+        "INVITATION_ACCEPTED",
+    }:
+        invitation_id = item.get("invitation_id")
+        email = item.get("email")
+        role = item.get("role")
+
+        if (
+            not isinstance(invitation_id, str)
+            or not 1 <= len(invitation_id) <= 128
+            or invitation_id != invitation_id.strip()
+        ):
+            raise ValueError("Invalid invitation audit identity")
+
+        if (
+            not isinstance(email, str)
+            or not 3 <= len(email) <= 254
+            or email != email.strip()
+            or email != email.casefold()
+            or email.count("@") != 1
+            or not all(email.split("@"))
+            or any(character.isspace() for character in email)
+        ):
+            raise ValueError("Invalid invitation audit email")
+
+        if role not in {"SUBMITTER", "REVIEWER"}:
+            raise ValueError("Invalid invitation audit role")
+
+        actor_id = item.get("actor_id")
+        if not isinstance(actor_id, str) or not actor_id.strip():
+            raise ValueError("Invalid invitation audit actor identity")
+
+        if event_type in {"INVITATION_CREATED", "INVITATION_REVOKED"}:
+            if item.get("actor_role") != "TENANT_ADMIN":
+                raise ValueError("Invalid invitation administrator actor role")
+
+        elif item.get("actor_role") != role:
+            raise ValueError("Invitation acceptance actor role mismatch")
+
+        sensitive_fields = {
+            "token",
+            "raw_token",
+            "token_hash",
+            "invitation_token",
+        }
+
+        if sensitive_fields.intersection(item):
+            raise ValueError("Sensitive invitation token material in audit event")
+
+        expected_pk = f"TENANT#{tenant_id}#INVITATION#{invitation_id}"
 
     else:
         raise ValueError("Unsupported tenant audit event type")

@@ -1,0 +1,77 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateProjectCloudTrail",
+      "Effect": "Allow",
+      "Action": [
+        "cloudtrail:AddTags",
+        "cloudtrail:CreateTrail"
+      ],
+      "Resource": "arn:aws:cloudtrail:ap-south-1:117088935455:trail/cloudsec-account-audit-trail",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ManageExistingProjectCloudTrail",
+      "Effect": "Allow",
+      "Action": [
+        "cloudtrail:GetTrail",
+        "cloudtrail:GetTrailStatus",
+        "cloudtrail:UpdateTrail",
+        "cloudtrail:PutEventSelectors",
+        "cloudtrail:GetEventSelectors",
+        "cloudtrail:StartLogging",
+        "cloudtrail:StopLogging",
+        "cloudtrail:ListTags"
+      ],
+      "Resource": "arn:aws:cloudtrail:ap-south-1:117088935455:trail/cloudsec-account-audit-trail",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ManageExistingProjectCloudTrailTags",
+      "Effect": "Allow",
+      "Action": [
+        "cloudtrail:AddTags",
+        "cloudtrail:RemoveTags"
+      ],
+      "Resource": "arn:aws:cloudtrail:ap-south-1:117088935455:trail/cloudsec-account-audit-trail",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        },
+        "ForAllValues:StringNotEquals": {
+          "aws:TagKeys": [
+            "Project",
+            "Environment"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ReadCloudTrailInventoryAndEvents",
+      "Effect": "Allow",
+      "Action": [
+        "cloudtrail:DescribeTrails",
+        "cloudtrail:LookupEvents"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    }
+  ]
+}

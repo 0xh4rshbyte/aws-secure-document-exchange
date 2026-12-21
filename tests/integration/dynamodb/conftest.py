@@ -24,6 +24,8 @@ TEST_TABLES = [
 
 @pytest.fixture(scope="session")
 def dynamodb_local():
+    previous_default_session = boto3.DEFAULT_SESSION
+
     previous_environment = {
         key: os.environ.get(key)
         for key in (
@@ -35,221 +37,247 @@ def dynamodb_local():
         )
     }
 
-    os.environ["AWS_ACCESS_KEY_ID"] = "local"
-    os.environ["AWS_SECRET_ACCESS_KEY"] = "local"
-    os.environ["AWS_DEFAULT_REGION"] = "ap-south-1"
-    os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
-
-    dynamodb = boto3.resource(
-        "dynamodb",
-        region_name="ap-south-1",
-        endpoint_url=DYNAMODB_ENDPOINT,
-        aws_access_key_id="local",
-        aws_secret_access_key="local",
-    )
-
-    client = dynamodb.meta.client
-
+    client = None
+    created_tables = set()
     try:
-        client.list_tables()
-    except Exception as exc:
-        raise RuntimeError(
-            "DynamoDB Local is unavailable. "
-            "Start the cloudsec-dynamodb-local Docker container "
-            "and verify that port 8000 is accessible."
-        ) from exc
+        os.environ["AWS_ACCESS_KEY_ID"] = "local"
+        os.environ["AWS_SECRET_ACCESS_KEY"] = "local"
+        os.environ["AWS_DEFAULT_REGION"] = "ap-south-1"
+        os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
 
-    existing_tables = client.list_tables()["TableNames"]
+        boto3.setup_default_session(
+            aws_access_key_id="local",
+            aws_secret_access_key="local",
+            region_name="ap-south-1",
+        )
 
-    for table_name in TEST_TABLES:
-        if table_name in existing_tables:
-            client.delete_table(TableName=table_name)
-            client.get_waiter("table_not_exists").wait(TableName=table_name)
+        dynamodb = boto3.resource(
+            "dynamodb",
+            region_name="ap-south-1",
+            endpoint_url=DYNAMODB_ENDPOINT,
+            aws_access_key_id="local",
+            aws_secret_access_key="local",
+        )
 
-    client.create_table(
-        TableName=SUBMISSIONS_TABLE,
-        BillingMode="PAY_PER_REQUEST",
-        KeySchema=[
-            {"AttributeName": "PK", "KeyType": "HASH"},
-            {"AttributeName": "SK", "KeyType": "RANGE"},
-        ],
-        AttributeDefinitions=[
-            {"AttributeName": "PK", "AttributeType": "S"},
-            {"AttributeName": "SK", "AttributeType": "S"},
-            {"AttributeName": "GSI1PK", "AttributeType": "S"},
-            {"AttributeName": "GSI1SK", "AttributeType": "S"},
-            {"AttributeName": "GSI2PK", "AttributeType": "S"},
-            {"AttributeName": "GSI2SK", "AttributeType": "S"},
-            {"AttributeName": "GSI3PK", "AttributeType": "S"},
-            {"AttributeName": "GSI3SK", "AttributeType": "S"},
-            {"AttributeName": "GSI4PK", "AttributeType": "S"},
-            {"AttributeName": "GSI4SK", "AttributeType": "S"},
-        ],
-        GlobalSecondaryIndexes=[
-            {
-                "IndexName": "OwnerIndex",
-                "KeySchema": [
-                    {"AttributeName": "GSI1PK", "KeyType": "HASH"},
-                    {"AttributeName": "GSI1SK", "KeyType": "RANGE"},
-                ],
-                "Projection": {
-                    "ProjectionType": "INCLUDE",
-                    "NonKeyAttributes": [
-                        "tenant_id",
-                        "submission_id",
-                        "owner_id",
-                        "status",
-                        "created_at",
-                        "updated_at",
-                        "version",
-                        "title",
+        client = dynamodb.meta.client
+
+        try:
+            client.list_tables()
+        except Exception as exc:
+            raise RuntimeError(
+                "DynamoDB Local is unavailable. "
+                "Start the cloudsec-dynamodb-local Docker container "
+                "and verify that port 8000 is accessible."
+            ) from exc
+
+        existing_tables = client.list_tables()["TableNames"]
+
+        for table_name in TEST_TABLES:
+            if table_name in existing_tables:
+                client.delete_table(TableName=table_name)
+                client.get_waiter("table_not_exists").wait(TableName=table_name)
+
+        created_tables.add(SUBMISSIONS_TABLE)
+        client.create_table(
+            TableName=SUBMISSIONS_TABLE,
+            BillingMode="PAY_PER_REQUEST",
+            KeySchema=[
+                {"AttributeName": "PK", "KeyType": "HASH"},
+                {"AttributeName": "SK", "KeyType": "RANGE"},
+            ],
+            AttributeDefinitions=[
+                {"AttributeName": "PK", "AttributeType": "S"},
+                {"AttributeName": "SK", "AttributeType": "S"},
+                {"AttributeName": "GSI1PK", "AttributeType": "S"},
+                {"AttributeName": "GSI1SK", "AttributeType": "S"},
+                {"AttributeName": "GSI2PK", "AttributeType": "S"},
+                {"AttributeName": "GSI2SK", "AttributeType": "S"},
+                {"AttributeName": "GSI3PK", "AttributeType": "S"},
+                {"AttributeName": "GSI3SK", "AttributeType": "S"},
+                {"AttributeName": "GSI4PK", "AttributeType": "S"},
+                {"AttributeName": "GSI4SK", "AttributeType": "S"},
+            ],
+            GlobalSecondaryIndexes=[
+                {
+                    "IndexName": "OwnerIndex",
+                    "KeySchema": [
+                        {"AttributeName": "GSI1PK", "KeyType": "HASH"},
+                        {"AttributeName": "GSI1SK", "KeyType": "RANGE"},
                     ],
+                    "Projection": {
+                        "ProjectionType": "INCLUDE",
+                        "NonKeyAttributes": [
+                            "tenant_id",
+                            "submission_id",
+                            "owner_id",
+                            "status",
+                            "created_at",
+                            "updated_at",
+                            "version",
+                            "title",
+                        ],
+                    },
                 },
-            },
-            {
-                "IndexName": "TenantStatusIndex",
-                "KeySchema": [
-                    {"AttributeName": "GSI2PK", "KeyType": "HASH"},
-                    {"AttributeName": "GSI2SK", "KeyType": "RANGE"},
-                ],
-                "Projection": {
-                    "ProjectionType": "INCLUDE",
-                    "NonKeyAttributes": [
-                        "tenant_id",
-                        "submission_id",
-                        "owner_id",
-                        "status",
-                        "created_at",
-                        "updated_at",
-                        "version",
-                        "title",
+                {
+                    "IndexName": "TenantStatusIndex",
+                    "KeySchema": [
+                        {"AttributeName": "GSI2PK", "KeyType": "HASH"},
+                        {"AttributeName": "GSI2SK", "KeyType": "RANGE"},
                     ],
+                    "Projection": {
+                        "ProjectionType": "INCLUDE",
+                        "NonKeyAttributes": [
+                            "tenant_id",
+                            "submission_id",
+                            "owner_id",
+                            "status",
+                            "created_at",
+                            "updated_at",
+                            "version",
+                            "title",
+                        ],
+                    },
                 },
-            },
-            {
-                "IndexName": "PendingDocumentExpiryIndex",
-                "KeySchema": [
-                    {"AttributeName": "GSI3PK", "KeyType": "HASH"},
-                    {"AttributeName": "GSI3SK", "KeyType": "RANGE"},
-                ],
-                "Projection": {
-                    "ProjectionType": "INCLUDE",
-                    "NonKeyAttributes": [
-                        "tenant_id",
-                        "entity_type",
-                        "submission_id",
-                        "document_id",
-                        "object_key",
-                        "size_bytes",
-                        "expires_at",
-                        "status",
-                        "version_id",
-                        "upload_url_expires_at",
-                        "upload_hygiene_after",
+                {
+                    "IndexName": "PendingDocumentExpiryIndex",
+                    "KeySchema": [
+                        {"AttributeName": "GSI3PK", "KeyType": "HASH"},
+                        {"AttributeName": "GSI3SK", "KeyType": "RANGE"},
                     ],
+                    "Projection": {
+                        "ProjectionType": "INCLUDE",
+                        "NonKeyAttributes": [
+                            "tenant_id",
+                            "entity_type",
+                            "submission_id",
+                            "document_id",
+                            "object_key",
+                            "size_bytes",
+                            "expires_at",
+                            "status",
+                            "version_id",
+                            "upload_url_expires_at",
+                            "upload_hygiene_after",
+                        ],
+                    },
                 },
-            },
-            {
-                "IndexName": "PendingDocumentCleanupIndex",
-                "KeySchema": [
-                    {"AttributeName": "GSI4PK", "KeyType": "HASH"},
-                    {"AttributeName": "GSI4SK", "KeyType": "RANGE"},
-                ],
-                "Projection": {
-                    "ProjectionType": "INCLUDE",
-                    "NonKeyAttributes": [
-                        "tenant_id",
-                        "submission_id",
-                        "document_id",
-                        "object_key",
-                        "expires_at",
-                        "cleanup_after",
-                        "cleanup_attempts",
-                        "cleanup_completed_at",
-                        "finalize_after",
-                        "status",
+                {
+                    "IndexName": "PendingDocumentCleanupIndex",
+                    "KeySchema": [
+                        {"AttributeName": "GSI4PK", "KeyType": "HASH"},
+                        {"AttributeName": "GSI4SK", "KeyType": "RANGE"},
                     ],
+                    "Projection": {
+                        "ProjectionType": "INCLUDE",
+                        "NonKeyAttributes": [
+                            "tenant_id",
+                            "submission_id",
+                            "document_id",
+                            "object_key",
+                            "expires_at",
+                            "cleanup_after",
+                            "cleanup_attempts",
+                            "cleanup_completed_at",
+                            "finalize_after",
+                            "status",
+                        ],
+                    },
                 },
-            },
-        ],
-    )
+            ],
+        )
 
-    client.create_table(
-        TableName=MEMBERSHIPS_TABLE,
-        BillingMode="PAY_PER_REQUEST",
-        KeySchema=[
-            {"AttributeName": "PK", "KeyType": "HASH"},
-            {"AttributeName": "SK", "KeyType": "RANGE"},
-        ],
-        AttributeDefinitions=[
-            {"AttributeName": "PK", "AttributeType": "S"},
-            {"AttributeName": "SK", "AttributeType": "S"},
-            {"AttributeName": "GSI1PK", "AttributeType": "S"},
-            {"AttributeName": "GSI1SK", "AttributeType": "S"},
-        ],
-        GlobalSecondaryIndexes=[
-            {
-                "IndexName": "TenantMembersIndex",
-                "KeySchema": [
-                    {"AttributeName": "GSI1PK", "KeyType": "HASH"},
-                    {"AttributeName": "GSI1SK", "KeyType": "RANGE"},
-                ],
-                "Projection": {
-                    "ProjectionType": "INCLUDE",
-                    "NonKeyAttributes": [
-                        "user_id",
-                        "tenant_id",
-                        "role",
-                        "status",
-                        "created_at",
+        created_tables.add(MEMBERSHIPS_TABLE)
+        client.create_table(
+            TableName=MEMBERSHIPS_TABLE,
+            BillingMode="PAY_PER_REQUEST",
+            KeySchema=[
+                {"AttributeName": "PK", "KeyType": "HASH"},
+                {"AttributeName": "SK", "KeyType": "RANGE"},
+            ],
+            AttributeDefinitions=[
+                {"AttributeName": "PK", "AttributeType": "S"},
+                {"AttributeName": "SK", "AttributeType": "S"},
+                {"AttributeName": "GSI1PK", "AttributeType": "S"},
+                {"AttributeName": "GSI1SK", "AttributeType": "S"},
+            ],
+            GlobalSecondaryIndexes=[
+                {
+                    "IndexName": "TenantMembersIndex",
+                    "KeySchema": [
+                        {"AttributeName": "GSI1PK", "KeyType": "HASH"},
+                        {"AttributeName": "GSI1SK", "KeyType": "RANGE"},
                     ],
+                    "Projection": {
+                        "ProjectionType": "INCLUDE",
+                        "NonKeyAttributes": [
+                            "user_id",
+                            "tenant_id",
+                            "role",
+                            "status",
+                            "created_at",
+                        ],
+                    },
+                }
+            ],
+        )
+
+        created_tables.add(AUDIT_TABLE)
+        client.create_table(
+            TableName=AUDIT_TABLE,
+            BillingMode="PAY_PER_REQUEST",
+            KeySchema=[
+                {"AttributeName": "PK", "KeyType": "HASH"},
+                {"AttributeName": "SK", "KeyType": "RANGE"},
+            ],
+            AttributeDefinitions=[
+                {"AttributeName": "PK", "AttributeType": "S"},
+                {"AttributeName": "SK", "AttributeType": "S"},
+                {"AttributeName": "GSI1PK", "AttributeType": "S"},
+                {"AttributeName": "GSI1SK", "AttributeType": "S"},
+            ],
+            GlobalSecondaryIndexes=[
+                {
+                    "IndexName": "TenantAuditIndex",
+                    "KeySchema": [
+                        {"AttributeName": "GSI1PK", "KeyType": "HASH"},
+                        {"AttributeName": "GSI1SK", "KeyType": "RANGE"},
+                    ],
+                    "Projection": {"ProjectionType": "ALL"},
                 },
-            }
-        ],
-    )
+            ],
+        )
 
-    client.create_table(
-        TableName=AUDIT_TABLE,
-        BillingMode="PAY_PER_REQUEST",
-        KeySchema=[
-            {"AttributeName": "PK", "KeyType": "HASH"},
-            {"AttributeName": "SK", "KeyType": "RANGE"},
-        ],
-        AttributeDefinitions=[
-            {"AttributeName": "PK", "AttributeType": "S"},
-            {"AttributeName": "SK", "AttributeType": "S"},
-            {"AttributeName": "GSI1PK", "AttributeType": "S"},
-            {"AttributeName": "GSI1SK", "AttributeType": "S"},
-        ],
-        GlobalSecondaryIndexes=[
-            {
-                "IndexName": "TenantAuditIndex",
-                "KeySchema": [
-                    {"AttributeName": "GSI1PK", "KeyType": "HASH"},
-                    {"AttributeName": "GSI1SK", "KeyType": "RANGE"},
-                ],
-                "Projection": {"ProjectionType": "ALL"},
-            },
-        ],
-    )
+        for table_name in TEST_TABLES:
+            client.get_waiter("table_exists").wait(TableName=table_name)
 
-    for table_name in TEST_TABLES:
-        client.get_waiter("table_exists").wait(TableName=table_name)
-
-    try:
         yield dynamodb
     finally:
-        for table_name in TEST_TABLES:
-            try:
-                client.delete_table(TableName=table_name)
-            except client.exceptions.ResourceNotFoundException:
-                pass
+        cleanup_errors = []
+        try:
+            if client is not None:
+                for table_name in created_tables:
+                    try:
+                        client.delete_table(TableName=table_name)
+                        client.get_waiter("table_not_exists").wait(TableName=table_name)
+                    except client.exceptions.ResourceNotFoundException:
+                        pass
+                    except Exception as exc:
+                        cleanup_errors.append(
+                            f"DynamoDB table {table_name} cleanup: {exc!r}"
+                        )
+        finally:
+            for key, value in previous_environment.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+            boto3.DEFAULT_SESSION = previous_default_session
 
-        for key, value in previous_environment.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
+        if cleanup_errors:
+            raise RuntimeError(
+                "DynamoDB integration fixture cleanup failed: "
+                + "; ".join(cleanup_errors)
+            )
 
 
 @pytest.fixture(autouse=True)

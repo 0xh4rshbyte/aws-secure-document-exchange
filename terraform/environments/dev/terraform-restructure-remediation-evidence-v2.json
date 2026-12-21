@@ -1,0 +1,119 @@
+{
+  "artifact": "terraform-restructure-remediation-evidence-v2",
+  "artifact_version": 2,
+  "generated_at_utc": "2026-12-15T11:54:41.738655+00:00",
+  "status": "completed_static_source_verified",
+  "purpose": "Record static source remediation and focused regression evidence for all six dependency inversion items identified in Terraform interface contract v5.",
+  "remediation": {
+    "issue": "Six cross-root dependency inversions identified in interface contract v5.",
+    "resolution": "All six remediations have focused source-level regression coverage. Existing resource ownership and policy semantics are preserved by the verified source changes.",
+    "items": [
+      {
+        "id": "boundary_api_gateway_access_log_group",
+        "stage": "boundary-administration",
+        "resolution": "Boundary administration consumes the Foundation-provided API Gateway access log group ARN. The access log group ARN is passed unchanged; log-stream suffixes remain limited to stream actions. Execution log group ARN construction remains independent.",
+        "regression_test": "test_api_gateway_boundary_uses_foundation_access_log_arn_unchanged"
+      },
+      {
+        "id": "dynamodb_endpoint_ecs_task_role",
+        "stage": "foundation",
+        "resolution": "All nine ECS-specific DynamoDB endpoint policy statements use the deterministic ECS application task role ARN through aws:PrincipalArn while preserving the existing table and index resources and actions.",
+        "verified_statement_count": 9,
+        "regression_test": "test_dynamodb_endpoint_policy_scopes_all_statements_to_ecs_task_role"
+      },
+      {
+        "id": "s3_endpoint_ecs_task_role",
+        "stage": "foundation",
+        "resolution": "The two ECS application S3 endpoint statements use the deterministic ECS task role ARN through aws:PrincipalArn. The ECR starport image-layer download statement remains separate and unchanged.",
+        "verified_ecs_statement_count": 2,
+        "preserved_statement": "ECRImageLayerDownloads",
+        "regression_test": "test_s3_endpoint_policy_preserves_task_role_and_starport_statements"
+      },
+      {
+        "id": "ecs_agent_iam_foundation_dependencies",
+        "stage": "iam-governance",
+        "resolution": "The EC2 ECS agent IAM policy consumes the Foundation ECS cluster name and ECR repository ARN through explicit inputs. All seven existing policy statements are preserved.",
+        "verified_statement_count": 7,
+        "regression_test": "test_ecs_agent_policy_preserves_all_statements_and_foundation_inputs",
+        "contract_note": "The historical contract describes six statements; source inspection and regression coverage verify seven."
+      },
+      {
+        "id": "frontend_cloudfront_boundary_dependency",
+        "stage": "boundary-administration",
+        "resolution": "The frontend deployment boundary uses an account-scoped CloudFront distribution ARN wildcard with the existing resource-tag conditions. IAM Governance retains the exact distribution ARN in its inline role policy.",
+        "regression_test": "test_frontend_boundary_uses_account_scoped_cloudfront_distribution_arn"
+      },
+      {
+        "id": "scheduler_boundary_workloads_dependency",
+        "stage": "boundary-administration",
+        "resolution": "Boundary administration constructs all five Scheduler DLQ ARNs deterministically from partition, region, account ID, and verified static queue names. It no longer consumes the corresponding Foundation-provided DLQ ARN variables.",
+        "boundary_dlq_arns": {
+          "document_cleanup_scheduler_dlq_arn": "cloudsec-document-cleanup-scheduler-dlq",
+          "document_expiry_scheduler_dlq_arn": "cloudsec-document-expiry-scheduler-dlq",
+          "document_finalization_scheduler_dlq_arn": "cloudsec-document-finalization-scheduler-dlq",
+          "document_version_hygiene_scheduler_dlq_arn": "cloudsec-document-version-hygiene-scheduler-dlq",
+          "jwks_scheduler_dlq_arn": "cloudsec-jwks-scheduler-failures"
+        },
+        "removed_boundary_inputs": [
+          "document_cleanup_scheduler_dlq_arn",
+          "document_expiry_scheduler_dlq_arn",
+          "document_finalization_scheduler_dlq_arn",
+          "document_version_hygiene_scheduler_dlq_arn",
+          "jwks_scheduler_dlq_arn"
+        ],
+        "preserved_interfaces": {
+          "foundation_outputs": true,
+          "workloads_variables": true,
+          "iam_governance_foundation_inputs": true
+        },
+        "regression_tests": [
+          "test_boundary_scheduler_dlq_arns_are_constructed_deterministically",
+          "test_boundary_does_not_consume_scheduler_dlq_variables",
+          "test_scheduler_dlq_foundation_outputs_remain_available_to_workloads",
+          "test_iam_governance_retains_foundation_scheduler_dlq_inputs"
+        ]
+      }
+    ]
+  },
+  "validation": {
+    "source_invariants": "passed",
+    "regression_test_command": "pytest -q tests/unit/test_split_frontend_boundary.py",
+    "regression_test_result": ".............                                                            [100%]\n13 passed in 0.02s",
+    "ruff_command": "ruff check tests/unit/test_split_frontend_boundary.py",
+    "ruff_result": "All checks passed!",
+    "required_regression_tests_present": [
+      "test_boundary_scheduler_dlq_arns_are_constructed_deterministically",
+      "test_boundary_does_not_consume_scheduler_dlq_variables",
+      "test_api_gateway_boundary_uses_foundation_access_log_arn_unchanged",
+      "test_dynamodb_endpoint_policy_scopes_all_statements_to_ecs_task_role",
+      "test_s3_endpoint_policy_preserves_task_role_and_starport_statements",
+      "test_ecs_agent_policy_preserves_all_statements_and_foundation_inputs",
+      "test_frontend_boundary_uses_account_scoped_cloudfront_distribution_arn"
+    ]
+  },
+  "source_artifacts": {
+    "interface_contract_v5": "terraform/environments/dev/terraform-restructure-interface-contract-v5.json",
+    "files_sha256": {
+      "terraform/environments/dev/boundary-administration/github-frontend-deployment-iam.tf": "8d3de935399de80c9903c5a71827b263502639e4be3a2f5610a0bf750c925a92",
+      "terraform/environments/dev/boundary-administration/main.tf": "a774ea0cf9c9d3d0a0a605d61219e9d229abf6c63bdbcf5cbcc7d517dc7c4af3",
+      "terraform/environments/dev/boundary-administration/variables.tf": "4207565a994701e2d91b22be1e02737bec8d12cef058c1cffdf6ece3ce77570a",
+      "terraform/environments/dev/foundation/outputs.tf": "253e8f6b4b5e1b9343a9ef904e6f803c3c747627095afcca924ab8fa57bb0a52",
+      "terraform/environments/dev/foundation/vpc-endpoints.tf": "2f3bc7c21ec51721bdde6a0267a041498adcfe93a4a304ac7c84d175576f3ca2",
+      "terraform/environments/dev/iam-governance/ecs-iam.tf": "bba21414aa5078a26a468ee1b839f8640f03e6f855bfe419c1e3b0f030f2cf9e",
+      "terraform/environments/dev/iam-governance/github-frontend-deployment-iam.tf": "eee9250073ba83467c97cce715277060ceac2d6a8a42cf8a45f316738321c581",
+      "terraform/environments/dev/iam-governance/shared-iam-policy-documents.tf": "895fa68d3c79112d87900aa8f90e4e7b62889130c6e238296ba881a7c117e624",
+      "terraform/environments/dev/terraform-restructure-interface-contract-v5.json": "48afd147534f1430520f50b99f42a88909efcccde98be7c96447dc91c8647e85",
+      "terraform/environments/dev/workloads/variables.tf": "1da7680069982ff8fcfe121bacc205d8a7e7bb6d288f45eb70e1d1f02e62dae2",
+      "terraform/modules/shared-iam-policy-documents/templates/CloudSec-Boundary-cloudsec-api-gateway-cloudwatch.json.tftpl": "7632ed473169986d1f4fc0f1cd4a13627b5434e0c83268e654f4adc68d9f90db",
+      "tests/unit/test_split_frontend_boundary.py": "1e52525fc36f7bf56d00d5a9416257b8f0a6d2d601ee920b711bae742d12fad2"
+    }
+  },
+  "limitations": [
+    "This evidence verifies repository source and focused regression tests only.",
+    "No Terraform initialization, planning, state migration, or state operation was performed.",
+    "No AWS resources or IAM policies were modified.",
+    "The five-root architecture is not thereby declared active or deployed.",
+    "No claim is made that the extracted roots are ready for deployment or state migration."
+  ],
+  "deployment_status": "not_activated_or_deployed"
+}

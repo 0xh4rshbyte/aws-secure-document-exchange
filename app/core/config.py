@@ -1,11 +1,14 @@
 import re
 from functools import lru_cache
+from urllib.parse import urlsplit
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 AWS_REGION_PATTERN = re.compile(r"^[a-z]{2}(?:-[a-z0-9]+)+-\d$")
 COGNITO_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9]+$")
+STAGE_PREFIX_PATTERN = re.compile(r"^/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$")
+ALLOWED_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 
 
 class Settings(BaseSettings):
@@ -22,7 +25,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Secure Multi-Tenant Document Exchange Platform"
     app_version: str = "0.1.0"
-    environment: str = "development"
+    environment: str = "production"
     debug: bool = False
     log_level: str = Field(default="INFO")
     api_gateway_stage_prefix: str = ""
@@ -35,7 +38,9 @@ class Settings(BaseSettings):
 
     submissions_table_name: str = "cloudsec-submissions-dev"
     memberships_table_name: str = "cloudsec-tenant-memberships-dev"
+    tenants_table_name: str = "cloudsec-tenants-dev"
     audit_events_table_name: str = "cloudsec-audit-events-dev"
+    invitations_table_name: str = "cloudsec-invitations-dev"
 
     documents_bucket_name: str | None = None
     documents_kms_key_arn: str | None = None
@@ -47,6 +52,89 @@ class Settings(BaseSettings):
     # Added JWKS configuration fields
     jwks_bucket_name: str | None = None
     jwks_object_key: str = "security/jwks.json"
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def validate_log_level(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("Log level must be a string")
+
+        normalized = value.strip().upper()
+
+        if normalized not in ALLOWED_LOG_LEVELS:
+            raise ValueError(
+                "Log level must be DEBUG, INFO, WARNING, ERROR, or CRITICAL"
+            )
+
+        return normalized
+
+    @field_validator("api_gateway_stage_prefix", mode="before")
+    @classmethod
+    def validate_api_gateway_stage_prefix(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("API Gateway stage prefix must be a string")
+
+        if value == "":
+            return value
+
+        if not value.isascii() or not STAGE_PREFIX_PATTERN.fullmatch(value):
+            raise ValueError(
+                "API Gateway stage prefix must be an empty string or a normalized ASCII path"
+            )
+
+        return value
+
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def validate_cors_allowed_origins(cls, value: list[str]) -> list[str]:
+        for origin in value:
+            if (
+                not isinstance(origin, str)
+                or not origin
+                or origin != origin.strip()
+                or origin == "*"
+                or any(character.isspace() for character in origin)
+                or "?" in origin
+                or "#" in origin
+            ):
+                raise ValueError("CORS origins must be explicit HTTP or HTTPS origins")
+
+            try:
+                parsed = urlsplit(origin)
+                hostname = parsed.hostname
+                parsed.port
+            except ValueError as exc:
+                raise ValueError("CORS origin is invalid") from exc
+
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.netloc
+                or not hostname
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.path != ""
+            ):
+                raise ValueError(
+                    "CORS origins must contain only an HTTP or HTTPS origin"
+                )
+
+        return value
+
+    @field_validator("environment", mode="before")
+    @classmethod
+    def validate_environment(cls, value: object) -> str:
+        """Normalize and validate the deployment environment."""
+
+        if not isinstance(value, str):
+            raise ValueError("Environment must be a string")  # noqa: TRY004
+
+        normalized = value.strip().lower()
+        allowed = {"development", "test", "production"}
+
+        if normalized not in allowed:
+            raise ValueError("Environment must be development, test, or production")
+
+        return normalized
 
     def validate_cognito_configuration(self) -> None:
         """Validate the complete Cognito configuration."""

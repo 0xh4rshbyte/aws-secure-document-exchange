@@ -1,0 +1,393 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageFoundationLogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:DeleteRetentionPolicy",
+        "logs:TagResource",
+        "logs:UntagResource",
+        "logs:ListTagsForResource",
+        "logs:ListTagsLogGroup",
+        "logs:AssociateKmsKey",
+        "logs:DisassociateKmsKey",
+        "logs:PutMetricFilter",
+        "logs:DeleteMetricFilter",
+        "logs:DescribeMetricFilters"
+      ],
+      "Resource": [
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-document-cleanup",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-jwks-sync",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-document-finalization",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-document-version-hygiene",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-document-expiry",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/cloudtrail/cloudsec-account-audit-trail",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/apigateway/cloudsec-document-api",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/ecs/cloudsec-document-api",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:aws-waf-logs-cloudsec-application"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "WriteFoundationLogStreams",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-document-cleanup:log-stream:*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-jwks-sync:log-stream:*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-document-finalization:log-stream:*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-document-version-hygiene:log-stream:*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/lambda/cloudsec-document-expiry:log-stream:*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/cloudtrail/cloudsec-account-audit-trail:log-stream:*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/apigateway/cloudsec-document-api:log-stream:*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/ecs/cloudsec-document-api:log-stream:*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:aws-waf-logs-cloudsec-application:log-stream:*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "DescribeLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "ManageAccountLogResourcePolicies",
+      "Effect": "Allow",
+      "Action": [
+        "logs:PutResourcePolicy",
+        "logs:DescribeResourcePolicies",
+        "logs:DeleteResourcePolicy"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "ManageCloudFrontLogDelivery",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogDelivery",
+        "logs:DeleteLogDelivery"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": [
+            "ap-south-1",
+            "us-east-1"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ManageFrontendLogDeliveryResources",
+      "Effect": "Allow",
+      "Action": [
+        "logs:GetDeliverySource",
+        "logs:PutDeliverySource",
+        "logs:DeleteDeliverySource"
+      ],
+      "Resource": "arn:aws:logs:us-east-1:117088935455:delivery-source:cloudsec-frontend-access-logs"
+    },
+    {
+      "Sid": "ManageFrontendLogDeliveryDestination",
+      "Effect": "Allow",
+      "Action": [
+        "logs:GetDeliveryDestination",
+        "logs:PutDeliveryDestination",
+        "logs:DeleteDeliveryDestination"
+      ],
+      "Resource": "arn:aws:logs:us-east-1:117088935455:delivery-destination:cloudsec-frontend-access-logs-s3"
+    },
+    {
+      "Sid": "ManageProjectCloudWatchAlarms",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:PutMetricAlarm",
+        "cloudwatch:DeleteAlarms",
+        "cloudwatch:ListTagsForResource",
+        "cloudwatch:TagResource",
+        "cloudwatch:UntagResource"
+      ],
+      "Resource": "arn:aws:cloudwatch:ap-south-1:117088935455:alarm:cloudsec-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "DescribeCloudWatchAlarmsAndHistory",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:DescribeAlarms",
+        "cloudwatch:DescribeAlarmHistory"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "ReadCloudWatchMetricData",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:GetMetricData",
+        "cloudwatch:ListMetrics"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "PublishProjectCloudWatchMetrics",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "cloudwatch:namespace": "CloudSec/JWKS"
+        }
+      }
+    },
+    {
+      "Sid": "ManageProjectCloudTrail",
+      "Effect": "Allow",
+      "Action": [
+        "cloudtrail:CreateTrail",
+        "cloudtrail:DeleteTrail",
+        "cloudtrail:GetTrail",
+        "cloudtrail:GetTrailStatus",
+        "cloudtrail:UpdateTrail",
+        "cloudtrail:PutEventSelectors",
+        "cloudtrail:GetEventSelectors",
+        "cloudtrail:StartLogging",
+        "cloudtrail:StopLogging",
+        "cloudtrail:ListTags",
+        "cloudtrail:AddTags",
+        "cloudtrail:RemoveTags"
+      ],
+      "Resource": "arn:aws:cloudtrail:ap-south-1:117088935455:trail/cloudsec-account-audit-trail",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ReadCloudTrailInventoryAndEvents",
+      "Effect": "Allow",
+      "Action": [
+        "cloudtrail:DescribeTrails",
+        "cloudtrail:LookupEvents"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "ManageProjectWafWebAcl",
+      "Effect": "Allow",
+      "Action": [
+        "wafv2:DeleteWebACL",
+        "wafv2:GetWebACL",
+        "wafv2:UpdateWebACL",
+        "wafv2:AssociateWebACL",
+        "wafv2:DisassociateWebACL",
+        "wafv2:PutLoggingConfiguration",
+        "wafv2:DeleteLoggingConfiguration",
+        "wafv2:GetLoggingConfiguration",
+        "wafv2:ListTagsForResource",
+        "wafv2:TagResource",
+        "wafv2:UntagResource"
+      ],
+      "Resource": "arn:aws:wafv2:ap-south-1:117088935455:regional/webacl/cloudsec-application-waf/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "CreateProjectWafWebAcl",
+      "Effect": "Allow",
+      "Action": "wafv2:CreateWebACL",
+      "Resource": "arn:aws:wafv2:ap-south-1:117088935455:regional/webacl/cloudsec-application-waf/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1",
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ListWafWebAcls",
+      "Effect": "Allow",
+      "Action": "wafv2:ListWebACLs",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "CreateAndManageProjectCloudFrontDistribution",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateDistribution"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ManageTaggedProjectCloudFrontDistributions",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:DeleteDistribution",
+        "cloudfront:GetDistribution",
+        "cloudfront:GetDistributionConfig",
+        "cloudfront:UpdateDistribution",
+        "cloudfront:CreateInvalidation",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource",
+        "cloudfront:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:distribution/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "AWS-Secure-Infrastructure",
+          "aws:ResourceTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ListCloudFrontDistributions",
+      "Effect": "Allow",
+      "Action": "cloudfront:ListDistributions",
+      "Resource": "*"
+    },
+    {
+      "Sid": "CreateProjectCloudFrontFunction",
+      "Effect": "Allow",
+      "Action": "cloudfront:CreateFunction",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "AWS-Secure-Infrastructure",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ManageProjectCloudFrontFunction",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:DeleteFunction",
+        "cloudfront:DescribeFunction",
+        "cloudfront:GetFunction",
+        "cloudfront:PublishFunction",
+        "cloudfront:UpdateFunction"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:function/cloudsec-frontend-spa-routing"
+    },
+    {
+      "Sid": "ListCloudFrontFunctions",
+      "Effect": "Allow",
+      "Action": "cloudfront:ListFunctions",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageCloudFrontOriginAccessControls",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateOriginAccessControl",
+        "cloudfront:DeleteOriginAccessControl",
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:GetOriginAccessControlConfig",
+        "cloudfront:ListOriginAccessControls",
+        "cloudfront:UpdateOriginAccessControl"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:origin-access-control/*"
+    },
+    {
+      "Sid": "ManageCloudFrontCachePolicies",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateCachePolicy",
+        "cloudfront:DeleteCachePolicy",
+        "cloudfront:GetCachePolicy",
+        "cloudfront:GetCachePolicyConfig",
+        "cloudfront:ListCachePolicies",
+        "cloudfront:UpdateCachePolicy"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:cache-policy/*"
+    },
+    {
+      "Sid": "ManageCloudFrontResponseHeadersPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateResponseHeadersPolicy",
+        "cloudfront:DeleteResponseHeadersPolicy",
+        "cloudfront:GetResponseHeadersPolicy",
+        "cloudfront:GetResponseHeadersPolicyConfig",
+        "cloudfront:ListResponseHeadersPolicies",
+        "cloudfront:UpdateResponseHeadersPolicy"
+      ],
+      "Resource": "arn:aws:cloudfront::117088935455:response-headers-policy/*"
+    },
+    {
+      "Sid": "AllowCloudFrontVendedLogDelivery",
+      "Effect": "Allow",
+      "Action": "cloudfront:AllowVendedLogDeliveryForResource",
+      "Resource": "arn:aws:cloudfront::117088935455:distribution/E2VWCF4L9QGXN7"
+    }
+  ]
+}

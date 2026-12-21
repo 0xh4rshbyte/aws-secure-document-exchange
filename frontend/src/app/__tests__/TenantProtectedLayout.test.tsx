@@ -54,6 +54,9 @@ describe("TenantProtectedLayout", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderLayout();
@@ -72,6 +75,9 @@ describe("TenantProtectedLayout", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     const { rerender } = renderLayout();
@@ -87,6 +93,9 @@ describe("TenantProtectedLayout", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     rerender(
@@ -109,6 +118,9 @@ describe("TenantProtectedLayout", () => {
       error: null,
       refreshSession: vi.fn(),
       logout: vi.fn(),
+      isMockMode: false,
+      mockRole: null,
+      switchMockRole: vi.fn(),
     });
 
     renderLayout();

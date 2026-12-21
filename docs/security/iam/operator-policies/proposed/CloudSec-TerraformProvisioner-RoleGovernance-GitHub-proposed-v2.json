@@ -1,0 +1,38 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AssignBoundaryCloudsecGithubfrontenddeployrole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubFrontendDeployRole",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-GitHubFrontendDeployBoundary"
+        }
+      }
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecGithublambdasigningrole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubLambdaSigningRole",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-GitHubLambdaSigningBoundary"
+        }
+      }
+    },
+    {
+      "Sid": "AssignBoundaryCloudsecGithubbackendimagepublishrole",
+      "Effect": "Allow",
+      "Action": "iam:PutRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::117088935455:role/CloudSec-GitHubBackendImagePublishRole",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::117088935455:policy/CloudSec-GitHubBackendImagePublishBoundary"
+        }
+      }
+    }
+  ]
+}

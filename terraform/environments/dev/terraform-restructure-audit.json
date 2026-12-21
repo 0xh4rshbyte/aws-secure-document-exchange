@@ -1,0 +1,5286 @@
+{
+  "root": "terraform/environments/dev",
+  "resource_count": 292,
+  "data_source_count": 22,
+  "stage_counts": {
+    "REVIEW_REQUIRED": 74,
+    "boundary-administration": 19,
+    "foundation": 84,
+    "iam-governance": 40,
+    "oidc-administration": 1,
+    "workloads": 74
+  },
+  "resources_requiring_manual_ownership_review": [
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.api_gateway_access",
+      "type": "aws_cloudwatch_log_group",
+      "name": "api_gateway_access",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 553,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.cloudtrail",
+      "type": "aws_cloudwatch_log_group",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-cloudwatch.tf",
+      "line": 5,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic.cloudtrail",
+      "type": "aws_sns_topic",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-sns.tf",
+      "line": 5,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic_policy.cloudtrail",
+      "type": "aws_sns_topic_policy",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-sns.tf",
+      "line": 48,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_sns_topic.cloudtrail",
+        "data.aws_iam_policy_document.cloudtrail_sns"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic_subscription.cloudtrail_delivery_email",
+      "type": "aws_sns_topic_subscription",
+      "name": "cloudtrail_delivery_email",
+      "file": "terraform/environments/dev/cloudtrail-sns.tf",
+      "line": 57,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_sns_topic.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.cloudtrail",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 27,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.cloudtrail",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 40,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.cloudtrail",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 52,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.cloudtrail",
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.cloudtrail",
+      "type": "aws_s3_bucket_versioning",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 67,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.cloudtrail",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 79,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.cloudtrail",
+      "type": "aws_s3_bucket_policy",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 202,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail",
+        "aws_s3_bucket_public_access_block.cloudtrail",
+        "data.aws_iam_policy_document.cloudtrail_bucket"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.cloudtrail",
+      "type": "aws_s3_bucket_logging",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 215,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.document_cleanup",
+      "type": "aws_cloudwatch_log_group",
+      "name": "document_cleanup",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 27,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_cleanup_lambda_failures",
+      "type": "aws_sqs_queue",
+      "name": "document_cleanup_lambda_failures",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 45,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_cleanup_scheduler_dlq",
+      "type": "aws_sqs_queue",
+      "name": "document_cleanup_scheduler_dlq",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 57,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.document_expiry",
+      "type": "aws_cloudwatch_log_group",
+      "name": "document_expiry",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 15,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_expiry_lambda_failures",
+      "type": "aws_sqs_queue",
+      "name": "document_expiry_lambda_failures",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 35,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_expiry_scheduler_dlq",
+      "type": "aws_sqs_queue",
+      "name": "document_expiry_scheduler_dlq",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.document_finalization",
+      "type": "aws_cloudwatch_log_group",
+      "name": "document_finalization",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 26,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_finalization_lambda_failures",
+      "type": "aws_sqs_queue",
+      "name": "document_finalization_lambda_failures",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 44,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_finalization_scheduler_dlq",
+      "type": "aws_sqs_queue",
+      "name": "document_finalization_scheduler_dlq",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 56,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.document_version_hygiene",
+      "type": "aws_cloudwatch_log_group",
+      "name": "document_version_hygiene",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 27,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_version_hygiene_lambda_failures",
+      "type": "aws_sqs_queue",
+      "name": "document_version_hygiene_lambda_failures",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 45,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_version_hygiene_scheduler_dlq",
+      "type": "aws_sqs_queue",
+      "name": "document_version_hygiene_scheduler_dlq",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 57,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.ecs_application",
+      "type": "aws_cloudwatch_log_group",
+      "name": "ecs_application",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 58,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.frontend",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 34,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.frontend",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 43,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.frontend",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.frontend",
+      "type": "aws_s3_bucket_versioning",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 69,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.frontend",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 82,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend",
+        "aws_s3_bucket_versioning.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.frontend",
+      "type": "aws_s3_bucket_policy",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 410,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_cloudfront_distribution.frontend",
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_cors_configuration.application_documents",
+      "type": "aws_s3_bucket_cors_configuration",
+      "name": "application_documents",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 446,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.identity_metadata",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 24,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.identity_metadata",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 33,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.identity_metadata",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 41,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.identity_metadata",
+      "type": "aws_s3_bucket_versioning",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 51,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.identity_metadata",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 59,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.identity_metadata",
+      "type": "aws_s3_bucket_policy",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 104,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata",
+        "aws_s3_bucket_public_access_block.identity_metadata",
+        "data.aws_iam_policy_document.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.jwks_sync",
+      "type": "aws_cloudwatch_log_group",
+      "name": "jwks_sync",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 121,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.jwks_sync_failures",
+      "type": "aws_sqs_queue",
+      "name": "jwks_sync_failures",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 138,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.jwks_scheduler_failures",
+      "type": "aws_sqs_queue",
+      "name": "jwks_scheduler_failures",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 221,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 25,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 35,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_versioning",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 44,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 64,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_policy",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 140,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts",
+        "data.aws_iam_policy_document.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.vpc_flow_logs",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 28,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.vpc_flow_logs",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 41,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.vpc_flow_logs",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.vpc_flow_logs",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 67,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.vpc_flow_logs",
+      "type": "aws_s3_bucket_policy",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 197,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs",
+        "aws_s3_bucket_public_access_block.vpc_flow_logs",
+        "data.aws_iam_policy_document.vpc_flow_logs_bucket"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.vpc_flow_logs",
+      "type": "aws_s3_bucket_versioning",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 210,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.s3_access_logs",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 30,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.s3_access_logs",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 44,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.s3_access_logs",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 57,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.s3_access_logs",
+      "type": "aws_s3_bucket_versioning",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 72,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.s3_access_logs",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 85,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.s3_access_logs",
+      "type": "aws_s3_bucket_policy",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 416,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_public_access_block.s3_access_logs",
+        "data.aws_iam_policy_document.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.application",
+      "type": "aws_s3_bucket_logging",
+      "name": "application",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 430,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.vpc_flow_logs",
+      "type": "aws_s3_bucket_logging",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 445,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket.vpc_flow_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.identity_metadata",
+      "type": "aws_s3_bucket_logging",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 460,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_logging",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 475,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.frontend",
+      "type": "aws_s3_bucket_logging",
+      "name": "frontend",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 490,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic.security_alerts",
+      "type": "aws_sns_topic",
+      "name": "security_alerts",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 15,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic_policy.security_alerts",
+      "type": "aws_sns_topic_policy",
+      "name": "security_alerts",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 71,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "data.aws_iam_policy_document.security_alerts_sns"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic_subscription.security_alerts_email",
+      "type": "aws_sns_topic_subscription",
+      "name": "security_alerts_email",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 80,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_sns_topic.security_alerts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.application",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 22,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.application",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 33,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.application",
+      "type": "aws_s3_bucket_versioning",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 43,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.application",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application",
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.application",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 68,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.application",
+      "type": "aws_s3_bucket_policy",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 167,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application",
+        "data.aws_iam_policy_document.application_bucket"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.waf",
+      "type": "aws_cloudwatch_log_group",
+      "name": "waf",
+      "file": "terraform/environments/dev/waf-logging.tf",
+      "line": 1,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.waf_logs"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "kind": "resource",
+      "address": "aws_lb.application",
+      "type": "aws_lb",
+      "name": "application",
+      "file": "terraform/environments/dev/alb.tf",
+      "line": 23,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs",
+        "aws_security_group.alb",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lb_target_group.application",
+      "type": "aws_lb_target_group",
+      "name": "application",
+      "file": "terraform/environments/dev/alb.tf",
+      "line": 66,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lb_listener.https",
+      "type": "aws_lb_listener",
+      "name": "https",
+      "file": "terraform/environments/dev/alb.tf",
+      "line": 98,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_lb.application",
+        "aws_lb_target_group.application",
+        "data.aws_acm_certificate.internal_alb"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_apigatewayv2_vpc_link.application",
+      "type": "aws_apigatewayv2_vpc_link",
+      "name": "application",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.api_gateway_vpc_link",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_rest_api.application",
+      "type": "aws_api_gateway_rest_api",
+      "name": "application",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 29,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_authorizer.cognito",
+      "type": "aws_api_gateway_authorizer",
+      "name": "cognito",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 53,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_rest_api.application",
+        "aws_cognito_user_pool.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_gateway_response.default_4xx",
+      "type": "aws_api_gateway_gateway_response",
+      "name": "default_4xx",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 67,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_gateway_response.default_5xx",
+      "type": "aws_api_gateway_gateway_response",
+      "name": "default_5xx",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 82,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_resource.proxy",
+      "type": "aws_api_gateway_resource",
+      "name": "proxy",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 102,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_request_validator.proxy",
+      "type": "aws_api_gateway_request_validator",
+      "name": "proxy",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 108,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_method.proxy",
+      "type": "aws_api_gateway_method",
+      "name": "proxy",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 120,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_authorizer.cognito",
+        "aws_api_gateway_request_validator.proxy",
+        "aws_api_gateway_resource.proxy",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_integration.proxy",
+      "type": "aws_api_gateway_integration",
+      "name": "proxy",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 139,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_method.proxy",
+        "aws_api_gateway_resource.proxy",
+        "aws_api_gateway_rest_api.application",
+        "aws_apigatewayv2_vpc_link.application",
+        "aws_lb.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_method.root",
+      "type": "aws_api_gateway_method",
+      "name": "root",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 172,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_authorizer.cognito",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_integration.root",
+      "type": "aws_api_gateway_integration",
+      "name": "root",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 189,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_method.root",
+        "aws_api_gateway_rest_api.application",
+        "aws_apigatewayv2_vpc_link.application",
+        "aws_lb.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_method.proxy_options",
+      "type": "aws_api_gateway_method",
+      "name": "proxy_options",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 215,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_resource.proxy",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_integration.proxy_options",
+      "type": "aws_api_gateway_integration",
+      "name": "proxy_options",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 225,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_method.proxy_options",
+        "aws_api_gateway_resource.proxy",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_method_response.proxy_options_200",
+      "type": "aws_api_gateway_method_response",
+      "name": "proxy_options_200",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 237,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_method.proxy_options",
+        "aws_api_gateway_resource.proxy",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_integration_response.proxy_options_200",
+      "type": "aws_api_gateway_integration_response",
+      "name": "proxy_options_200",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 250,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_method.proxy_options",
+        "aws_api_gateway_method_response.proxy_options_200",
+        "aws_api_gateway_resource.proxy",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_method.root_options",
+      "type": "aws_api_gateway_method",
+      "name": "root_options",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 268,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_integration.root_options",
+      "type": "aws_api_gateway_integration",
+      "name": "root_options",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 278,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_method.root_options",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_method_response.root_options_200",
+      "type": "aws_api_gateway_method_response",
+      "name": "root_options_200",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 290,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_method.root_options",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_integration_response.root_options_200",
+      "type": "aws_api_gateway_integration_response",
+      "name": "root_options_200",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 303,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_method.root_options",
+        "aws_api_gateway_method_response.root_options_200",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_deployment.application",
+      "type": "aws_api_gateway_deployment",
+      "name": "application",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 321,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_authorizer.cognito",
+        "aws_api_gateway_gateway_response.default_4xx",
+        "aws_api_gateway_gateway_response.default_5xx",
+        "aws_api_gateway_integration.proxy",
+        "aws_api_gateway_integration.proxy_options",
+        "aws_api_gateway_integration.root",
+        "aws_api_gateway_integration.root_options",
+        "aws_api_gateway_integration_response.proxy_options_200",
+        "aws_api_gateway_integration_response.root_options_200",
+        "aws_api_gateway_method.proxy",
+        "aws_api_gateway_method.proxy_options",
+        "aws_api_gateway_method.root",
+        "aws_api_gateway_method.root_options",
+        "aws_api_gateway_method_response.proxy_options_200",
+        "aws_api_gateway_method_response.root_options_200",
+        "aws_api_gateway_request_validator.proxy",
+        "aws_api_gateway_rest_api.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_stage.application",
+      "type": "aws_api_gateway_stage",
+      "name": "application",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 450,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_account.application",
+        "aws_api_gateway_deployment.application",
+        "aws_api_gateway_rest_api.application",
+        "aws_cloudwatch_log_group.api_gateway_access"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_method_settings.application",
+      "type": "aws_api_gateway_method_settings",
+      "name": "application",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 500,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_rest_api.application",
+        "aws_api_gateway_stage.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_wafv2_web_acl_association.api_gateway",
+      "type": "aws_wafv2_web_acl_association",
+      "name": "api_gateway",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 522,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_api_gateway_rest_api.application",
+        "aws_api_gateway_stage.application",
+        "aws_wafv2_web_acl.application",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.api_gateway_access",
+      "type": "aws_cloudwatch_log_group",
+      "name": "api_gateway_access",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 553,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.api_gateway_cloudwatch",
+      "type": "aws_iam_role",
+      "name": "api_gateway_cloudwatch",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 570,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_api_gateway_cloudwatch"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy_attachment.api_gateway_cloudwatch",
+      "type": "aws_iam_role_policy_attachment",
+      "name": "api_gateway_cloudwatch",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 596,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.api_gateway_cloudwatch"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_api_gateway_account.application",
+      "type": "aws_api_gateway_account",
+      "name": "application",
+      "file": "terraform/environments/dev/api-gateway.tf",
+      "line": 607,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_iam_role.api_gateway_cloudwatch",
+        "aws_iam_role_policy_attachment.api_gateway_cloudwatch"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_autoscaling_group.application",
+      "type": "aws_autoscaling_group",
+      "name": "application",
+      "file": "terraform/environments/dev/autoscaling.tf",
+      "line": 3,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_launch_template.application",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.cloudtrail",
+      "type": "aws_cloudwatch_log_group",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-cloudwatch.tf",
+      "line": 5,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.cloudtrail_cloudwatch",
+      "type": "aws_iam_role_policy",
+      "name": "cloudtrail_cloudwatch",
+      "file": "terraform/environments/dev/cloudtrail-cloudwatch.tf",
+      "line": 35,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.cloudtrail_cloudwatch"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_metric_filter.security",
+      "type": "aws_cloudwatch_log_metric_filter",
+      "name": "security",
+      "file": "terraform/environments/dev/cloudtrail-detections.tf",
+      "line": 107,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_group.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.security",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "security",
+      "file": "terraform/environments/dev/cloudtrail-detections.tf",
+      "line": 127,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sns_topic_policy.security_alerts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_key.cloudtrail",
+      "type": "aws_kms_key",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 188,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "data.aws_iam_policy_document.cloudtrail_kms"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_alias.cloudtrail",
+      "type": "aws_kms_alias",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 206,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic.cloudtrail",
+      "type": "aws_sns_topic",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-sns.tf",
+      "line": 5,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic_policy.cloudtrail",
+      "type": "aws_sns_topic_policy",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-sns.tf",
+      "line": 48,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_sns_topic.cloudtrail",
+        "data.aws_iam_policy_document.cloudtrail_sns"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic_subscription.cloudtrail_delivery_email",
+      "type": "aws_sns_topic_subscription",
+      "name": "cloudtrail_delivery_email",
+      "file": "terraform/environments/dev/cloudtrail-sns.tf",
+      "line": 57,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_sns_topic.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket.cloudtrail",
+      "type": "aws_s3_bucket",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.cloudtrail",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 27,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.cloudtrail",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 40,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.cloudtrail",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 52,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.cloudtrail",
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.cloudtrail",
+      "type": "aws_s3_bucket_versioning",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 67,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.cloudtrail",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 79,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.cloudtrail",
+      "type": "aws_s3_bucket_policy",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 202,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail",
+        "aws_s3_bucket_public_access_block.cloudtrail",
+        "data.aws_iam_policy_document.cloudtrail_bucket"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.cloudtrail",
+      "type": "aws_s3_bucket_logging",
+      "name": "cloudtrail",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 215,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.cloudtrail",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.cloudtrail_cloudwatch",
+      "type": "aws_iam_role",
+      "name": "cloudtrail_cloudwatch",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 50,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_cloudtrail_cloudwatch",
+        "data.aws_iam_policy_document.cloudtrail_assume_role"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudtrail.account",
+      "type": "aws_cloudtrail",
+      "name": "account",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 67,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_group.cloudtrail",
+        "aws_iam_role.cloudtrail_cloudwatch",
+        "aws_iam_role_policy.cloudtrail_cloudwatch",
+        "aws_kms_key.cloudtrail",
+        "aws_s3_bucket.cloudtrail",
+        "aws_s3_bucket_policy.cloudtrail",
+        "aws_sns_topic.cloudtrail",
+        "aws_sns_topic_policy.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cognito_user_pool.application",
+      "type": "aws_cognito_user_pool",
+      "name": "application",
+      "file": "terraform/environments/dev/cognito.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cognito_user_pool_client.browser_oidc",
+      "type": "aws_cognito_user_pool_client",
+      "name": "browser_oidc",
+      "file": "terraform/environments/dev/cognito.tf",
+      "line": 63,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cognito_resource_server.application_api",
+        "aws_cognito_user_pool.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cognito_user_pool_client.native_srp",
+      "type": "aws_cognito_user_pool_client",
+      "name": "native_srp",
+      "file": "terraform/environments/dev/cognito.tf",
+      "line": 134,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cognito_user_pool.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cognito_user_pool_domain.managed_login",
+      "type": "aws_cognito_user_pool_domain",
+      "name": "managed_login",
+      "file": "terraform/environments/dev/cognito.tf",
+      "line": 174,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cognito_user_pool.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cognito_managed_login_branding.browser",
+      "type": "aws_cognito_managed_login_branding",
+      "name": "browser",
+      "file": "terraform/environments/dev/cognito.tf",
+      "line": 185,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cognito_user_pool.application",
+        "aws_cognito_user_pool_client.browser_oidc"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cognito_resource_server.application_api",
+      "type": "aws_cognito_resource_server",
+      "name": "application_api",
+      "file": "terraform/environments/dev/cognito.tf",
+      "line": 227,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cognito_user_pool.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_launch_template.application",
+      "type": "aws_launch_template",
+      "name": "application",
+      "file": "terraform/environments/dev/compute.tf",
+      "line": 14,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_ecs_cluster.application",
+        "aws_iam_instance_profile.ec2_ssm",
+        "aws_security_group.app",
+        "data.aws_ssm_parameter.amazon_linux_2023"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.document_cleanup",
+      "type": "aws_cloudwatch_log_group",
+      "name": "document_cleanup",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 27,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_cleanup_lambda_failures",
+      "type": "aws_sqs_queue",
+      "name": "document_cleanup_lambda_failures",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 45,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_cleanup_scheduler_dlq",
+      "type": "aws_sqs_queue",
+      "name": "document_cleanup_scheduler_dlq",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 57,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.document_cleanup_lambda",
+      "type": "aws_iam_role",
+      "name": "document_cleanup_lambda",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 74,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_document_cleanup_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.document_cleanup_lambda",
+      "type": "aws_iam_role_policy",
+      "name": "document_cleanup_lambda",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 105,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.document_cleanup_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function.document_cleanup",
+      "type": "aws_lambda_function",
+      "name": "document_cleanup",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 115,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_group.document_cleanup",
+        "aws_dynamodb_table.submissions",
+        "aws_iam_role.document_cleanup_lambda",
+        "aws_iam_role_policy.document_cleanup_lambda",
+        "aws_lambda_code_signing_config.application",
+        "aws_s3_bucket.application",
+        "data.aws_s3_object.lambda_release_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function_event_invoke_config.document_cleanup",
+      "type": "aws_lambda_function_event_invoke_config",
+      "name": "document_cleanup",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 175,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_lambda_function.document_cleanup",
+        "aws_sqs_queue.document_cleanup_lambda_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.document_cleanup_scheduler",
+      "type": "aws_iam_role",
+      "name": "document_cleanup_scheduler",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 193,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_document_cleanup_scheduler",
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.document_cleanup_scheduler",
+      "type": "aws_iam_role_policy",
+      "name": "document_cleanup_scheduler",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 234,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.document_cleanup_scheduler"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_scheduler_schedule.document_cleanup",
+      "type": "aws_scheduler_schedule",
+      "name": "document_cleanup",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 245,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_iam_role.document_cleanup_scheduler",
+        "aws_iam_role_policy.document_cleanup_scheduler",
+        "aws_lambda_function.document_cleanup",
+        "aws_sqs_queue.document_cleanup_scheduler_dlq"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_cleanup_errors",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_cleanup_errors",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 285,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_lambda_function.document_cleanup",
+        "aws_sns_topic.security_alerts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_cleanup_lambda_dlq",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_cleanup_lambda_dlq",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 321,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.document_cleanup_lambda_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_cleanup_scheduler_dlq",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_cleanup_scheduler_dlq",
+      "file": "terraform/environments/dev/document-cleanup.tf",
+      "line": 357,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.document_cleanup_scheduler_dlq"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.document_expiry",
+      "type": "aws_cloudwatch_log_group",
+      "name": "document_expiry",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 15,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_expiry_lambda_failures",
+      "type": "aws_sqs_queue",
+      "name": "document_expiry_lambda_failures",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 35,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_expiry_scheduler_dlq",
+      "type": "aws_sqs_queue",
+      "name": "document_expiry_scheduler_dlq",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.document_expiry_lambda",
+      "type": "aws_iam_role",
+      "name": "document_expiry_lambda",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 73,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_document_expiry_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.document_expiry_lambda",
+      "type": "aws_iam_role_policy",
+      "name": "document_expiry_lambda",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 118,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.document_expiry_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function.document_expiry",
+      "type": "aws_lambda_function",
+      "name": "document_expiry",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 130,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_group.document_expiry",
+        "aws_dynamodb_table.submissions",
+        "aws_iam_role.document_expiry_lambda",
+        "aws_iam_role_policy.document_expiry_lambda",
+        "aws_lambda_code_signing_config.application",
+        "data.aws_s3_object.lambda_release_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function_event_invoke_config.document_expiry",
+      "type": "aws_lambda_function_event_invoke_config",
+      "name": "document_expiry",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 189,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_iam_role_policy.document_expiry_lambda",
+        "aws_lambda_function.document_expiry",
+        "aws_sqs_queue.document_expiry_lambda_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.document_expiry_scheduler",
+      "type": "aws_iam_role",
+      "name": "document_expiry_scheduler",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 211,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_document_expiry_scheduler",
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.document_expiry_scheduler",
+      "type": "aws_iam_role_policy",
+      "name": "document_expiry_scheduler",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 254,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.document_expiry_scheduler"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_scheduler_schedule.document_expiry",
+      "type": "aws_scheduler_schedule",
+      "name": "document_expiry",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 264,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_iam_role.document_expiry_scheduler",
+        "aws_iam_role_policy.document_expiry_scheduler",
+        "aws_lambda_function.document_expiry",
+        "aws_sqs_queue.document_expiry_scheduler_dlq"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_expiry_errors",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_expiry_errors",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 304,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_lambda_function.document_expiry",
+        "aws_sns_topic.security_alerts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_expiry_lambda_dlq",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_expiry_lambda_dlq",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 342,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.document_expiry_lambda_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_expiry_scheduler_dlq",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_expiry_scheduler_dlq",
+      "file": "terraform/environments/dev/document-expiry.tf",
+      "line": 380,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.document_expiry_scheduler_dlq"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.document_finalization",
+      "type": "aws_cloudwatch_log_group",
+      "name": "document_finalization",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 26,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_finalization_lambda_failures",
+      "type": "aws_sqs_queue",
+      "name": "document_finalization_lambda_failures",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 44,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_finalization_scheduler_dlq",
+      "type": "aws_sqs_queue",
+      "name": "document_finalization_scheduler_dlq",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 56,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.document_finalization_lambda",
+      "type": "aws_iam_role",
+      "name": "document_finalization_lambda",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 73,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_document_finalization_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.document_finalization_lambda",
+      "type": "aws_iam_role_policy",
+      "name": "document_finalization_lambda",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 104,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.document_finalization_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function.document_finalization",
+      "type": "aws_lambda_function",
+      "name": "document_finalization",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 114,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_group.document_finalization",
+        "aws_dynamodb_table.submissions",
+        "aws_iam_role.document_finalization_lambda",
+        "aws_iam_role_policy.document_finalization_lambda",
+        "aws_lambda_code_signing_config.application",
+        "aws_s3_bucket.application",
+        "data.aws_s3_object.lambda_release_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function_event_invoke_config.document_finalization",
+      "type": "aws_lambda_function_event_invoke_config",
+      "name": "document_finalization",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 173,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_lambda_function.document_finalization",
+        "aws_sqs_queue.document_finalization_lambda_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.document_finalization_scheduler",
+      "type": "aws_iam_role",
+      "name": "document_finalization_scheduler",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 191,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_document_finalization_scheduler",
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.document_finalization_scheduler",
+      "type": "aws_iam_role_policy",
+      "name": "document_finalization_scheduler",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 232,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.document_finalization_scheduler"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_scheduler_schedule.document_finalization",
+      "type": "aws_scheduler_schedule",
+      "name": "document_finalization",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 242,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_iam_role.document_finalization_scheduler",
+        "aws_iam_role_policy.document_finalization_scheduler",
+        "aws_lambda_function.document_finalization",
+        "aws_sqs_queue.document_finalization_scheduler_dlq"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_finalization_errors",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_finalization_errors",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 282,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_lambda_function.document_finalization",
+        "aws_sns_topic.security_alerts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_finalization_lambda_dlq",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_finalization_lambda_dlq",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 318,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.document_finalization_lambda_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_finalization_scheduler_dlq",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_finalization_scheduler_dlq",
+      "file": "terraform/environments/dev/document-finalization.tf",
+      "line": 354,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.document_finalization_scheduler_dlq"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.document_version_hygiene",
+      "type": "aws_cloudwatch_log_group",
+      "name": "document_version_hygiene",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 27,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_version_hygiene_lambda_failures",
+      "type": "aws_sqs_queue",
+      "name": "document_version_hygiene_lambda_failures",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 45,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.document_version_hygiene_scheduler_dlq",
+      "type": "aws_sqs_queue",
+      "name": "document_version_hygiene_scheduler_dlq",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 57,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.document_version_hygiene_lambda",
+      "type": "aws_iam_role",
+      "name": "document_version_hygiene_lambda",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 74,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_document_version_hygiene_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.document_version_hygiene_lambda",
+      "type": "aws_iam_role_policy",
+      "name": "document_version_hygiene_lambda",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 105,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.document_version_hygiene_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function.document_version_hygiene",
+      "type": "aws_lambda_function",
+      "name": "document_version_hygiene",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 115,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_group.document_version_hygiene",
+        "aws_dynamodb_table.submissions",
+        "aws_iam_role.document_version_hygiene_lambda",
+        "aws_iam_role_policy.document_version_hygiene_lambda",
+        "aws_lambda_code_signing_config.application",
+        "aws_s3_bucket.application",
+        "data.aws_s3_object.lambda_release_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function_event_invoke_config.document_version_hygiene",
+      "type": "aws_lambda_function_event_invoke_config",
+      "name": "document_version_hygiene",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 175,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_lambda_function.document_version_hygiene",
+        "aws_sqs_queue.document_version_hygiene_lambda_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.document_version_hygiene_scheduler",
+      "type": "aws_iam_role",
+      "name": "document_version_hygiene_scheduler",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 193,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_document_version_hygiene_scheduler",
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.document_version_hygiene_scheduler",
+      "type": "aws_iam_role_policy",
+      "name": "document_version_hygiene_scheduler",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 234,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.document_version_hygiene_scheduler"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_scheduler_schedule.document_version_hygiene",
+      "type": "aws_scheduler_schedule",
+      "name": "document_version_hygiene",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 244,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_iam_role.document_version_hygiene_scheduler",
+        "aws_iam_role_policy.document_version_hygiene_scheduler",
+        "aws_lambda_function.document_version_hygiene",
+        "aws_sqs_queue.document_version_hygiene_scheduler_dlq"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_version_hygiene_errors",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_version_hygiene_errors",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 284,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_lambda_function.document_version_hygiene",
+        "aws_sns_topic.security_alerts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_version_hygiene_lambda_dlq",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_version_hygiene_lambda_dlq",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 320,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.document_version_hygiene_lambda_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.document_version_hygiene_scheduler_dlq",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "document_version_hygiene_scheduler_dlq",
+      "file": "terraform/environments/dev/document-version-hygiene.tf",
+      "line": 356,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.document_version_hygiene_scheduler_dlq"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_dynamodb_table.submissions",
+      "type": "aws_dynamodb_table",
+      "name": "submissions",
+      "file": "terraform/environments/dev/dynamodb.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_dynamodb_table.tenant_memberships",
+      "type": "aws_dynamodb_table",
+      "name": "tenant_memberships",
+      "file": "terraform/environments/dev/dynamodb.tf",
+      "line": 238,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_dynamodb_table.audit_events",
+      "type": "aws_dynamodb_table",
+      "name": "audit_events",
+      "file": "terraform/environments/dev/dynamodb.tf",
+      "line": 310,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_dynamodb_table.tenants",
+      "type": "aws_dynamodb_table",
+      "name": "tenants",
+      "file": "terraform/environments/dev/dynamodb.tf",
+      "line": 374,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_ecr_repository.document_api",
+      "type": "aws_ecr_repository",
+      "name": "document_api",
+      "file": "terraform/environments/dev/ecr.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_ecr_lifecycle_policy.document_api",
+      "type": "aws_ecr_lifecycle_policy",
+      "name": "document_api",
+      "file": "terraform/environments/dev/ecr.tf",
+      "line": 32,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_ecr_repository.document_api"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.ec2_ecs_agent",
+      "type": "aws_iam_role_policy",
+      "name": "ec2_ecs_agent",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 231,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_ecr_repository.document_api",
+        "aws_ecs_cluster.application",
+        "aws_iam_role.ec2_ssm",
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_ecs_execution",
+      "type": "aws_iam_policy",
+      "name": "boundary_ecs_execution",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 323,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.ecs_task_execution",
+      "type": "aws_iam_role",
+      "name": "ecs_task_execution",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 334,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_ecs_execution"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.ecs_task_execution_permissions",
+      "type": "aws_iam_role_policy",
+      "name": "ecs_task_execution_permissions",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 357,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.ecs_task_execution"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_ecs_task",
+      "type": "aws_iam_policy",
+      "name": "boundary_ecs_task",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 367,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.ecs_task",
+      "type": "aws_iam_role",
+      "name": "ecs_task",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 378,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_ecs_task"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.ecs_application_permissions",
+      "type": "aws_iam_role_policy",
+      "name": "ecs_application_permissions",
+      "file": "terraform/environments/dev/ecs-iam.tf",
+      "line": 401,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.ecs_task"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_security_group.ecs_tasks",
+      "type": "aws_security_group",
+      "name": "ecs_tasks",
+      "file": "terraform/environments/dev/ecs-security-groups.tf",
+      "line": 2,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_ingress_rule.ecs_tasks_from_alb",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "ecs_tasks_from_alb",
+      "file": "terraform/environments/dev/ecs-security-groups.tf",
+      "line": 20,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.alb",
+        "aws_security_group.ecs_tasks"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_egress_rule.ecs_tasks_to_s3",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "ecs_tasks_to_s3",
+      "file": "terraform/environments/dev/ecs-security-groups.tf",
+      "line": 30,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ecs_tasks",
+        "aws_vpc_endpoint.s3"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_egress_rule.ecs_tasks_to_dynamodb",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "ecs_tasks_to_dynamodb",
+      "file": "terraform/environments/dev/ecs-security-groups.tf",
+      "line": 40,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ecs_tasks",
+        "aws_vpc_endpoint.dynamodb"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_secretsmanager_secret.ecs_tls",
+      "type": "aws_secretsmanager_secret",
+      "name": "ecs_tls",
+      "file": "terraform/environments/dev/ecs-tls.tf",
+      "line": 7,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.ecs_tls"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_security_group.ecs_endpoints",
+      "type": "aws_security_group",
+      "name": "ecs_endpoints",
+      "file": "terraform/environments/dev/ecs-vpc-endpoints.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_ingress_rule.ecs_endpoints_from_hosts",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "ecs_endpoints_from_hosts",
+      "file": "terraform/environments/dev/ecs-vpc-endpoints.tf",
+      "line": 19,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.app",
+        "aws_security_group.ecs_endpoints"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_egress_rule.app_to_ecs_endpoints",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "app_to_ecs_endpoints",
+      "file": "terraform/environments/dev/ecs-vpc-endpoints.tf",
+      "line": 29,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.app",
+        "aws_security_group.ecs_endpoints"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.ecs",
+      "type": "aws_vpc_endpoint",
+      "name": "ecs",
+      "file": "terraform/environments/dev/ecs-vpc-endpoints.tf",
+      "line": 39,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ecs_endpoints",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.ecs_agent",
+      "type": "aws_vpc_endpoint",
+      "name": "ecs_agent",
+      "file": "terraform/environments/dev/ecs-vpc-endpoints.tf",
+      "line": 57,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ecs_endpoints",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.ecs_telemetry",
+      "type": "aws_vpc_endpoint",
+      "name": "ecs_telemetry",
+      "file": "terraform/environments/dev/ecs-vpc-endpoints.tf",
+      "line": 75,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ecs_endpoints",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.logs",
+      "type": "aws_vpc_endpoint",
+      "name": "logs",
+      "file": "terraform/environments/dev/ecs-vpc-endpoints.tf",
+      "line": 93,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ecs_endpoints",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.secretsmanager",
+      "type": "aws_vpc_endpoint",
+      "name": "secretsmanager",
+      "file": "terraform/environments/dev/ecs-vpc-endpoints.tf",
+      "line": 111,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ecs_endpoints",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_ecs_cluster.application",
+      "type": "aws_ecs_cluster",
+      "name": "application",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 1,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_ecs_capacity_provider.application",
+      "type": "aws_ecs_capacity_provider",
+      "name": "application",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 19,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_autoscaling_group.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_ecs_cluster_capacity_providers.application",
+      "type": "aws_ecs_cluster_capacity_providers",
+      "name": "application",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 44,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_ecs_capacity_provider.application",
+        "aws_ecs_cluster.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.ecs_application",
+      "type": "aws_cloudwatch_log_group",
+      "name": "ecs_application",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 58,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_ecs_task_definition.application",
+      "type": "aws_ecs_task_definition",
+      "name": "application",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 160,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_group.ecs_application",
+        "aws_iam_role.ecs_task",
+        "aws_iam_role.ecs_task_execution"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_ecs_service.application",
+      "type": "aws_ecs_service",
+      "name": "application",
+      "file": "terraform/environments/dev/ecs.tf",
+      "line": 183,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_ecs_capacity_provider.application",
+        "aws_ecs_cluster.application",
+        "aws_ecs_cluster_capacity_providers.application",
+        "aws_ecs_task_definition.application",
+        "aws_lb_listener.https",
+        "aws_lb_target_group.application",
+        "aws_security_group.ecs_tasks",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc_endpoint.ecs",
+        "aws_vpc_endpoint.ecs_agent",
+        "aws_vpc_endpoint.ecs_telemetry",
+        "aws_vpc_endpoint.logs",
+        "aws_vpc_endpoint.secretsmanager"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket.frontend",
+      "type": "aws_s3_bucket",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 17,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "data.aws_caller_identity.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.frontend",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 34,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.frontend",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 43,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.frontend",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.frontend",
+      "type": "aws_s3_bucket_versioning",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 69,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.frontend",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 82,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend",
+        "aws_s3_bucket_versioning.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudfront_origin_access_control.frontend",
+      "type": "aws_cloudfront_origin_access_control",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 121,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudfront_function.frontend_spa",
+      "type": "aws_cloudfront_function",
+      "name": "frontend_spa",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 135,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudfront_cache_policy.frontend_html",
+      "type": "aws_cloudfront_cache_policy",
+      "name": "frontend_html",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 150,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudfront_cache_policy.frontend_assets",
+      "type": "aws_cloudfront_cache_policy",
+      "name": "frontend_assets",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 177,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudfront_response_headers_policy.frontend",
+      "type": "aws_cloudfront_response_headers_policy",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 208,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudfront_distribution.frontend",
+      "type": "aws_cloudfront_distribution",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 272,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudfront_cache_policy.frontend_assets",
+        "aws_cloudfront_cache_policy.frontend_html",
+        "aws_cloudfront_function.frontend_spa",
+        "aws_cloudfront_origin_access_control.frontend",
+        "aws_cloudfront_response_headers_policy.frontend",
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_delivery_source.frontend",
+      "type": "aws_cloudwatch_log_delivery_source",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 350,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudfront_distribution.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_delivery_destination.frontend",
+      "type": "aws_cloudwatch_log_delivery_destination",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 362,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_delivery.frontend",
+      "type": "aws_cloudwatch_log_delivery",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 376,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_delivery_destination.frontend",
+        "aws_cloudwatch_log_delivery_source.frontend",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.frontend",
+      "type": "aws_s3_bucket_policy",
+      "name": "frontend",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 410,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_cloudfront_distribution.frontend",
+        "aws_s3_bucket.frontend"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_cors_configuration.application_documents",
+      "type": "aws_s3_bucket_cors_configuration",
+      "name": "application_documents",
+      "file": "terraform/environments/dev/frontend-hosting.tf",
+      "line": 446,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.github_backend_image_publish_boundary",
+      "type": "aws_iam_policy",
+      "name": "github_backend_image_publish_boundary",
+      "file": "terraform/environments/dev/github-backend-image-publishing-iam.tf",
+      "line": 39,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.github_backend_image_publish",
+      "type": "aws_iam_role",
+      "name": "github_backend_image_publish",
+      "file": "terraform/environments/dev/github-backend-image-publishing-iam.tf",
+      "line": 54,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_openid_connect_provider.github_actions",
+        "aws_iam_policy.github_backend_image_publish_boundary"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.github_backend_image_publish",
+      "type": "aws_iam_role_policy",
+      "name": "github_backend_image_publish",
+      "file": "terraform/environments/dev/github-backend-image-publishing-iam.tf",
+      "line": 93,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.github_backend_image_publish"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_openid_connect_provider.github_actions",
+      "type": "aws_iam_openid_connect_provider",
+      "name": "github_actions",
+      "file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+      "line": 27,
+      "proposed_stage": "oidc-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.github_frontend_deploy_boundary",
+      "type": "aws_iam_policy",
+      "name": "github_frontend_deploy_boundary",
+      "file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+      "line": 46,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.github_frontend_deploy",
+      "type": "aws_iam_role",
+      "name": "github_frontend_deploy",
+      "file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+      "line": 86,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_openid_connect_provider.github_actions",
+        "aws_iam_policy.github_frontend_deploy_boundary"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.github_frontend_deploy",
+      "type": "aws_iam_role_policy",
+      "name": "github_frontend_deploy",
+      "file": "terraform/environments/dev/github-frontend-deployment-iam.tf",
+      "line": 123,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.github_frontend_deploy"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.github_lambda_signing_boundary",
+      "type": "aws_iam_policy",
+      "name": "github_lambda_signing_boundary",
+      "file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "line": 79,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.github_lambda_signing",
+      "type": "aws_iam_role",
+      "name": "github_lambda_signing",
+      "file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "line": 94,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_openid_connect_provider.github_actions",
+        "aws_iam_policy.github_lambda_signing_boundary"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.github_lambda_signing",
+      "type": "aws_iam_role_policy",
+      "name": "github_lambda_signing",
+      "file": "terraform/environments/dev/github-lambda-signing-iam.tf",
+      "line": 133,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.github_lambda_signing"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.ec2_ssm",
+      "type": "aws_iam_role",
+      "name": "ec2_ssm",
+      "file": "terraform/environments/dev/iam-ec2.tf",
+      "line": 5,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_ec2_ssm"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy_attachment.ec2_ssm_core",
+      "type": "aws_iam_role_policy_attachment",
+      "name": "ec2_ssm_core",
+      "file": "terraform/environments/dev/iam-ec2.tf",
+      "line": 38,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.ec2_ssm"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_instance_profile.ec2_ssm",
+      "type": "aws_iam_instance_profile",
+      "name": "ec2_ssm",
+      "file": "terraform/environments/dev/iam-ec2.tf",
+      "line": 49,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.ec2_ssm"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_api_gateway_cloudwatch",
+      "type": "aws_iam_policy",
+      "name": "boundary_api_gateway_cloudwatch",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 4,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": [
+        "aws_cloudwatch_log_group.api_gateway_access",
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_cloudtrail_cloudwatch",
+      "type": "aws_iam_policy",
+      "name": "boundary_cloudtrail_cloudwatch",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 20,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_document_cleanup_lambda",
+      "type": "aws_iam_policy",
+      "name": "boundary_document_cleanup_lambda",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 32,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_document_cleanup_scheduler",
+      "type": "aws_iam_policy",
+      "name": "boundary_document_cleanup_scheduler",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 44,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_document_expiry_lambda",
+      "type": "aws_iam_policy",
+      "name": "boundary_document_expiry_lambda",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 56,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_document_expiry_scheduler",
+      "type": "aws_iam_policy",
+      "name": "boundary_document_expiry_scheduler",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 68,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_document_finalization_lambda",
+      "type": "aws_iam_policy",
+      "name": "boundary_document_finalization_lambda",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 80,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_document_finalization_scheduler",
+      "type": "aws_iam_policy",
+      "name": "boundary_document_finalization_scheduler",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 92,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_document_version_hygiene_lambda",
+      "type": "aws_iam_policy",
+      "name": "boundary_document_version_hygiene_lambda",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 104,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_document_version_hygiene_scheduler",
+      "type": "aws_iam_policy",
+      "name": "boundary_document_version_hygiene_scheduler",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 116,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_ec2_ssm",
+      "type": "aws_iam_policy",
+      "name": "boundary_ec2_ssm",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 128,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_jwks_scheduler",
+      "type": "aws_iam_policy",
+      "name": "boundary_jwks_scheduler",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 140,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_jwks_sync_lambda",
+      "type": "aws_iam_policy",
+      "name": "boundary_jwks_sync_lambda",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 152,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_policy.boundary_tenant_admin_provisioner",
+      "type": "aws_iam_policy",
+      "name": "boundary_tenant_admin_provisioner",
+      "file": "terraform/environments/dev/iam-permissions-boundaries.tf",
+      "line": 164,
+      "proposed_stage": "boundary-administration",
+      "classification_confidence": "high",
+      "references": [
+        "data.aws_iam_policy_document.tenant_admin_provisioner"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_dynamodb_table.invitations",
+      "type": "aws_dynamodb_table",
+      "name": "invitations",
+      "file": "terraform/environments/dev/invitations.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket.identity_metadata",
+      "type": "aws_s3_bucket",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.identity_metadata",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 24,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.identity_metadata",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 33,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.identity_metadata",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 41,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.identity_metadata",
+      "type": "aws_s3_bucket_versioning",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 51,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.identity_metadata",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 59,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.identity_metadata",
+      "type": "aws_s3_bucket_policy",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 104,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata",
+        "aws_s3_bucket_public_access_block.identity_metadata",
+        "data.aws_iam_policy_document.identity_metadata"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.jwks_sync",
+      "type": "aws_cloudwatch_log_group",
+      "name": "jwks_sync",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 121,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.jwks_sync_failures",
+      "type": "aws_sqs_queue",
+      "name": "jwks_sync_failures",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 138,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.jwks_sync_lambda",
+      "type": "aws_iam_role",
+      "name": "jwks_sync_lambda",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 177,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_jwks_sync_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.jwks_sync_lambda",
+      "type": "aws_iam_role_policy",
+      "name": "jwks_sync_lambda",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 210,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.jwks_sync_lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sqs_queue.jwks_scheduler_failures",
+      "type": "aws_sqs_queue",
+      "name": "jwks_scheduler_failures",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 221,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function.jwks_sync",
+      "type": "aws_lambda_function",
+      "name": "jwks_sync",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 241,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_group.jwks_sync",
+        "aws_cognito_user_pool.application",
+        "aws_iam_role.jwks_sync_lambda",
+        "aws_iam_role_policy.jwks_sync_lambda",
+        "aws_lambda_code_signing_config.application",
+        "aws_s3_bucket.identity_metadata",
+        "data.aws_s3_object.lambda_release_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_function_event_invoke_config.jwks_sync",
+      "type": "aws_lambda_function_event_invoke_config",
+      "name": "jwks_sync",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 298,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_iam_role_policy.jwks_sync_lambda",
+        "aws_lambda_function.jwks_sync",
+        "aws_sqs_queue.jwks_sync_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.jwks_scheduler",
+      "type": "aws_iam_role",
+      "name": "jwks_scheduler",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 320,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_jwks_scheduler",
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.jwks_scheduler",
+      "type": "aws_iam_role_policy",
+      "name": "jwks_scheduler",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 358,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.jwks_scheduler"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_scheduler_schedule.jwks_sync",
+      "type": "aws_scheduler_schedule",
+      "name": "jwks_sync",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 369,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_iam_role.jwks_scheduler",
+        "aws_iam_role_policy.jwks_scheduler",
+        "aws_lambda_function.jwks_sync",
+        "aws_sqs_queue.jwks_scheduler_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.jwks_sync_errors",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "jwks_sync_errors",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 409,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_lambda_function.jwks_sync",
+        "aws_sns_topic.security_alerts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.jwks_sync_lambda_dlq",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "jwks_sync_lambda_dlq",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 446,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.jwks_sync_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.jwks_scheduler_dlq_messages",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "jwks_scheduler_dlq_messages",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 483,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "aws_sqs_queue.jwks_scheduler_failures"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_metric_alarm.jwks_stale",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "jwks_stale",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 521,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cognito_user_pool.application",
+        "aws_sns_topic.security_alerts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_key.application",
+      "type": "aws_kms_key",
+      "name": "application",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 120,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "data.aws_iam_policy_document.application_kms"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_alias.application",
+      "type": "aws_kms_alias",
+      "name": "application",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 134,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_key.application_logs",
+      "type": "aws_kms_key",
+      "name": "application_logs",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 237,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "data.aws_iam_policy_document.application_logs_kms"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_alias.application_logs",
+      "type": "aws_kms_alias",
+      "name": "application_logs",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 252,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.application_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_key.ecs_tls",
+      "type": "aws_kms_key",
+      "name": "ecs_tls",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 289,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "data.aws_iam_policy_document.ecs_tls_kms"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_alias.ecs_tls",
+      "type": "aws_kms_alias",
+      "name": "ecs_tls",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 303,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.ecs_tls"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket.lambda_signing_artifacts",
+      "type": "aws_s3_bucket",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "data.aws_caller_identity.current"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 25,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 35,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_versioning",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 44,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 64,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_policy",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 140,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts",
+        "data.aws_iam_policy_document.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_signer_signing_profile.lambda",
+      "type": "aws_signer_signing_profile",
+      "name": "lambda",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 150,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_lambda_code_signing_config.application",
+      "type": "aws_lambda_code_signing_config",
+      "name": "application",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 172,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_signer_signing_profile.lambda"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket.vpc_flow_logs",
+      "type": "aws_s3_bucket",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.vpc_flow_logs",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 28,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.vpc_flow_logs",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 41,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.vpc_flow_logs",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.vpc_flow_logs",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 67,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.vpc_flow_logs",
+      "type": "aws_s3_bucket_policy",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 197,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs",
+        "aws_s3_bucket_public_access_block.vpc_flow_logs",
+        "data.aws_iam_policy_document.vpc_flow_logs_bucket"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.vpc_flow_logs",
+      "type": "aws_s3_bucket_versioning",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 210,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc.main",
+      "type": "aws_vpc",
+      "name": "main",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_internet_gateway.main",
+      "type": "aws_internet_gateway",
+      "name": "main",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 22,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_subnet.public_a",
+      "type": "aws_subnet",
+      "name": "public_a",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 34,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_subnet.public_b",
+      "type": "aws_subnet",
+      "name": "public_b",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 46,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_subnet.private_a",
+      "type": "aws_subnet",
+      "name": "private_a",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 62,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_subnet.private_b",
+      "type": "aws_subnet",
+      "name": "private_b",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 74,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_route_table.public",
+      "type": "aws_route_table",
+      "name": "public",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 90,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_internet_gateway.main",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_route_table.private",
+      "type": "aws_route_table",
+      "name": "private",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 107,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_route_table_association.public_a",
+      "type": "aws_route_table_association",
+      "name": "public_a",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 119,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_route_table.public",
+        "aws_subnet.public_a"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_route_table_association.public_b",
+      "type": "aws_route_table_association",
+      "name": "public_b",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 124,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_route_table.public",
+        "aws_subnet.public_b"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_route_table_association.private_a",
+      "type": "aws_route_table_association",
+      "name": "private_a",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 133,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_route_table.private",
+        "aws_subnet.private_a"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_route_table_association.private_b",
+      "type": "aws_route_table_association",
+      "name": "private_b",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 138,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_route_table.private",
+        "aws_subnet.private_b"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_default_security_group.default",
+      "type": "aws_default_security_group",
+      "name": "default",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 169,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_flow_log.main",
+      "type": "aws_flow_log",
+      "name": "main",
+      "file": "terraform/environments/dev/network.tf",
+      "line": 182,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs",
+        "aws_s3_bucket_policy.vpc_flow_logs",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket.s3_access_logs",
+      "type": "aws_s3_bucket",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.s3_access_logs",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 30,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.s3_access_logs",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 44,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.s3_access_logs",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 57,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.s3_access_logs",
+      "type": "aws_s3_bucket_versioning",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 72,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.s3_access_logs",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 85,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.s3_access_logs",
+      "type": "aws_s3_bucket_policy",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 416,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_public_access_block.s3_access_logs",
+        "data.aws_iam_policy_document.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.application",
+      "type": "aws_s3_bucket_logging",
+      "name": "application",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 430,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.vpc_flow_logs",
+      "type": "aws_s3_bucket_logging",
+      "name": "vpc_flow_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 445,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket.vpc_flow_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.identity_metadata",
+      "type": "aws_s3_bucket_logging",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 460,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.identity_metadata",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.lambda_signing_artifacts",
+      "type": "aws_s3_bucket_logging",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 475,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_logging.frontend",
+      "type": "aws_s3_bucket_logging",
+      "name": "frontend",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 490,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.frontend",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket_policy.s3_access_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic.security_alerts",
+      "type": "aws_sns_topic",
+      "name": "security_alerts",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 15,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.cloudtrail"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic_policy.security_alerts",
+      "type": "aws_sns_topic_policy",
+      "name": "security_alerts",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 71,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "data.aws_iam_policy_document.security_alerts_sns"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_sns_topic_subscription.security_alerts_email",
+      "type": "aws_sns_topic_subscription",
+      "name": "security_alerts_email",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 80,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_sns_topic.security_alerts"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_security_group.alb",
+      "type": "aws_security_group",
+      "name": "alb",
+      "file": "terraform/environments/dev/security-groups.tf",
+      "line": 5,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_security_group.app",
+      "type": "aws_security_group",
+      "name": "app",
+      "file": "terraform/environments/dev/security-groups.tf",
+      "line": 28,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_security_group.api_gateway_vpc_link",
+      "type": "aws_security_group",
+      "name": "api_gateway_vpc_link",
+      "file": "terraform/environments/dev/security-groups.tf",
+      "line": 51,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_egress_rule.vpc_link_to_alb",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "vpc_link_to_alb",
+      "file": "terraform/environments/dev/security-groups.tf",
+      "line": 74,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.alb",
+        "aws_security_group.api_gateway_vpc_link"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_ingress_rule.alb_from_vpc_link",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "alb_from_vpc_link",
+      "file": "terraform/environments/dev/security-groups.tf",
+      "line": 90,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.alb",
+        "aws_security_group.api_gateway_vpc_link"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_egress_rule.alb_to_ecs_tasks",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "alb_to_ecs_tasks",
+      "file": "terraform/environments/dev/security-groups.tf",
+      "line": 107,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.alb",
+        "aws_security_group.ecs_tasks"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket.application",
+      "type": "aws_s3_bucket",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 2,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": []
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_public_access_block.application",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 22,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_ownership_controls.application",
+      "type": "aws_s3_bucket_ownership_controls",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 33,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_versioning.application",
+      "type": "aws_s3_bucket_versioning",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 43,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.application",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 53,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.application",
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_lifecycle_configuration.application",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 68,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_s3_bucket_policy.application",
+      "type": "aws_s3_bucket_policy",
+      "name": "application",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 167,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_s3_bucket.application",
+        "data.aws_iam_policy_document.application_bucket"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role.tenant_admin_provisioner",
+      "type": "aws_iam_role",
+      "name": "tenant_admin_provisioner",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 21,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_policy.boundary_tenant_admin_provisioner",
+        "data.aws_iam_policy_document.tenant_admin_provisioner_trust"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_iam_role_policy.tenant_admin_provisioner",
+      "type": "aws_iam_role_policy",
+      "name": "tenant_admin_provisioner",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 166,
+      "proposed_stage": "iam-governance",
+      "classification_confidence": "high",
+      "references": [
+        "aws_iam_role.tenant_admin_provisioner",
+        "data.aws_iam_policy_document.tenant_admin_provisioner"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_security_group.ssm_endpoints",
+      "type": "aws_security_group",
+      "name": "ssm_endpoints",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 3,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_ingress_rule.ssm_from_app",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "ssm_from_app",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 20,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.app",
+        "aws_security_group.ssm_endpoints"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_egress_rule.app_to_ssm",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "app_to_ssm",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 34,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.app",
+        "aws_security_group.ssm_endpoints"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.ssm",
+      "type": "aws_vpc_endpoint",
+      "name": "ssm",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 48,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ssm_endpoints",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.ssmmessages",
+      "type": "aws_vpc_endpoint",
+      "name": "ssmmessages",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 69,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ssm_endpoints",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.s3",
+      "type": "aws_vpc_endpoint",
+      "name": "s3",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 90,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_iam_role.ecs_task",
+        "aws_route_table.private",
+        "aws_s3_bucket.application",
+        "aws_s3_bucket.identity_metadata",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_egress_rule.app_to_s3",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "app_to_s3",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 157,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.app",
+        "aws_vpc_endpoint.s3"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.dynamodb",
+      "type": "aws_vpc_endpoint",
+      "name": "dynamodb",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 171,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_dynamodb_table.audit_events",
+        "aws_dynamodb_table.invitations",
+        "aws_dynamodb_table.submissions",
+        "aws_dynamodb_table.tenant_memberships",
+        "aws_dynamodb_table.tenants",
+        "aws_iam_role.ecs_task",
+        "aws_route_table.private",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_egress_rule.app_to_dynamodb",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "app_to_dynamodb",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 364,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.app",
+        "aws_vpc_endpoint.dynamodb"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_security_group.ecr_endpoints",
+      "type": "aws_security_group",
+      "name": "ecr_endpoints",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 380,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_ingress_rule.ecr_from_app",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "ecr_from_app",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 399,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.app",
+        "aws_security_group.ecr_endpoints"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_security_group_egress_rule.app_to_ecr",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "app_to_ecr",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 415,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.app",
+        "aws_security_group.ecr_endpoints"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.ecr_api",
+      "type": "aws_vpc_endpoint",
+      "name": "ecr_api",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 431,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ecr_endpoints",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_vpc_endpoint.ecr_dkr",
+      "type": "aws_vpc_endpoint",
+      "name": "ecr_dkr",
+      "file": "terraform/environments/dev/vpc-endpoints.tf",
+      "line": 454,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_security_group.ecr_endpoints",
+        "aws_subnet.private_a",
+        "aws_subnet.private_b",
+        "aws_vpc.main"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_key.waf_logs",
+      "type": "aws_kms_key",
+      "name": "waf_logs",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 94,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "data.aws_iam_policy_document.waf_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_kms_alias.waf_logs",
+      "type": "aws_kms_alias",
+      "name": "waf_logs",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 111,
+      "proposed_stage": "foundation",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_kms_key.waf_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_cloudwatch_log_group.waf",
+      "type": "aws_cloudwatch_log_group",
+      "name": "waf",
+      "file": "terraform/environments/dev/waf-logging.tf",
+      "line": 1,
+      "proposed_stage": "REVIEW_REQUIRED",
+      "classification_confidence": "low",
+      "references": [
+        "aws_kms_key.waf_logs"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_wafv2_web_acl_logging_configuration.application",
+      "type": "aws_wafv2_web_acl_logging_configuration",
+      "name": "application",
+      "file": "terraform/environments/dev/waf-logging.tf",
+      "line": 13,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": [
+        "aws_cloudwatch_log_group.waf",
+        "aws_wafv2_web_acl.application"
+      ]
+    },
+    {
+      "kind": "resource",
+      "address": "aws_wafv2_web_acl.application",
+      "type": "aws_wafv2_web_acl",
+      "name": "application",
+      "file": "terraform/environments/dev/waf.tf",
+      "line": 1,
+      "proposed_stage": "workloads",
+      "classification_confidence": "medium",
+      "references": []
+    }
+  ],
+  "data_sources": [
+    {
+      "kind": "data",
+      "address": "data.aws_acm_certificate.internal_alb",
+      "type": "aws_acm_certificate",
+      "name": "internal_alb",
+      "file": "terraform/environments/dev/alb.tf",
+      "line": 7,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": []
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.cloudtrail_kms",
+      "type": "aws_iam_policy_document",
+      "name": "cloudtrail_kms",
+      "file": "terraform/environments/dev/cloudtrail-kms.tf",
+      "line": 5,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.cloudtrail_sns",
+      "type": "aws_iam_policy_document",
+      "name": "cloudtrail_sns",
+      "file": "terraform/environments/dev/cloudtrail-sns.tf",
+      "line": 22,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_sns_topic.cloudtrail"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.cloudtrail_bucket",
+      "type": "aws_iam_policy_document",
+      "name": "cloudtrail_bucket",
+      "file": "terraform/environments/dev/cloudtrail-storage.tf",
+      "line": 106,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_s3_bucket.cloudtrail",
+        "data.aws_caller_identity.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.cloudtrail_assume_role",
+      "type": "aws_iam_policy_document",
+      "name": "cloudtrail_assume_role",
+      "file": "terraform/environments/dev/cloudtrail.tf",
+      "line": 21,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "data.aws_caller_identity.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_ssm_parameter.amazon_linux_2023",
+      "type": "aws_ssm_parameter",
+      "name": "amazon_linux_2023",
+      "file": "terraform/environments/dev/compute.tf",
+      "line": 5,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": []
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.identity_metadata",
+      "type": "aws_iam_policy_document",
+      "name": "identity_metadata",
+      "file": "terraform/environments/dev/jwks-sync.tf",
+      "line": 79,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_s3_bucket.identity_metadata"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.application_kms",
+      "type": "aws_iam_policy_document",
+      "name": "application_kms",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 2,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.application_logs_kms",
+      "type": "aws_iam_policy_document",
+      "name": "application_logs_kms",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 145,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.ecs_tls_kms",
+      "type": "aws_iam_policy_document",
+      "name": "ecs_tls_kms",
+      "file": "terraform/environments/dev/kms.tf",
+      "line": 267,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.lambda_signing_artifacts",
+      "type": "aws_iam_policy_document",
+      "name": "lambda_signing_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 114,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_s3_object.lambda_release_artifacts",
+      "type": "aws_s3_object",
+      "name": "lambda_release_artifacts",
+      "file": "terraform/environments/dev/lambda-code-signing.tf",
+      "line": 247,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_s3_bucket.lambda_signing_artifacts",
+        "aws_signer_signing_profile.lambda",
+        "data.aws_caller_identity.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_partition.current",
+      "type": "aws_partition",
+      "name": "current",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 94,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": []
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.vpc_flow_logs_bucket",
+      "type": "aws_iam_policy_document",
+      "name": "vpc_flow_logs_bucket",
+      "file": "terraform/environments/dev/logging.tf",
+      "line": 96,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_s3_bucket.vpc_flow_logs",
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_caller_identity.current",
+      "type": "aws_caller_identity",
+      "name": "current",
+      "file": "terraform/environments/dev/main.tf",
+      "line": 16,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": []
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_region.current",
+      "type": "aws_region",
+      "name": "current",
+      "file": "terraform/environments/dev/main.tf",
+      "line": 18,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": []
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.s3_access_logs",
+      "type": "aws_iam_policy_document",
+      "name": "s3_access_logs",
+      "file": "terraform/environments/dev/s3-access-logging.tf",
+      "line": 113,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_cloudwatch_log_delivery_source.frontend",
+        "aws_s3_bucket.application",
+        "aws_s3_bucket.cloudtrail",
+        "aws_s3_bucket.frontend",
+        "aws_s3_bucket.identity_metadata",
+        "aws_s3_bucket.lambda_signing_artifacts",
+        "aws_s3_bucket.s3_access_logs",
+        "aws_s3_bucket.vpc_flow_logs",
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.security_alerts_sns",
+      "type": "aws_iam_policy_document",
+      "name": "security_alerts_sns",
+      "file": "terraform/environments/dev/security-alerts-sns.tf",
+      "line": 32,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_sns_topic.security_alerts",
+        "data.aws_caller_identity.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.application_bucket",
+      "type": "aws_iam_policy_document",
+      "name": "application_bucket",
+      "file": "terraform/environments/dev/storage.tf",
+      "line": 84,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_kms_key.application",
+        "aws_s3_bucket.application"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.tenant_admin_provisioner_trust",
+      "type": "aws_iam_policy_document",
+      "name": "tenant_admin_provisioner_trust",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 5,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.tenant_admin_provisioner",
+      "type": "aws_iam_policy_document",
+      "name": "tenant_admin_provisioner",
+      "file": "terraform/environments/dev/tenant-admin-provisioning-iam.tf",
+      "line": 41,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "aws_cognito_user_pool.application",
+        "aws_dynamodb_table.audit_events",
+        "aws_dynamodb_table.tenant_memberships",
+        "aws_kms_key.application",
+        "data.aws_caller_identity.current",
+        "data.aws_region.current"
+      ]
+    },
+    {
+      "kind": "data",
+      "address": "data.aws_iam_policy_document.waf_logs",
+      "type": "aws_iam_policy_document",
+      "name": "waf_logs",
+      "file": "terraform/environments/dev/waf-logging-kms.tf",
+      "line": 5,
+      "proposed_stage": "data-only",
+      "classification_confidence": "not-applicable",
+      "references": [
+        "data.aws_caller_identity.current",
+        "data.aws_partition.current",
+        "data.aws_region.current"
+      ]
+    }
+  ],
+  "parse_errors": []
+}

@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "release_id": "test-release-001",
+  "account_id": "117088935455",
+  "region": "ap-south-1",
+  "signing_profile_version_arn": "arn:aws:signer:ap-south-1:117088935455:/signing-profiles/cloudsec_lambda_test/TESTVERSION",
+  "artifacts": {
+    "document_expiry": {
+      "bucket": "cloudsec-lambda-signing-test",
+      "key": "signed/document-expiry/test-release-001/a1b2c3d4-1111-4111-8111-111111111111.zip",
+      "version_id": "test-signed-version-001",
+      "source_object_version_id": "test-source-version-document_expiry",
+      "source_sha256": "6d1856fd17838f2d98037ea20c076dc97f2eafe4e2a52b08339a291939ec1e20",
+      "signed_sha256": "c099e41d78a6ea5a650e506ad107b2d65fe4ebd6a14e971272e4e64a81e53a03",
+      "source_code_hash": "wJnkHXim6lplDlBq0Qey1l/k69ahTpcScuTmSoHlOgM=",
+      "signing_profile_version_arn": "arn:aws:signer:ap-south-1:117088935455:/signing-profiles/cloudsec_lambda_test/TESTVERSION",
+      "signing_job_id": "a1b2c3d4-1111-4111-8111-111111111111"
+    },
+    "document_cleanup": {
+      "bucket": "cloudsec-lambda-signing-test",
+      "key": "signed/document-cleanup/test-release-001/a1b2c3d4-2222-4222-8222-222222222222.zip",
+      "version_id": "test-signed-version-001",
+      "source_object_version_id": "test-source-version-document_cleanup",
+      "source_sha256": "3f9d9954712fee92598020946837bda744bdc479b6d02f9a99f050a1be297d83",
+      "signed_sha256": "7fd04cd70220c614c18c6a7e30fcd249c150d68ed46ad41a2511ace8ecbf6bb4",
+      "source_code_hash": "f9BM1wIgxhTBjGp+MPzSScFQ1o7UatQaJRGs6Oy/a7Q=",
+      "signing_profile_version_arn": "arn:aws:signer:ap-south-1:117088935455:/signing-profiles/cloudsec_lambda_test/TESTVERSION",
+      "signing_job_id": "a1b2c3d4-2222-4222-8222-222222222222"
+    },
+    "document_finalization": {
+      "bucket": "cloudsec-lambda-signing-test",
+      "key": "signed/document-finalization/test-release-001/a1b2c3d4-3333-4333-8333-333333333333.zip",
+      "version_id": "test-signed-version-001",
+      "source_object_version_id": "test-source-version-document_finalization",
+      "source_sha256": "e19321d3e370d871dd774cba8f4e77f53f38a7d12a553af83d697af47aa0194b",
+      "signed_sha256": "630110add422c3cc05c5969a6f233be031eafb75e25f57e0b569b1a5b5c9820a",
+      "source_code_hash": "YwEQrdQiw8wFxZaabyM74DHq+3XiX1fgtWmxpbXJggo=",
+      "signing_profile_version_arn": "arn:aws:signer:ap-south-1:117088935455:/signing-profiles/cloudsec_lambda_test/TESTVERSION",
+      "signing_job_id": "a1b2c3d4-3333-4333-8333-333333333333"
+    },
+    "document_version_hygiene": {
+      "bucket": "cloudsec-lambda-signing-test",
+      "key": "signed/document-version-hygiene/test-release-001/a1b2c3d4-4444-4444-8444-444444444444.zip",
+      "version_id": "test-signed-version-001",
+      "source_object_version_id": "test-source-version-document_version_hygiene",
+      "source_sha256": "5d60acc4f1616ee0f4e8bc08fcc7d08854be508155cecb1d0914d38dd3f5c82c",
+      "signed_sha256": "6a53f332db417ab5282eba9f9e033129a7faae749f7554f30a9ec9e7cf40c541",
+      "source_code_hash": "alPzMttBerUoLrqfngMxKaf6rnSfdVTzCp7J589AxUE=",
+      "signing_profile_version_arn": "arn:aws:signer:ap-south-1:117088935455:/signing-profiles/cloudsec_lambda_test/TESTVERSION",
+      "signing_job_id": "a1b2c3d4-4444-4444-8444-444444444444"
+    },
+    "jwks_sync": {
+      "bucket": "cloudsec-lambda-signing-test",
+      "key": "signed/jwks-sync/test-release-001/a1b2c3d4-5555-4555-8555-555555555555.zip",
+      "version_id": "test-signed-version-001",
+      "source_object_version_id": "test-source-version-jwks_sync",
+      "source_sha256": "04ec8aee41b8602fb0cbe400dee202987dee66420c040652fd80f4cdc926692a",
+      "signed_sha256": "8a611b1f6c161dab17ab9fcd26e94bd7dc4a74e4105d0d7fcd92db3979dc3dfc",
+      "source_code_hash": "imEbH2wWHasXq5/NJulL19xKdOQQXQ1/zZLbOXncPfw=",
+      "signing_profile_version_arn": "arn:aws:signer:ap-south-1:117088935455:/signing-profiles/cloudsec_lambda_test/TESTVERSION",
+      "signing_job_id": "a1b2c3d4-5555-4555-8555-555555555555"
+    }
+  }
+}

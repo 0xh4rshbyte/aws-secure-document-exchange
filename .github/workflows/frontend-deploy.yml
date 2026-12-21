@@ -1,0 +1,285 @@
+name: Frontend Deployment
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "frontend/**"
+      - "scripts/frontend_artifact_integrity.py"
+      - ".github/workflows/frontend-deploy.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-deployment-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    name: Frontend Tests and Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit frontend dependencies
+        run: npm audit --audit-level=high
+
+      - name: Run frontend tests
+        run: npm run test:run
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build frontend
+        env:
+          VITE_COGNITO_USER_POOL_ID: ${{ vars.COGNITO_USER_POOL_ID }}
+          VITE_COGNITO_CLIENT_ID: ${{ vars.COGNITO_CLIENT_ID }}
+          VITE_COGNITO_DOMAIN: ${{ vars.COGNITO_DOMAIN }}
+          VITE_API_BASE_URL: ${{ vars.API_BASE_URL }}
+          VITE_ENABLE_MOCK_AUTH: "false"
+        run: |
+          set -euo pipefail
+
+          required_vars=(
+            VITE_COGNITO_USER_POOL_ID
+            VITE_COGNITO_CLIENT_ID
+            VITE_COGNITO_DOMAIN
+            VITE_API_BASE_URL
+          )
+
+          for name in "${required_vars[@]}"; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::$name is missing from GitHub repository variables."
+              exit 1
+            fi
+          done
+
+          if [[ "$VITE_COGNITO_DOMAIN" == https://* ]] || \
+             [[ "$VITE_COGNITO_DOMAIN" == http://* ]] || \
+             [[ "$VITE_COGNITO_DOMAIN" == */* ]]; then
+            echo "::error::COGNITO_DOMAIN must be a hostname without protocol or path."
+            exit 1
+          fi
+
+          if [[ "$VITE_API_BASE_URL" != https://*/api/v1 ]]; then
+            echo "::error::API_BASE_URL must be an HTTPS API Gateway URL ending in /api/v1."
+            exit 1
+          fi
+
+          npm run build
+
+      - name: Verify production output
+        run: |
+          test -s dist/index.html
+          test -d dist/assets
+          find dist -maxdepth 2 -type f -print
+
+      - name: Generate frontend artifact integrity manifest
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 scripts/frontend_artifact_integrity.py create \
+            --root frontend/dist \
+            --source-revision "$GITHUB_SHA"
+
+      - name: Upload frontend build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    name: Deploy Frontend to AWS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: build-and-test
+    environment: frontend-production
+
+    if: github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository for artifact verification
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Download frontend build artifact
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+
+      - name: Verify frontend artifact integrity
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 scripts/frontend_artifact_integrity.py verify \
+            --root frontend/dist \
+            --expected-revision "$GITHUB_SHA"
+
+      - name: Reject stale frontend deployments
+        env:
+          EXPECTED_REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          git fetch --no-tags origin refs/heads/main
+          latest_main_revision="$(git rev-parse FETCH_HEAD)"
+
+          if [[ "$latest_main_revision" != "$EXPECTED_REVISION" ]]; then
+            echo "::error::Refusing to deploy stale frontend revision."
+            echo "::error::Expected: $EXPECTED_REVISION"
+            echo "::error::Current main: $latest_main_revision"
+            exit 1
+          fi
+
+      - name: Verify deployment configuration
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          EXPECTED_AWS_ROLE_ARN: arn:aws:iam::117088935455:role/CloudSec-GitHubFrontendDeployRole
+          FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
+          CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          set -euo pipefail
+
+          test -n "$AWS_ROLE_ARN" || {
+            echo "::error::AWS_ROLE_ARN repository variable is missing."
+            exit 1
+          }
+
+          if [[ "$AWS_ROLE_ARN" != "$EXPECTED_AWS_ROLE_ARN" ]]; then
+            echo "::error::AWS_ROLE_ARN does not match the approved frontend deployment role."
+            exit 1
+          fi
+
+          test -n "$FRONTEND_BUCKET" || {
+            echo "::error::FRONTEND_BUCKET repository variable is missing."
+            exit 1
+          }
+
+          test -n "$CLOUDFRONT_DISTRIBUTION_ID" || {
+            echo "::error::CLOUDFRONT_DISTRIBUTION_ID repository variable is missing."
+            exit 1
+          }
+
+          test -s frontend/dist/index.html
+          test -d frontend/dist/assets
+
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: frontend-deploy-${{ github.run_id }}
+          aws-region: ap-south-1
+          allowed-account-ids: "117088935455"
+
+      - name: Verify AWS identity
+        run: |
+          set -euo pipefail
+
+          identity="$(aws sts get-caller-identity --output json)"
+          account_id="$(jq -r '.Account' <<< "$identity")"
+          caller_arn="$(jq -r '.Arn' <<< "$identity")"
+
+          if [[ "$account_id" != "117088935455" ]]; then
+            echo "::error::AWS identity belongs to an unexpected account."
+            exit 1
+          fi
+
+          expected_arn_prefix="arn:aws:sts::117088935455:assumed-role/CloudSec-GitHubFrontendDeployRole/frontend-deploy-"
+
+          if [[ "$caller_arn" != "$expected_arn_prefix"* ]]; then
+            echo "::error::AWS identity is not the approved frontend deployment role."
+            exit 1
+          fi
+
+      - name: Deploy non-HTML frontend files
+        env:
+          FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
+        run: |
+          set -euo pipefail
+
+          # Retain existing objects; deployment identity has no delete permission.
+          aws s3 cp frontend/dist/ "s3://${FRONTEND_BUCKET}/" --recursive \
+            --exclude "index.html" \
+            --exclude "assets/*" \
+            --exclude "frontend-artifact-manifest.json" \
+            --cache-control "public,max-age=300,must-revalidate"
+
+      - name: Deploy fingerprinted assets
+        env:
+          FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
+        run: |
+          set -euo pipefail
+
+          # Keep older fingerprinted assets available to clients with cached HTML.
+          aws s3 cp frontend/dist/assets/ \
+            "s3://${FRONTEND_BUCKET}/assets/" \
+            --recursive \
+            --cache-control "public,max-age=31536000,immutable"
+
+      - name: Deploy SPA entry point
+        env:
+          FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
+        run: |
+          set -euo pipefail
+
+          # Publish HTML only after all referenced assets have been uploaded.
+          aws s3 cp frontend/dist/index.html \
+            "s3://${FRONTEND_BUCKET}/index.html" \
+            --content-type "text/html; charset=utf-8" \
+            --cache-control "no-cache, no-store, must-revalidate"
+
+      - name: Invalidate CloudFront cache
+        env:
+          CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          set -euo pipefail
+
+          invalidation_id="$(
+            aws cloudfront create-invalidation \
+              --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+              --paths "/*" \
+              --query 'Invalidation.Id' \
+              --output text
+          )"
+
+          if [[ -z "$invalidation_id" || "$invalidation_id" == "None" ]]; then
+            echo "::error::CloudFront did not return an invalidation ID."
+            exit 1
+          fi
+
+          echo "Waiting for CloudFront invalidation: $invalidation_id"
+
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+            --id "$invalidation_id"
+
+          echo "CloudFront invalidation completed successfully."

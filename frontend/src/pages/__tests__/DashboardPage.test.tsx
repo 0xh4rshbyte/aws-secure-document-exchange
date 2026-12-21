@@ -861,9 +861,7 @@ describe("DashboardPage", () => {
     );
   });
 
-  it("does not navigate to the unavailable Documents section", async () => {
-    const user = userEvent.setup();
-
+  it("enables the Documents navigation entry", async () => {
     renderPage();
 
     await screen.findByText("Security assessment");
@@ -872,9 +870,7 @@ describe("DashboardPage", () => {
       name: /Documents/,
     });
 
-    expect(documentsButton).toBeDisabled();
-
-    await user.click(documentsButton);
+    expect(documentsButton).toBeEnabled();
 
     expect(
       screen.getByRole("heading", { name: "Overview" }),

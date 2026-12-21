@@ -59,6 +59,16 @@ async def get_tenant_membership(
             detail="You do not have access to this tenant",
         )
 
+    if not isinstance(membership, dict):
+        logger.error(
+            "Invalid tenant membership repository response",
+            extra={"event": "invalid_membership_repository_response"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to this tenant",
+        )
+
     expected_user_id = current_user.sub
     expected_tenant_id = tenant_id
 

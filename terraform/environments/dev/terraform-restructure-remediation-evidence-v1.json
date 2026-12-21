@@ -1,0 +1,74 @@
+{
+  "artifact": "terraform-restructure-remediation-evidence-v1",
+  "artifact_version": 1,
+  "generated_at_utc": "2026-12-15T11:48:17.935027+00:00",
+  "status": "completed_static_source_verified",
+  "purpose": "Record static source remediation and regression evidence for the Scheduler boundary dependency inversion identified in Terraform interface contract v5.",
+  "remediation": {
+    "issue": "Scheduler boundaries must not depend on Workloads Lambda functions or queues.",
+    "resolution": "Boundary administration constructs all five Scheduler DLQ ARNs deterministically from the AWS partition, region, account ID, and verified static SQS queue names. It no longer consumes Foundation-provided DLQ ARN variables.",
+    "boundary_dlq_arns": {
+      "document_cleanup_scheduler_dlq_arn": "cloudsec-document-cleanup-scheduler-dlq",
+      "document_expiry_scheduler_dlq_arn": "cloudsec-document-expiry-scheduler-dlq",
+      "document_finalization_scheduler_dlq_arn": "cloudsec-document-finalization-scheduler-dlq",
+      "document_version_hygiene_scheduler_dlq_arn": "cloudsec-document-version-hygiene-scheduler-dlq",
+      "jwks_scheduler_dlq_arn": "cloudsec-jwks-scheduler-failures"
+    },
+    "removed_boundary_inputs": [
+      "document_cleanup_scheduler_dlq_arn",
+      "document_expiry_scheduler_dlq_arn",
+      "document_finalization_scheduler_dlq_arn",
+      "document_version_hygiene_scheduler_dlq_arn",
+      "jwks_scheduler_dlq_arn"
+    ],
+    "preserved_interfaces": {
+      "foundation_outputs": [
+        "document_cleanup_scheduler_dlq_arn",
+        "document_expiry_scheduler_dlq_arn",
+        "document_finalization_scheduler_dlq_arn",
+        "document_version_hygiene_scheduler_dlq_arn",
+        "jwks_scheduler_dlq_arn"
+      ],
+      "workloads_variables": [
+        "document_cleanup_scheduler_dlq_arn",
+        "document_expiry_scheduler_dlq_arn",
+        "document_finalization_scheduler_dlq_arn",
+        "document_version_hygiene_scheduler_dlq_arn",
+        "jwks_scheduler_dlq_arn"
+      ],
+      "iam_governance_foundation_inputs": [
+        "document_cleanup_scheduler_dlq_arn",
+        "document_expiry_scheduler_dlq_arn",
+        "document_finalization_scheduler_dlq_arn",
+        "document_version_hygiene_scheduler_dlq_arn",
+        "jwks_scheduler_dlq_arn"
+      ]
+    }
+  },
+  "validation": {
+    "source_invariants": "passed",
+    "regression_test_command": "pytest -q tests/unit/test_split_frontend_boundary.py",
+    "regression_test_result": "........                                                                 [100%]\n8 passed in 0.02s",
+    "ruff_command": "ruff check tests/unit/test_split_frontend_boundary.py",
+    "ruff_result": "All checks passed!"
+  },
+  "source_artifacts": {
+    "interface_contract_v5": "terraform/environments/dev/terraform-restructure-interface-contract-v5.json",
+    "files_sha256": {
+      "terraform/environments/dev/boundary-administration/main.tf": "a774ea0cf9c9d3d0a0a605d61219e9d229abf6c63bdbcf5cbcc7d517dc7c4af3",
+      "terraform/environments/dev/boundary-administration/variables.tf": "4207565a994701e2d91b22be1e02737bec8d12cef058c1cffdf6ece3ce77570a",
+      "terraform/environments/dev/foundation/outputs.tf": "253e8f6b4b5e1b9343a9ef904e6f803c3c747627095afcca924ab8fa57bb0a52",
+      "terraform/environments/dev/workloads/variables.tf": "1da7680069982ff8fcfe121bacc205d8a7e7bb6d288f45eb70e1d1f02e62dae2",
+      "terraform/environments/dev/iam-governance/shared-iam-policy-documents.tf": "895fa68d3c79112d87900aa8f90e4e7b62889130c6e238296ba881a7c117e624",
+      "tests/unit/test_split_frontend_boundary.py": "53d1aa096b2ebcc4ffef5718d2e26c907f0726591fcb7ac67ffe56b9a822bdc7",
+      "terraform/environments/dev/terraform-restructure-interface-contract-v5.json": "48afd147534f1430520f50b99f42a88909efcccde98be7c96447dc91c8647e85"
+    }
+  },
+  "limitations": [
+    "This evidence verifies repository source and focused regression tests only.",
+    "No Terraform initialization, planning, state migration, or state operation was performed.",
+    "No AWS resources or IAM policies were modified.",
+    "The five-root architecture is not thereby declared active or deployed."
+  ],
+  "deployment_status": "not_activated_or_deployed"
+}

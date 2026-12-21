@@ -13,12 +13,15 @@ from app.schemas.document import (
     DocumentUploadRequest,
 )
 from app.services.documents import (
+    _decode_tenant_document_cursor,
+    _encode_tenant_document_cursor,
     complete_document_upload,
     create_document_download,
     create_document_upload,
     decode_document_cursor,
     encode_document_cursor,
     list_submission_documents,
+    list_tenant_documents,
 )
 from app.services.storage import StorageObjectValidationError
 
@@ -82,6 +85,11 @@ def storage():
     service.generate_download_url.return_value = "https://example.com/download"
 
     return service
+
+
+@pytest.fixture
+def audit_repository():
+    return MagicMock()
 
 
 @pytest.fixture
@@ -160,6 +168,20 @@ def test_submitter_can_request_document_upload(
     assert result.expires_in == 300
 
     document = document_repository.create_document.call_args.args[0]
+
+    event = document_repository.create_document.call_args.args[1]
+    assert event["event_type"] == "DOCUMENT_UPLOAD_RESERVED"
+    assert event["tenant_id"] == "tenant-a"
+    assert event["submission_id"] == "submission-123"
+    assert event["document_id"] == document["document_id"]
+    assert event["actor_id"] == "user-a"
+    assert event["actor_role"] == "SUBMITTER"
+    assert event["size_bytes"] == 1024
+    assert event["content_type"] == "application/pdf"
+    assert event["event_id"]
+    assert event["timestamp"]
+    assert event["request_id"]
+    assert_audit_event_has_no_sensitive_fields(event)
 
     assert document["tenant_id"] == "tenant-a"
     assert document["submission_id"] == "submission-123"
@@ -328,6 +350,25 @@ def test_submitter_can_complete_verified_upload(
 
     assert call_args[11] == document["upload_url_expires_at"]
     assert call_args[12] == document["upload_hygiene_after"]
+
+    event = document_repository.mark_document_uploaded.call_args.kwargs.get(
+        "audit_event"
+    )
+    if event is None:
+        event = call_args[-1]
+
+    assert event["event_type"] == "DOCUMENT_UPLOAD_COMPLETED"
+    assert event["tenant_id"] == "tenant-a"
+    assert event["submission_id"] == "submission-123"
+    assert event["document_id"] == "document-456"
+    assert event["actor_id"] == "user-a"
+    assert event["actor_role"] == "SUBMITTER"
+    assert event["size_bytes"] == 1024
+    assert event["content_type"] == "application/pdf"
+    assert event["event_id"]
+    assert event["timestamp"]
+    assert event["request_id"]
+    assert_audit_event_has_no_sensitive_fields(event)
 
 
 def test_upload_completion_rejects_invalid_document_signature(
@@ -547,15 +588,17 @@ def test_upload_completion_rejects_unexpected_storage_error(
     document_repository.mark_document_uploaded.assert_not_called()
 
 
-def test_upload_completion_rejects_missing_version_id(
+@pytest.mark.parametrize("version_id", ["null", " null ", "version-123 "])
+def test_upload_completion_rejects_missing_or_malformed_version_id(
     submitter,
     submission_repository,
     document_repository,
     storage,
+    version_id,
 ):
     document_repository.get_document.return_value = pending_document()
 
-    storage.get_object_metadata.return_value["VersionId"] = "null"
+    storage.get_object_metadata.return_value["VersionId"] = version_id
 
     with pytest.raises(HTTPException) as exc:
         run_async(
@@ -619,6 +662,7 @@ def test_reviewer_can_download_uploaded_document(
     document_repository,
     storage,
     submission_status,
+    audit_repository,
 ):
     submission_repository.get_submission.return_value["status"] = submission_status
     document_repository.get_document.return_value = uploaded_document()
@@ -632,11 +676,22 @@ def test_reviewer_can_download_uploaded_document(
             submission_repository=submission_repository,
             document_repository=document_repository,
             storage=storage,
+            audit_repository=audit_repository,
         )
     )
 
     assert result.document_id == "document-456"
     assert result.download_url == "https://example.com/download"
+
+    audit_repository.record_event.assert_called_once()
+    event = audit_repository.record_event.call_args.args[0]
+    assert event["event_type"] == "DOCUMENT_DOWNLOAD_AUTHORIZED"
+    assert event["tenant_id"] == "tenant-a"
+    assert event["submission_id"] == "submission-123"
+    assert event["document_id"] == "document-456"
+    assert event["actor_id"] == "reviewer-a"
+    assert event["actor_role"] == "REVIEWER"
+    assert_audit_event_has_no_sensitive_fields(event)
 
     storage.generate_download_url.assert_called_once_with(
         "tenants/tenant-a/submissions/submission-123/document-456",
@@ -740,6 +795,7 @@ def test_submitter_can_download_own_uploaded_document(
     submission_repository,
     document_repository,
     storage,
+    audit_repository,
 ):
     document_repository.get_document.return_value = uploaded_document()
 
@@ -752,11 +808,22 @@ def test_submitter_can_download_own_uploaded_document(
             submission_repository=submission_repository,
             document_repository=document_repository,
             storage=storage,
+            audit_repository=audit_repository,
         )
     )
 
     assert result.document_id == "document-456"
     assert result.download_url == "https://example.com/download"
+
+    audit_repository.record_event.assert_called_once()
+    event = audit_repository.record_event.call_args.args[0]
+    assert event["event_type"] == "DOCUMENT_DOWNLOAD_AUTHORIZED"
+    assert event["tenant_id"] == "tenant-a"
+    assert event["submission_id"] == "submission-123"
+    assert event["document_id"] == "document-456"
+    assert event["actor_id"] == "user-a"
+    assert event["actor_role"] == "SUBMITTER"
+    assert_audit_event_has_no_sensitive_fields(event)
 
     storage.generate_download_url.assert_called_once_with(
         "tenants/tenant-a/submissions/submission-123/document-456",
@@ -856,16 +923,18 @@ def test_download_rejects_wrong_document_object_key(
     storage.generate_download_url.assert_not_called()
 
 
-def test_download_rejects_missing_version_id(
+@pytest.mark.parametrize("version_id", ["null", " null ", "version-123 "])
+def test_download_rejects_missing_or_malformed_version_id(
     reviewer,
     submission_repository,
     document_repository,
     storage,
+    version_id,
 ):
     submission_repository.get_submission.return_value["status"] = "SUBMITTED"
 
     document = uploaded_document()
-    document["version_id"] = "null"
+    document["version_id"] = version_id
     document_repository.get_document.return_value = document
 
     with pytest.raises(HTTPException) as exc:
@@ -957,6 +1026,38 @@ def test_upload_url_generation_aws_errors_return_503(
     assert exc.value.detail == "Unable to prepare document upload"
 
     document_repository.create_document.assert_not_called()
+
+
+def test_download_fails_closed_when_audit_recording_fails(
+    submitter,
+    submission_repository,
+    document_repository,
+    storage,
+    audit_repository,
+):
+    document_repository.get_document.return_value = uploaded_document()
+    audit_repository.record_event.side_effect = RuntimeError(
+        "Simulated audit storage failure"
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        run_async(
+            create_document_download(
+                tenant_id="tenant-a",
+                submission_id="submission-123",
+                document_id="document-456",
+                membership=submitter,
+                submission_repository=submission_repository,
+                document_repository=document_repository,
+                storage=storage,
+                audit_repository=audit_repository,
+            )
+        )
+
+    assert exc.value.status_code == 503
+    assert exc.value.detail == "Unable to authorize document download"
+    storage.generate_download_url.assert_called_once()
+    audit_repository.record_event.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -1065,6 +1166,8 @@ def test_upload_completion_rejects_malformed_document_record(
         ("version_id", None),
         ("version_id", ""),
         ("version_id", "null"),
+        ("version_id", " null "),
+        ("version_id", "version-123 "),
     ],
 )
 def test_download_rejects_malformed_document_record(
@@ -1454,3 +1557,477 @@ def test_document_listing_uses_supplied_cursor(
         20,
         key,
     )
+
+
+def assert_audit_event_has_no_sensitive_fields(event):
+    forbidden_fields = {
+        "filename",
+        "original_filename",
+        "object_key",
+        "upload_url",
+        "download_url",
+        "presigned_url",
+        "file_content",
+        "content",
+    }
+
+    assert forbidden_fields.isdisjoint(event)
+
+
+# Global tenant document library regression tests.
+
+
+def tenant_document(
+    document_id="document-456",
+    owner_id="user-a",
+    submission_id="submission-123",
+    status="UPLOADED",
+):
+    document = uploaded_document() if status == "UPLOADED" else pending_document()
+    document.update(
+        {
+            "tenant_id": "tenant-a",
+            "submission_id": submission_id,
+            "document_id": document_id,
+            "owner_id": owner_id,
+            "entity_type": "DOCUMENT",
+            "PK": f"TENANT#tenant-a#SUBMISSION#{submission_id}",
+            "SK": f"DOCUMENT#{document_id}",
+            "GSI5PK": "TENANT#tenant-a",
+            "GSI5SK": (
+                f"CREATED#2026-11-12T12:00:00Z"
+                f"#SUBMISSION#{submission_id}#DOCUMENT#{document_id}"
+            ),
+            "status": status,
+        }
+    )
+    return document
+
+
+def test_global_document_list_filters_submitter_ownership(
+    submitter, submission_repository, document_repository
+):
+    own_document = tenant_document(document_id="own-document")
+    other_document = tenant_document(
+        document_id="other-document",
+        owner_id="user-b",
+    )
+
+    document_repository.list_tenant_documents.return_value = {
+        "Items": [own_document, other_document],
+        "LastEvaluatedKey": None,
+    }
+
+    result = run_async(
+        list_tenant_documents(
+            "tenant-a",
+            submitter,
+            submission_repository,
+            document_repository,
+        )
+    )
+
+    assert [item.document_id for item in result.items] == ["own-document"]
+    submission_repository.get_submissions_batch.assert_not_called()
+
+
+def test_global_document_list_filters_reviewer_by_parent_status(
+    reviewer, submission_repository, document_repository
+):
+    allowed_document = tenant_document(
+        document_id="allowed-document",
+        submission_id="submission-allowed",
+    )
+    denied_document = tenant_document(
+        document_id="denied-document",
+        submission_id="submission-denied",
+    )
+
+    document_repository.list_tenant_documents.return_value = {
+        "Items": [allowed_document, denied_document],
+        "LastEvaluatedKey": None,
+    }
+
+    submission_repository.get_submissions_batch.return_value = {
+        "submission-allowed": {
+            "tenant_id": "tenant-a",
+            "status": "SUBMITTED",
+        },
+        "submission-denied": {
+            "tenant_id": "tenant-a",
+            "status": "DRAFT",
+        },
+    }
+
+    result = run_async(
+        list_tenant_documents(
+            "tenant-a",
+            reviewer,
+            submission_repository,
+            document_repository,
+        )
+    )
+
+    assert [item.document_id for item in result.items] == ["allowed-document"]
+    submission_repository.get_submissions_batch.assert_called_once()
+
+
+def test_global_document_list_denies_tenant_admin(
+    submission_repository, document_repository
+):
+    admin = TenantMembership(
+        user_id="admin-a",
+        tenant_id="tenant-a",
+        role=TenantRole.TENANT_ADMIN,
+        status="ACTIVE",
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        run_async(
+            list_tenant_documents(
+                "tenant-a",
+                admin,
+                submission_repository,
+                document_repository,
+            )
+        )
+
+    assert exc.value.status_code == 403
+    document_repository.list_tenant_documents.assert_not_called()
+
+
+def test_global_document_list_rejects_cross_tenant_membership(
+    submitter, submission_repository, document_repository
+):
+    with pytest.raises(HTTPException) as exc:
+        run_async(
+            list_tenant_documents(
+                "tenant-b",
+                submitter,
+                submission_repository,
+                document_repository,
+            )
+        )
+
+    assert exc.value.status_code == 403
+    document_repository.list_tenant_documents.assert_not_called()
+
+
+def test_global_document_list_continues_pagination_after_owner_filtering(
+    submitter, submission_repository, document_repository
+):
+    foreign_document = tenant_document(
+        document_id="foreign-document",
+        owner_id="user-b",
+    )
+    own_document = tenant_document(
+        document_id="own-document",
+        owner_id="user-a",
+    )
+
+    last_key = {
+        "PK": foreign_document["PK"],
+        "SK": foreign_document["SK"],
+        "GSI5PK": foreign_document["GSI5PK"],
+        "GSI5SK": foreign_document["GSI5SK"],
+    }
+
+    document_repository.list_tenant_documents.side_effect = [
+        {
+            "Items": [foreign_document],
+            "LastEvaluatedKey": last_key,
+        },
+        {
+            "Items": [own_document],
+            "LastEvaluatedKey": None,
+        },
+    ]
+
+    result = run_async(
+        list_tenant_documents(
+            "tenant-a",
+            submitter,
+            submission_repository,
+            document_repository,
+            limit=1,
+        )
+    )
+
+    assert [item.document_id for item in result.items] == ["own-document"]
+    assert document_repository.list_tenant_documents.call_count == 2
+
+
+def test_global_document_list_stops_at_query_page_budget(
+    submitter, submission_repository, document_repository
+):
+    from app.services.documents import TENANT_DOCUMENT_QUERY_PAGE_BUDGET
+
+    responses = []
+    expected_keys = []
+
+    for index in range(TENANT_DOCUMENT_QUERY_PAGE_BUDGET):
+        foreign_document = tenant_document(
+            document_id=f"foreign-document-{index}",
+            owner_id="another-user",
+        )
+        key = {
+            "PK": foreign_document["PK"],
+            "SK": foreign_document["SK"],
+            "GSI5PK": foreign_document["GSI5PK"],
+            "GSI5SK": foreign_document["GSI5SK"],
+        }
+        expected_keys.append(key)
+        responses.append(
+            {
+                "Items": [foreign_document],
+                "LastEvaluatedKey": key,
+            }
+        )
+
+    document_repository.list_tenant_documents.side_effect = responses
+
+    result = run_async(
+        list_tenant_documents(
+            "tenant-a",
+            submitter,
+            submission_repository,
+            document_repository,
+            limit=20,
+        )
+    )
+
+    assert result.items == []
+    assert document_repository.list_tenant_documents.call_count == (
+        TENANT_DOCUMENT_QUERY_PAGE_BUDGET
+    )
+    assert result.next_cursor is not None
+    assert (
+        _decode_tenant_document_cursor(
+            result.next_cursor,
+            "tenant-a",
+            submitter,
+        )
+        == expected_keys[-1]
+    )
+
+
+def test_global_document_list_continues_from_budget_cursor(
+    submitter, submission_repository, document_repository
+):
+    from app.services.documents import TENANT_DOCUMENT_QUERY_PAGE_BUDGET
+
+    responses = []
+    last_key = None
+
+    for index in range(TENANT_DOCUMENT_QUERY_PAGE_BUDGET):
+        foreign_document = tenant_document(
+            document_id=f"foreign-document-{index}",
+            owner_id="another-user",
+        )
+        last_key = {
+            "PK": foreign_document["PK"],
+            "SK": foreign_document["SK"],
+            "GSI5PK": foreign_document["GSI5PK"],
+            "GSI5SK": foreign_document["GSI5SK"],
+        }
+        responses.append(
+            {
+                "Items": [foreign_document],
+                "LastEvaluatedKey": last_key,
+            }
+        )
+
+    document_repository.list_tenant_documents.side_effect = responses + [
+        {
+            "Items": [tenant_document(document_id="own-document")],
+            "LastEvaluatedKey": None,
+        }
+    ]
+
+    first_page = run_async(
+        list_tenant_documents(
+            "tenant-a",
+            submitter,
+            submission_repository,
+            document_repository,
+            limit=20,
+        )
+    )
+
+    assert first_page.next_cursor is not None
+
+    continuation_key = _decode_tenant_document_cursor(
+        first_page.next_cursor,
+        "tenant-a",
+        submitter,
+    )
+
+    second_page = run_async(
+        list_tenant_documents(
+            "tenant-a",
+            submitter,
+            submission_repository,
+            document_repository,
+            limit=20,
+            cursor=first_page.next_cursor,
+        )
+    )
+
+    assert [item.document_id for item in second_page.items] == ["own-document"]
+    assert second_page.next_cursor is None
+    assert document_repository.list_tenant_documents.call_count == (
+        TENANT_DOCUMENT_QUERY_PAGE_BUDGET + 1
+    )
+    assert (
+        document_repository.list_tenant_documents.call_args_list[
+            TENANT_DOCUMENT_QUERY_PAGE_BUDGET
+        ].args[2]
+        == continuation_key
+    )
+
+
+def test_global_document_list_rejects_non_advancing_repository_cursor(
+    submitter, submission_repository, document_repository
+):
+    key = valid_tenant_document_key()
+    document_repository.list_tenant_documents.side_effect = [
+        {
+            "Items": [tenant_document(owner_id="another-user")],
+            "LastEvaluatedKey": key,
+        },
+        {
+            "Items": [tenant_document(owner_id="another-user")],
+            "LastEvaluatedKey": key,
+        },
+    ]
+
+    with pytest.raises(HTTPException) as exc:
+        run_async(
+            list_tenant_documents(
+                "tenant-a",
+                submitter,
+                submission_repository,
+                document_repository,
+                limit=20,
+            )
+        )
+
+    assert exc.value.status_code == 500
+    assert "did not advance" in exc.value.detail
+    assert document_repository.list_tenant_documents.call_count == 2
+
+
+def test_global_document_list_rejects_malformed_repository_response(
+    submitter, submission_repository, document_repository
+):
+    document_repository.list_tenant_documents.return_value = []
+
+    with pytest.raises(HTTPException) as exc:
+        run_async(
+            list_tenant_documents(
+                "tenant-a",
+                submitter,
+                submission_repository,
+                document_repository,
+            )
+        )
+
+    assert exc.value.status_code == 500
+
+
+# Global document pagination cursor security tests.
+
+
+def valid_tenant_document_key():
+    return {
+        "PK": "TENANT#tenant-a#SUBMISSION#submission-123",
+        "SK": "DOCUMENT#document-456",
+        "GSI5PK": "TENANT#tenant-a",
+        "GSI5SK": (
+            "CREATED#2026-11-12T12:00:00Z"
+            "#SUBMISSION#submission-123#DOCUMENT#document-456"
+        ),
+    }
+
+
+def test_global_document_cursor_round_trip(submitter):
+    key = valid_tenant_document_key()
+
+    cursor = _encode_tenant_document_cursor("tenant-a", submitter, key)
+
+    assert _decode_tenant_document_cursor(cursor, "tenant-a", submitter) == key
+
+
+def test_global_document_cursor_rejects_malformed_value(submitter):
+    with pytest.raises(ValueError, match="Invalid document pagination cursor"):
+        _decode_tenant_document_cursor(
+            "not-a-valid-base64-cursor", "tenant-a", submitter
+        )
+
+
+def test_global_document_cursor_rejects_different_user(submitter):
+    cursor = _encode_tenant_document_cursor(
+        "tenant-a", submitter, valid_tenant_document_key()
+    )
+    another_user = TenantMembership(
+        user_id="user-b",
+        tenant_id="tenant-a",
+        role=TenantRole.SUBMITTER,
+        status="ACTIVE",
+    )
+
+    with pytest.raises(ValueError, match="does not match this request"):
+        _decode_tenant_document_cursor(cursor, "tenant-a", another_user)
+
+
+def test_global_document_cursor_rejects_different_tenant(submitter):
+    cursor = _encode_tenant_document_cursor(
+        "tenant-a", submitter, valid_tenant_document_key()
+    )
+
+    with pytest.raises(ValueError, match="does not match this request"):
+        _decode_tenant_document_cursor(cursor, "tenant-b", submitter)
+
+
+def test_global_document_cursor_rejects_different_role(submitter):
+    cursor = _encode_tenant_document_cursor(
+        "tenant-a", submitter, valid_tenant_document_key()
+    )
+    reviewer = TenantMembership(
+        user_id="user-a",
+        tenant_id="tenant-a",
+        role=TenantRole.REVIEWER,
+        status="ACTIVE",
+    )
+
+    with pytest.raises(ValueError, match="does not match this request"):
+        _decode_tenant_document_cursor(cursor, "tenant-a", reviewer)
+
+
+def test_global_document_cursor_rejects_invalid_key(submitter):
+    import base64
+    import json
+
+    invalid_key = valid_tenant_document_key()
+    invalid_key["GSI5PK"] = "TENANT#tenant-b"
+
+    # The encoder must reject invalid keys before producing a cursor.
+    with pytest.raises(ValueError, match="Invalid document pagination cursor key"):
+        _encode_tenant_document_cursor("tenant-a", submitter, invalid_key)
+
+    # Simulate a forged cursor to exercise the decoder's independent validation.
+    payload = {
+        "v": 1,
+        "tenant_id": "tenant-a",
+        "user_id": submitter.user_id,
+        "role": submitter.role.value,
+        "key": invalid_key,
+    }
+    cursor = (
+        base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode())
+        .decode()
+        .rstrip("=")
+    )
+
+    with pytest.raises(ValueError, match="Invalid document pagination cursor key"):
+        _decode_tenant_document_cursor(cursor, "tenant-a", submitter)

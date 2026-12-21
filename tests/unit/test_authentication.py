@@ -122,6 +122,8 @@ def test_valid_access_token(
         {"token_use": "id"},
         {"client_id": "another-client"},
         {"sub": ""},
+        {"iat": int(time.time()) + 120},
+        {"nbf": int(time.time()) + 120},
     ],
 )
 def test_invalid_access_token_claims(
@@ -326,6 +328,114 @@ def test_missing_or_insufficient_api_scope(
         private_key,
         settings,
         scope=scope,
+    )
+
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(verify_access_token(token, settings, jwks_provider))
+
+    assert exc.value.status_code == 401
+
+
+@pytest.mark.parametrize("missing_claim", ["iat", "exp"])
+def test_missing_required_time_claim_rejected(
+    signing_keys,
+    settings,
+    jwks_provider,
+    missing_claim,
+):
+    private_key, _ = signing_keys
+    now = int(time.time())
+
+    claims = {
+        "iss": settings.cognito_issuer,
+        "sub": "test-user-123",
+        "client_id": settings.cognito_api_client_id,
+        "token_use": "access",
+        "iat": now,
+        "exp": now + 300,
+        "scope": "openid email cloudsec-api/access",
+    }
+
+    claims.pop(missing_claim)
+
+    token = jwt.encode(
+        claims,
+        private_key,
+        algorithm="RS256",
+        headers={"kid": KID},
+    )
+
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(verify_access_token(token, settings, jwks_provider))
+
+    assert exc.value.status_code == 401
+
+
+def test_malformed_jwt_rejected(settings, jwks_provider):
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(
+            verify_access_token(
+                "this.is.not-a-valid-jwt",
+                settings,
+                jwks_provider,
+            )
+        )
+
+    assert exc.value.status_code == 401
+
+
+def test_unsupported_jwt_algorithm_rejected(
+    settings,
+    jwks_provider,
+):
+    token = jwt.encode(
+        {
+            "iss": settings.cognito_issuer,
+            "sub": "test-user-123",
+            "client_id": settings.cognito_api_client_id,
+            "token_use": "access",
+            "iat": int(time.time()),
+            "exp": int(time.time()) + 300,
+            "scope": "cloudsec-api/access",
+        },
+        "test-only-hmac-secret-for-algorithm-rejection",
+        algorithm="HS256",
+        headers={"kid": KID},
+    )
+
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(verify_access_token(token, settings, jwks_provider))
+
+    assert exc.value.status_code == 401
+
+
+def test_missing_kid_rejected(
+    signing_keys,
+    settings,
+    jwks_provider,
+):
+    private_key, _ = signing_keys
+
+    token = jwt.encode(
+        {
+            "iss": settings.cognito_issuer,
+            "sub": "test-user-123",
+            "client_id": settings.cognito_api_client_id,
+            "token_use": "access",
+            "iat": int(time.time()),
+            "exp": int(time.time()) + 300,
+            "scope": "cloudsec-api/access",
+        },
+        private_key,
+        algorithm="RS256",
     )
 
     from fastapi import HTTPException

@@ -1,0 +1,913 @@
+from pathlib import Path
+
+import hcl2
+
+
+POLICY_FILE = (
+    Path(__file__).resolve().parents[2]
+    / "terraform"
+    / "bootstrap"
+    / "terraform-execution-policies.tf"
+)
+
+APPROVED_SUBNET_NAMES = {
+    "cloudsec-public-a",
+    "cloudsec-public-b",
+    "cloudsec-private-a",
+    "cloudsec-private-b",
+}
+
+
+def _flatten(value):
+    if isinstance(value, list):
+        return [item for child in value for item in _flatten(child)]
+    return [value]
+
+
+MANAGED_POLICY_FILE = (
+    POLICY_FILE.parent / "terraform-execution-apply-managed-policies.tf"
+)
+
+MANAGED_POLICY_FRAGMENTS = {
+    "terraform_apply_state": ["terraform_apply_managed_state"],
+    "terraform_apply_pass_role": ["terraform_apply_managed_pass_role"],
+    "terraform_apply_apigateway": [
+        "terraform_apply_managed_apigateway_part_1",
+        "terraform_apply_managed_apigateway_part_2",
+    ],
+    "terraform_apply_elbv2": ["terraform_apply_managed_elbv2"],
+    "terraform_apply_autoscaling": ["terraform_apply_managed_autoscaling"],
+    "terraform_apply_ssm": ["terraform_apply_managed_ssm"],
+    "terraform_apply_ec2": [
+        "terraform_apply_managed_ec2_part_1",
+        "terraform_apply_managed_ec2_part_2",
+        "terraform_apply_managed_ec2_part_3",
+        "terraform_apply_managed_ec2_part_4",
+    ],
+    "terraform_apply_flow_logs_delivery": [
+        "terraform_apply_managed_flow_logs_delivery",
+    ],
+    "terraform_apply_cloudwatch_delivery": [
+        "terraform_apply_managed_cloudwatch_delivery_part_1",
+        "terraform_apply_managed_cloudwatch_delivery_part_2",
+    ],
+    "terraform_apply_cloudtrail": ["terraform_apply_managed_cloudtrail"],
+    "terraform_apply_cloudwatch": [
+        "terraform_apply_managed_cloudwatch_part_1",
+        "terraform_apply_managed_cloudwatch_part_2",
+    ],
+    "terraform_apply_sns": ["terraform_apply_managed_sns"],
+    "terraform_apply_iam_governance": ["terraform_apply_managed_iam_governance"],
+}
+
+
+def _load_policy(name):
+    fragments = MANAGED_POLICY_FRAGMENTS.get(name)
+    if fragments is None:
+        with POLICY_FILE.open() as stream:
+            config = hcl2.load(stream)
+
+        for block in config.get("data", []):
+            documents = block.get("aws_iam_policy_document", {})
+            if name in documents:
+                return documents[name]
+
+        raise AssertionError(f"IAM policy document not found: {name}")
+
+    with MANAGED_POLICY_FILE.open() as stream:
+        config = hcl2.load(stream)
+
+    documents = {}
+    for block in config.get("data", []):
+        documents.update(block.get("aws_iam_policy_document", {}))
+
+    missing = [fragment for fragment in fragments if fragment not in documents]
+    assert not missing, f"Managed policy fragments missing for {name}: {missing}"
+
+    return {
+        "statement": [
+            statement
+            for fragment in fragments
+            for statement in documents[fragment].get("statement", [])
+        ]
+    }
+
+
+def _statement(policy, sid):
+    for statement in policy.get("statement", []):
+        if _flatten(statement.get("sid", [])) == [sid]:
+            return statement
+
+    raise AssertionError(f"IAM statement not found: {sid}")
+
+
+def _condition(statement, variable):
+    matches = [
+        condition
+        for condition in statement.get("condition", [])
+        if _flatten(condition.get("variable", [])) == [variable]
+    ]
+
+    assert len(matches) == 1, (
+        f"Expected exactly one condition for {variable}; found {len(matches)}"
+    )
+    condition = matches[0]
+
+    return (
+        _flatten(condition.get("test", [])),
+        set(_flatten(condition.get("values", []))),
+    )
+
+
+def test_project_vpc_creation_requires_exact_ownership_tags():
+    policy = _load_policy("terraform_apply_ec2")
+    statement = _statement(policy, "CreateProjectVPC")
+
+    assert _flatten(statement["effect"]) == ["Allow"]
+    assert _flatten(statement["actions"]) == ["ec2:CreateVpc"]
+
+    assert _condition(statement, "aws:RequestTag/Name") == (
+        ["StringEquals"],
+        {"cloudsec-vpc"},
+    )
+    assert _condition(statement, "aws:RequestTag/Project") == (
+        ["StringEquals"],
+        {"AWS-Secure-Infrastructure"},
+    )
+    assert _condition(statement, "aws:RequestTag/Environment") == (
+        ["StringEquals"],
+        {"dev"},
+    )
+    assert _condition(statement, "aws:TagKeys") == (
+        ["ForAllValues:StringEquals"],
+        {"Name", "Project", "Environment"},
+    )
+
+
+def test_prefix_list_permissions_are_limited_to_required_aws_managed_lists():
+    policy = _load_policy("terraform_apply_ec2")
+    statement = _statement(policy, "ManageRulesUsingRegionalPrefixLists")
+
+    assert _flatten(statement["effect"]) == ["Allow"]
+    assert _flatten(statement["actions"]) == ["ec2:ModifySecurityGroupRules"]
+    assert set(_flatten(statement["resources"])) == {
+        "arn:aws:ec2:ap-south-1:aws:prefix-list/pl-78a54011",
+        "arn:aws:ec2:ap-south-1:aws:prefix-list/pl-66a7420f",
+    }
+
+
+def test_cloudfront_log_delivery_bucket_policy_is_tag_scoped():
+    policy = _load_policy("terraform_apply_cloudwatch_delivery")
+    statement = _statement(
+        policy,
+        "ManageCloudFrontLogDeliveryDestinationBucketPolicy",
+    )
+
+    assert _flatten(statement["effect"]) == ["Allow"]
+    assert set(_flatten(statement["actions"])) == {
+        "s3:GetBucketPolicy",
+        "s3:PutBucketPolicy",
+    }
+    assert _flatten(statement["resources"]) == [
+        "arn:${data.aws_partition.current.partition}:s3:::cloudsec-s3-access-logs-${data.aws_caller_identity.current.account_id}-*"
+    ]
+    assert _condition(statement, "aws:ResourceTag/Project") == (
+        ["StringEquals"],
+        {"AWS-Secure-Infrastructure"},
+    )
+    assert _condition(statement, "aws:ResourceTag/Environment") == (
+        ["StringEquals"],
+        {"dev"},
+    )
+
+
+def test_autoscaling_create_and_update_are_bounded():
+    policy = _load_policy("terraform_apply_autoscaling")
+
+    create = _statement(policy, "CreateApplicationAutoScalingGroup")
+    update = _statement(
+        policy,
+        "UpdateApplicationAutoScalingGroupWithNumberedLaunchTemplateVersion",
+    )
+
+    for statement in (create, update):
+        assert _condition(statement, "autoscaling:MinSize") == (
+            ["NumericEquals"],
+            {"0"},
+        )
+        assert _condition(statement, "autoscaling:MaxSize") == (
+            ["NumericEquals"],
+            {"3"},
+        )
+        assert _condition(statement, "autoscaling:LaunchTemplateVersionSpecified") == (
+            ["Bool"],
+            {"true"},
+        )
+
+    assert _flatten(create["actions"]) == ["autoscaling:CreateAutoScalingGroup"]
+    assert _flatten(update["actions"]) == ["autoscaling:UpdateAutoScalingGroup"]
+
+
+def test_autoscaling_force_delete_is_explicitly_denied():
+    policy = _load_policy("terraform_apply_autoscaling")
+    statement = _statement(policy, "DenyForceDeleteApplicationAutoScalingGroup")
+
+    assert _flatten(statement["effect"]) == ["Deny"]
+    assert _flatten(statement["actions"]) == ["autoscaling:DeleteAutoScalingGroup"]
+    assert _condition(statement, "autoscaling:ForceDelete") == (
+        ["Bool"],
+        {"true"},
+    )
+    assert any(
+        "cloudsec-application-asg" in resource
+        for resource in _flatten(statement["resources"])
+    )
+
+
+def test_subnet_creation_and_tagging_use_only_approved_names_and_tiers():
+    policy = _load_policy("terraform_apply_ec2")
+
+    for sid in ("CreateProjectSubnets", "TagProjectSubnetsOnCreation"):
+        statement = _statement(policy, sid)
+
+        assert _condition(statement, "aws:RequestTag/Name") == (
+            ["StringEquals"],
+            APPROVED_SUBNET_NAMES,
+        )
+        assert _condition(statement, "aws:RequestTag/Tier") == (
+            ["StringEquals"],
+            {"public", "private"},
+        )
+        assert _condition(statement, "aws:TagKeys") == (
+            ["ForAllValues:StringEquals"],
+            {"Name", "Tier", "Project", "Environment"},
+        )
+
+
+def test_application_instances_can_launch_only_in_private_subnets():
+    policy = _load_policy("terraform_apply_ec2")
+    statement = _statement(policy, "RunInstancesForProjectApplicationSubnet")
+
+    assert _condition(statement, "aws:ResourceTag/Tier") == (
+        ["StringEquals"],
+        {"private"},
+    )
+    assert _condition(statement, "aws:ResourceTag/Project") == (
+        ["StringEquals"],
+        {"AWS-Secure-Infrastructure"},
+    )
+    assert _condition(statement, "aws:ResourceTag/Environment") == (
+        ["StringEquals"],
+        {"dev"},
+    )
+
+
+def test_application_launch_template_identity_is_restricted():
+    policy = _load_policy("terraform_apply_ec2")
+
+    create = _statement(policy, "CreateTaggedApplicationLaunchTemplate")
+    manage = _statement(policy, "ManageTaggedApplicationLaunchTemplate")
+
+    expected_name = {"cloudsec-application-launch-template"}
+
+    assert _condition(create, "aws:RequestTag/Name") == (
+        ["StringEquals"],
+        expected_name,
+    )
+    assert _condition(manage, "aws:ResourceTag/Name") == (
+        ["StringEquals"],
+        expected_name,
+    )
+
+
+def test_application_instance_launch_requires_hardened_metadata_and_networking():
+    policy = _load_policy("terraform_apply_ec2")
+    statement = _statement(policy, "RunInstancesForProjectApplicationInstance")
+
+    assert _condition(statement, "ec2:MetadataHttpTokens") == (
+        ["StringEquals"],
+        {"required"},
+    )
+    assert _condition(statement, "ec2:MetadataHttpPutResponseHopLimit") == (
+        ["NumericEquals"],
+        {"1"},
+    )
+    assert _condition(statement, "ec2:AssociatePublicIpAddress") == (
+        ["Bool"],
+        {"false"},
+    )
+    assert _condition(statement, "ec2:InstanceType") == (
+        ["StringEquals"],
+        {"t3.small"},
+    )
+
+
+def test_frontend_cloudwatch_delivery_source_delete_uses_source_arn():
+    policy = _load_policy("terraform_apply_cloudwatch_delivery")
+    statement = _statement(
+        policy,
+        "DeleteTaggedFrontendCloudWatchDeliverySource",
+    )
+
+    assert _flatten(statement["effect"]) == ["Allow"]
+    assert _flatten(statement["actions"]) == ["logs:DeleteDeliverySource"]
+    assert _flatten(statement["resources"]) == [
+        "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-source:cloudsec-frontend-access-logs"
+    ]
+    assert _condition(statement, "aws:ResourceTag/Project") == (
+        ["StringEquals"],
+        {"AWS-Secure-Infrastructure"},
+    )
+    assert _condition(statement, "aws:ResourceTag/Environment") == (
+        ["StringEquals"],
+        {"dev"},
+    )
+    assert _condition(statement, "aws:ResourceTag/ManagedBy") == (
+        ["StringEquals"],
+        {"Terraform"},
+    )
+
+    source = _statement(
+        policy,
+        "ManageTaggedFrontendCloudWatchDeliverySource",
+    )
+    assert _flatten(source["actions"]) == ["logs:PutDeliverySource"]
+
+
+def test_tagging_frontend_cloudwatch_delivery_resources_requires_existing_ownership():
+    policy = _load_policy("terraform_apply_cloudwatch_delivery")
+    statement = _statement(policy, "TagFrontendCloudWatchDeliveryResources")
+
+    for key, expected in (
+        ("aws:ResourceTag/Project", {"AWS-Secure-Infrastructure"}),
+        ("aws:ResourceTag/Environment", {"dev"}),
+        ("aws:ResourceTag/ManagedBy", {"Terraform"}),
+    ):
+        assert _condition(statement, key) == (["StringEquals"], expected)
+
+    assert _condition(statement, "aws:TagKeys") == (
+        ["ForAllValues:StringEquals"],
+        {"Name", "Project", "Environment", "ManagedBy"},
+    )
+
+
+def test_frontend_cloudwatch_delivery_resources_have_explicit_ownership_tags():
+    source = Path(
+        "terraform/environments/dev/workloads/frontend-hosting.tf"
+    ).read_text()
+
+    expected = {
+        'resource "aws_cloudwatch_log_delivery_source" "frontend"': (
+            'Name        = "cloudsec-frontend-access-logs"',
+        ),
+        'resource "aws_cloudwatch_log_delivery_destination" "frontend"': (
+            'Name        = "cloudsec-frontend-access-logs-s3"',
+        ),
+        'resource "aws_cloudwatch_log_delivery" "frontend"': (
+            'Name        = "cloudsec-frontend-access-delivery"',
+        ),
+    }
+
+    for resource, name_line in expected.items():
+        start = source.find(resource)
+        assert start >= 0, f"Missing resource: {resource}"
+        next_resource = source.find("\nresource ", start + len(resource))
+        block = source[start:] if next_resource < 0 else source[start:next_resource]
+        assert name_line[0] in block
+        assert 'Project     = "AWS-Secure-Infrastructure"' in block
+        assert 'Environment = "dev"' in block
+        assert 'ManagedBy   = "Terraform"' in block
+
+
+def test_terraform_plan_boundary_denies_state_object_writes_only():
+    policy = _load_policy("terraform_plan_boundary")
+    statement = _statement(policy, "DenyTerraformStateObjectWrites")
+
+    assert _flatten(statement["effect"]) == ["Deny"]
+    assert set(_flatten(statement["actions"])) == {
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion",
+    }
+    assert _flatten(statement["resources"]) == ["${local.terraform_state_object_arns}"]
+
+    lock_policy = _load_policy("terraform_plan_state")
+    lock_statement = _statement(lock_policy, "AllowLockfileOperations")
+
+    assert _flatten(lock_statement["effect"]) == ["Allow"]
+    assert set(_flatten(lock_statement["actions"])) == {
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+    }
+    assert _flatten(lock_statement["resources"]) == [
+        "${local.terraform_state_lockfile_arns}"
+    ]
+
+
+def _condition_map(statement):
+    result = {}
+    for condition in statement.get("condition", []):
+        variable = _flatten(condition.get("variable", []))[0]
+        operator = _flatten(condition.get("test", []))[0]
+        values = set(_flatten(condition.get("values", [])))
+        result[variable] = (operator, values)
+    return result
+
+
+def test_project_security_group_creation_allows_only_declared_groups():
+    statement = _statement(
+        _load_policy("terraform_apply_ec2"),
+        "CreateTaggedProjectSecurityGroups",
+    )
+    conditions = _condition_map(statement)
+
+    assert _flatten(statement.get("actions", [])) == ["ec2:CreateSecurityGroup"]
+    assert _flatten(statement.get("resources", [])) == [
+        "arn:aws:ec2:ap-south-1:117088935455:security-group/*"
+    ]
+    assert conditions["aws:RequestTag/Project"] == (
+        "StringEquals",
+        {"AWS-Secure-Infrastructure"},
+    )
+    assert conditions["aws:RequestTag/Environment"] == ("StringEquals", {"dev"})
+    assert conditions["aws:RequestTag/Name"] == (
+        "StringEquals",
+        {
+            "cloudsec-alb-sg",
+            "cloudsec-app-sg",
+            "cloudsec-api-vpc-link-sg",
+            "cloudsec-ecs-tasks-sg",
+            "cloudsec-ssm-endpoints-sg",
+            "cloudsec-ecr-endpoints-sg",
+            "cloudsec-ecs-endpoints-sg",
+        },
+    )
+    assert conditions["aws:TagKeys"] == (
+        "ForAllValues:StringEquals",
+        {"Name", "Environment", "Project"},
+    )
+
+
+def test_vpc_endpoint_creation_allows_only_declared_project_endpoints():
+    statement = _statement(
+        _load_policy("terraform_apply_ec2"),
+        "CreateTaggedProjectVpcEndpoints",
+    )
+    conditions = _condition_map(statement)
+
+    assert _flatten(statement.get("actions", [])) == ["ec2:CreateVpcEndpoint"]
+    assert _flatten(statement.get("resources", [])) == [
+        "arn:aws:ec2:ap-south-1:117088935455:vpc-endpoint/*"
+    ]
+    assert conditions["aws:RequestTag/Project"] == (
+        "StringEquals",
+        {"AWS-Secure-Infrastructure"},
+    )
+    assert conditions["aws:RequestTag/Environment"] == ("StringEquals", {"dev"})
+    assert conditions["aws:RequestTag/Name"] == (
+        "StringEquals",
+        {
+            "cloudsec-ssm-endpoint",
+            "cloudsec-ssmmessages-endpoint",
+            "cloudsec-s3-endpoint",
+            "cloudsec-dynamodb-endpoint",
+            "cloudsec-ecr-api-endpoint",
+            "cloudsec-ecr-dkr-endpoint",
+            "cloudsec-ecs-endpoint",
+            "cloudsec-ecs-agent-endpoint",
+            "cloudsec-ecs-telemetry-endpoint",
+            "cloudsec-cloudwatch-logs-endpoint",
+            "cloudsec-secretsmanager-endpoint",
+        },
+    )
+    assert conditions["aws:TagKeys"] == (
+        "ForAllValues:StringEquals",
+        {"Name", "Environment", "Project"},
+    )
+    assert conditions["ec2:VpceServiceName"] == (
+        "StringEquals",
+        {
+            "com.amazonaws.ap-south-1.ssm",
+            "com.amazonaws.ap-south-1.ssmmessages",
+            "com.amazonaws.ap-south-1.s3",
+            "com.amazonaws.ap-south-1.dynamodb",
+            "com.amazonaws.ap-south-1.ecr.api",
+            "com.amazonaws.ap-south-1.ecr.dkr",
+            "com.amazonaws.ap-south-1.ecs",
+            "com.amazonaws.ap-south-1.ecs-agent",
+            "com.amazonaws.ap-south-1.ecs-telemetry",
+            "com.amazonaws.ap-south-1.logs",
+            "com.amazonaws.ap-south-1.secretsmanager",
+        },
+    )
+
+
+def test_ecs_security_group_rules_require_project_ownership_tags():
+    import hcl2
+
+    foundation = (
+        Path(__file__).resolve().parents[2]
+        / "terraform"
+        / "environments"
+        / "dev"
+        / "foundation"
+    )
+
+    def load(path):
+        with path.open() as stream:
+            return hcl2.load(stream)
+
+    def find_resource(config, resource_type, resource_name):
+        matches = [
+            body
+            for block in config.get("resource", [])
+            for name, instances in block.items()
+            if name == resource_type
+            for label, body in instances.items()
+            if label == resource_name
+        ]
+        assert len(matches) == 1, (
+            f"Expected exactly one {resource_type}.{resource_name}"
+        )
+        return matches[0]
+
+    endpoint_config = load(foundation / "ecs-vpc-endpoints.tf")
+    security_group_config = load(foundation / "security-groups.tf")
+
+    expected_tags = {
+        "Project": "AWS-Secure-Infrastructure",
+        "Environment": "dev",
+    }
+
+    endpoint_sg = find_resource(endpoint_config, "aws_security_group", "ecs_endpoints")
+    app_sg = find_resource(security_group_config, "aws_security_group", "app")
+
+    for name, group in (("ecs_endpoints", endpoint_sg), ("app", app_sg)):
+        tags = group.get("tags", [])
+        expected_group_tags = {
+            **expected_tags,
+            "Name": group["tags"][0]["Name"],
+        }
+        assert tags == [expected_group_tags], (
+            f"aws_security_group.{name} must have exact ownership tags"
+        )
+
+    assert endpoint_sg.get("egress") == [[]]
+
+    ingress = find_resource(
+        endpoint_config,
+        "aws_vpc_security_group_ingress_rule",
+        "ecs_endpoints_from_hosts",
+    )
+    egress = find_resource(
+        endpoint_config,
+        "aws_vpc_security_group_egress_rule",
+        "app_to_ecs_endpoints",
+    )
+
+    assert ingress["security_group_id"] == ["${aws_security_group.ecs_endpoints.id}"]
+    assert ingress["referenced_security_group_id"] == ["${aws_security_group.app.id}"]
+    assert ingress["from_port"] == [443]
+    assert ingress["to_port"] == [443]
+    assert ingress["ip_protocol"] == ["tcp"]
+
+    assert egress["security_group_id"] == ["${aws_security_group.app.id}"]
+    assert egress["referenced_security_group_id"] == [
+        "${aws_security_group.ecs_endpoints.id}"
+    ]
+    assert egress["from_port"] == [443]
+    assert egress["to_port"] == [443]
+    assert egress["ip_protocol"] == ["tcp"]
+
+
+def test_frontend_cloudwatch_delivery_creation_is_scoped_and_tagged():
+    policy = _load_policy("terraform_apply_cloudwatch_delivery")
+
+    delivery = _statement(policy, "CreateTaggedFrontendCloudWatchDelivery")
+    assert _flatten(delivery["actions"]) == ["logs:CreateDelivery"]
+    assert _flatten(delivery["resources"]) == [
+        "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery:*"
+    ]
+
+    for key, expected in (
+        ("aws:RequestTag/Project", {"AWS-Secure-Infrastructure"}),
+        ("aws:RequestTag/Environment", {"dev"}),
+        ("aws:RequestTag/ManagedBy", {"Terraform"}),
+        ("aws:TagKeys", {"Name", "Project", "Environment", "ManagedBy"}),
+    ):
+        operator = (
+            ["ForAllValues:StringEquals"] if key == "aws:TagKeys" else ["StringEquals"]
+        )
+        assert _condition(delivery, key) == (operator, expected)
+
+    source = _statement(policy, "CreateOrUpdateTaggedFrontendCloudWatchDeliverySource")
+    assert _flatten(source["actions"]) == ["logs:PutDeliverySource"]
+    assert _flatten(source["resources"]) == [
+        "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-source:cloudsec-frontend-access-logs"
+    ]
+
+    for key, expected in (
+        ("aws:RequestTag/Project", {"AWS-Secure-Infrastructure"}),
+        ("aws:RequestTag/Environment", {"dev"}),
+        ("aws:RequestTag/ManagedBy", {"Terraform"}),
+        ("aws:TagKeys", {"Name", "Project", "Environment", "ManagedBy"}),
+    ):
+        operator = (
+            ["ForAllValues:StringEquals"] if key == "aws:TagKeys" else ["StringEquals"]
+        )
+        assert _condition(source, key) == (operator, expected)
+
+    assert _condition(source, "logs:LogGeneratingResourceArns") == (
+        ["ForAllValues:ArnLike"],
+        {
+            "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/*"
+        },
+    )
+
+    destination = _statement(
+        policy, "CreateOrUpdateTaggedFrontendCloudWatchDeliveryDestination"
+    )
+    assert _flatten(destination["actions"]) == ["logs:PutDeliveryDestination"]
+    assert _flatten(destination["resources"]) == [
+        "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-destination:cloudsec-frontend-access-logs-s3"
+    ]
+
+    for key, expected in (
+        ("aws:RequestTag/Project", {"AWS-Secure-Infrastructure"}),
+        ("aws:RequestTag/Environment", {"dev"}),
+        ("aws:RequestTag/ManagedBy", {"Terraform"}),
+        ("aws:TagKeys", {"Name", "Project", "Environment", "ManagedBy"}),
+    ):
+        operator = (
+            ["ForAllValues:StringEquals"] if key == "aws:TagKeys" else ["StringEquals"]
+        )
+        assert _condition(destination, key) == (operator, expected)
+
+    assert _condition(destination, "logs:DeliveryDestinationResourceArn") == (
+        ["ArnLike"],
+        {
+            "arn:${data.aws_partition.current.partition}:s3:::cloudsec-s3-access-logs-${data.aws_caller_identity.current.account_id}-*"
+        },
+    )
+
+    endpoints = _statement(policy, "UseTaggedFrontendCloudWatchDeliveryEndpoints")
+    assert _flatten(endpoints["actions"]) == ["logs:CreateDelivery"]
+    assert set(_flatten(endpoints["resources"])) == {
+        "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-source:cloudsec-frontend-access-logs",
+        "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-destination:cloudsec-frontend-access-logs-s3",
+    }
+
+    for key, expected in (
+        ("aws:ResourceTag/Project", {"AWS-Secure-Infrastructure"}),
+        ("aws:ResourceTag/Environment", {"dev"}),
+        ("aws:ResourceTag/ManagedBy", {"Terraform"}),
+    ):
+        assert _condition(endpoints, key) == (["StringEquals"], expected)
+
+
+def test_frontend_cloudwatch_delivery_plan_permissions_are_resource_scoped():
+    policy = _load_policy("terraform_plan_cloudwatch_delivery")
+
+    expected = {
+        "ReadFrontendCloudWatchLogDelivery": (
+            "logs:GetDelivery",
+            "delivery:*",
+        ),
+        "ReadFrontendCloudWatchLogDeliverySource": (
+            "logs:GetDeliverySource",
+            "delivery-source:cloudsec-frontend-access-logs",
+        ),
+        "ReadFrontendCloudWatchLogDeliveryDestination": (
+            "logs:GetDeliveryDestination",
+            "delivery-destination:cloudsec-frontend-access-logs-s3",
+        ),
+    }
+
+    for sid, (action, resource_suffix) in expected.items():
+        statement = _statement(policy, sid)
+        assert _flatten(statement["effect"]) == ["Allow"]
+        assert _flatten(statement["actions"]) == [action]
+        resources = _flatten(statement["resources"])
+        assert len(resources) == 1
+        assert resources[0].endswith(resource_suffix)
+        assert ":logs:us-east-1:" in resources[0]
+        assert "${data.aws_caller_identity.current.account_id}" in resources[0]
+
+
+def test_apply_managed_policy_split_preserves_all_original_statements():
+    with MANAGED_POLICY_FILE.open() as stream:
+        config = hcl2.load(stream)
+
+    generated = {}
+    for block in config.get("data", []):
+        generated.update(block.get("aws_iam_policy_document", {}))
+
+    generated_apply = {
+        name: doc
+        for name, doc in generated.items()
+        if name.startswith("terraform_apply_managed_")
+    }
+
+    assert len(generated_apply) == 19
+
+    statements = [
+        statement
+        for document in generated_apply.values()
+        for statement in document.get("statement", [])
+    ]
+    assert len(statements) == 162
+
+    sids = [
+        sid for statement in statements for sid in _flatten(statement.get("sid", []))
+    ]
+    assert len(sids) == 162
+    assert len(set(sids)) == 162
+
+
+def test_apply_managed_policy_resources_reference_matching_documents():
+    import hcl2
+
+    generated_file = (
+        POLICY_FILE.parent / "terraform-execution-apply-managed-policies.tf"
+    )
+
+    with generated_file.open() as stream:
+        config = hcl2.load(stream)
+
+    documents = {}
+    for block in config.get("data", []):
+        documents.update(block.get("aws_iam_policy_document", {}))
+
+    policies = {}
+    for block in config.get("resource", []):
+        policies.update(block.get("aws_iam_policy", {}))
+
+    expected_names = {
+        name for name in documents if name.startswith("terraform_apply_managed_")
+    }
+
+    assert len(expected_names) == 19
+    assert set(policies) == expected_names
+
+    for name in sorted(expected_names):
+        assert policies[name].get("policy") == [
+            f"${{data.aws_iam_policy_document.{name}.json}}"
+        ], f"Managed policy {name} references the wrong policy document."
+
+
+def test_apply_managed_policy_attachments_target_correct_role_and_policy():
+    import hcl2
+
+    generated_file = (
+        POLICY_FILE.parent / "terraform-execution-apply-managed-policies.tf"
+    )
+
+    with generated_file.open() as stream:
+        config = hcl2.load(stream)
+
+    policies = {}
+    attachments = {}
+
+    for block in config.get("resource", []):
+        policies.update(block.get("aws_iam_policy", {}))
+        attachments.update(block.get("aws_iam_role_policy_attachment", {}))
+
+    expected_names = {
+        name for name in policies if name.startswith("terraform_apply_managed_")
+    }
+
+    assert len(expected_names) == 19
+    assert set(attachments) == expected_names
+
+    for name in sorted(expected_names):
+        attachment = attachments[name]
+
+        assert attachment.get("role") == ["${aws_iam_role.terraform_apply.name}"], (
+            f"Attachment {name} targets the wrong IAM role."
+        )
+
+        assert attachment.get("policy_arn") == [f"${{aws_iam_policy.{name}.arn}}"], (
+            f"Attachment {name} references the wrong managed policy."
+        )
+
+
+def test_apply_iam_governance_policy_scopes_role_boundaries_and_resources():
+    source = MANAGED_POLICY_FILE.read_text()
+
+    assert "terraform_apply_managed_iam_governance" in source
+    assert "for_each = local.terraform_apply_iam_role_boundaries" in source
+    assert 'variable = "iam:PermissionsBoundary"' in source
+    assert 'variable = "aws:RequestTag/Project"' in source
+    assert 'variable = "aws:RequestTag/Environment"' in source
+    assert "iam:DeleteRolePermissionsBoundary" not in source
+
+    # Executor identities and their boundaries must never enter the
+    # governance role/boundary allowlists.
+    allowlist_start = source.index("locals {\n  terraform_apply_iam_role_boundaries")
+    allowlist_end = source.index(
+        'data "aws_iam_policy_document" "terraform_apply_managed_iam_governance"'
+    )
+    allowlist_source = source[allowlist_start:allowlist_end]
+
+    for protected in (
+        "CloudSec-Terraform-Plan",
+        "CloudSec-Terraform-Apply",
+        "CloudSec-Terraform-Plan-Boundary",
+        "CloudSec-Terraform-Apply-Boundary",
+    ):
+        assert protected not in allowlist_source
+
+    # CloudTrail role lifecycle is protected by the existing explicit Deny.
+    assert (
+        '"CloudTrailCloudWatchLogsRole"'
+        not in source[
+            source.index("terraform_apply_iam_role_boundaries") : source.index(
+                'data "aws_iam_policy_document" "terraform_apply_managed_iam_governance"'
+            )
+        ]
+    )
+
+
+def test_apply_iam_governance_policy_restricts_mutation_surface():
+    from pathlib import Path
+
+    policy_path = (
+        Path(__file__).resolve().parents[2]
+        / "terraform/bootstrap/terraform-execution-apply-managed-policies.tf"
+    )
+    source = policy_path.read_text(encoding="utf-8")
+    declaration = (
+        'data "aws_iam_policy_document" "terraform_apply_managed_iam_governance"'
+    )
+    start = source.find(declaration)
+    assert start >= 0
+    opening = source.find("{", start)
+    depth = 0
+    in_string = False
+    escaped = False
+    end = None
+
+    for index in range(opening, len(source)):
+        char = source[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                end = index + 1
+                break
+
+    assert end is not None
+    block = source[start:end]
+
+    for forbidden_action in (
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UntagRole",
+        "iam:UntagPolicy",
+        "iam:UntagInstanceProfile",
+        "iam:DeleteRolePermissionsBoundary",
+    ):
+        assert forbidden_action not in block
+
+    assert 'actions   = ["iam:CreatePolicy"]' in block
+    assert 'actions   = ["iam:TagPolicy"]' in block
+    assert 'actions   = ["iam:TagRole"]' in block
+    assert 'actions   = ["iam:CreateInstanceProfile"]' in block
+    assert 'variable = "iam:Role"' not in block
+    assert 'variable = "aws:ResourceTag/Name"' in block
+    assert 'actions   = ["iam:AddRoleToInstanceProfile"]' in block
+    assert 'actions   = ["iam:RemoveRoleFromInstanceProfile"]' in block
+    assert "instance-profile/cloudsec-ec2-ssm-profile" in block
+
+    pass_role_start = source.index(
+        'data "aws_iam_policy_document" "terraform_apply_managed_pass_role"'
+    )
+    pass_role_end = source.index(
+        'data "aws_iam_policy_document" "terraform_apply_managed_apigateway_part_1"',
+        pass_role_start,
+    )
+    pass_role_block = source[pass_role_start:pass_role_end]
+    assert "role/cloudsec-ec2-ssm-role" in pass_role_block
+    assert 'variable = "iam:PassedToService"' in pass_role_block
+    assert '"ec2.amazonaws.com"' in pass_role_block
+
+    assert "local.terraform_apply_iam_boundary_policy_arns" in block
+    assert "local.terraform_apply_iam_role_arns" in block
+    assert "local.terraform_apply_iam_role_boundaries" in block
+    assert 'statement.key == "cloudsec-tenant-admin-provisioner"' in block
+    assert '["Name", "Environment", "Project"]' in block
+    assert '["Name", "Environment", "Project", "Purpose"]' in block
+    assert 'variable = "aws:RequestTag/Purpose"' in block
+    assert 'values   = ["TenantAdminBootstrap"]' in block
+    assert 'test     = "StringEqualsIfExists"' in block

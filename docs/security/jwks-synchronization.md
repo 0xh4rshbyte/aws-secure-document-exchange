@@ -56,7 +56,7 @@ Two separate SQS destinations capture different failure classes:
 
 **Source file:** `lambda/jwks_sync/handler.py`
 
-**Terraform definition:** `terraform/environments/dev/jwks-sync.tf`
+**Terraform definition:** `terraform/environments/dev/foundation/jwks-sync.tf`
 
 The Terraform configuration specifies:
 

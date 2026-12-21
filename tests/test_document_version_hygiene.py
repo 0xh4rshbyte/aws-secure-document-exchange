@@ -391,6 +391,26 @@ def test_validate_candidate_rejects_wrong_shard():
 # S3 version collection
 
 
+def test_collect_exact_key_versions_rejects_missing_pagination_indicator():
+    s3 = MagicMock()
+    s3.list_object_versions.return_value = {
+        "Versions": [version()],
+        "DeleteMarkers": [],
+    }
+
+    with pytest.raises(
+        hygiene.S3HygieneError,
+        match="missing pagination indicator",
+    ):
+        hygiene.collect_exact_key_versions(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+        )
+
+    s3.list_object_versions.assert_called_once()
+
+
 def test_collect_exact_key_versions_filters_prefix_lookalikes():
     s3 = MagicMock()
 
@@ -998,3 +1018,111 @@ def test_query_hygiene_shard_follows_last_evaluated_key():
     assert second_query["ExclusiveStartKey"] == last_evaluated_key
 
     s3.list_object_versions.assert_not_called()
+
+
+# DynamoDB query pagination validation
+
+
+def test_hygiene_query_rejects_malformed_response():
+    dynamodb = MagicMock()
+    dynamodb.query.return_value = None
+
+    with pytest.raises(TypeError, match="invalid query response"):
+        hygiene.query_hygiene_shard(
+            dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+        )
+
+
+def test_hygiene_query_rejects_malformed_continuation_key():
+    dynamodb = MagicMock()
+    dynamodb.query.return_value = {
+        "Items": [],
+        "LastEvaluatedKey": {"PK": {"S": "TENANT#a"}, "SK": {"S": "DOCUMENT#a"}},
+    }
+
+    with pytest.raises(TypeError, match="invalid LastEvaluatedKey"):
+        hygiene.query_hygiene_shard(
+            dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+        )
+
+
+def test_hygiene_query_rejects_cursor_cycle():
+    dynamodb = MagicMock()
+    dynamodb.query.side_effect = [
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI3PK": {"S": "INDEX#00"},
+                "GSI3SK": {"S": "a"},
+            },
+        },
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#b"},
+                "SK": {"S": "DOCUMENT#b"},
+                "GSI3PK": {"S": "INDEX#00"},
+                "GSI3SK": {"S": "b"},
+            },
+        },
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI3PK": {"S": "INDEX#00"},
+                "GSI3SK": {"S": "a"},
+            },
+        },
+    ]
+
+    with pytest.raises(RuntimeError, match="cursor repeated or cycled"):
+        hygiene.query_hygiene_shard(
+            dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+        )
+
+    assert dynamodb.query.call_count == 3
+
+
+def test_hygiene_query_allows_empty_page_with_advancing_cursor():
+    dynamodb = MagicMock()
+    dynamodb.query.side_effect = [
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI3PK": {"S": "INDEX#00"},
+                "GSI3SK": {"S": "a"},
+            },
+        },
+        {"Items": []},
+    ]
+
+    hygiene.query_hygiene_shard(
+        dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+    )
+
+    assert dynamodb.query.call_count == 2
+    assert dynamodb.query.call_args_list[1].kwargs["ExclusiveStartKey"] == {
+        "PK": {"S": "TENANT#a"},
+        "SK": {"S": "DOCUMENT#a"},
+        "GSI3PK": {"S": "INDEX#00"},
+        "GSI3SK": {"S": "a"},
+    }
+
+
+def test_collect_exact_key_versions_rejects_multi_page_marker_cycle():
+    s3 = MagicMock()
+    s3.list_object_versions.side_effect = [
+        s3_page(truncated=True, next_key_marker="marker-a"),
+        s3_page(truncated=True, next_key_marker="marker-b"),
+        s3_page(truncated=True, next_key_marker="marker-a"),
+    ]
+
+    with pytest.raises(hygiene.S3HygieneError, match="cycle detected"):
+        hygiene.collect_exact_key_versions(s3, CONFIG["bucket_name"], OBJECT_KEY)
+
+    assert s3.list_object_versions.call_count == 3

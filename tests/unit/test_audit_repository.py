@@ -160,3 +160,19 @@ def test_tenant_query_returns_dynamodb_response(repository):
     )
 
     assert result == expected
+
+
+def test_record_event_uses_conditional_put(repository):
+    event = {
+        "PK": "TENANT#tenant-a#SUBMISSION#submission-123",
+        "SK": "EVENT#2026-11-24T12:00:00Z#event-123",
+        "event_id": "event-123",
+        "event_type": "DOCUMENT_DOWNLOAD_AUTHORIZED",
+    }
+
+    repository.record_event(event)
+
+    repository.table.put_item.assert_called_once_with(
+        Item=event,
+        ConditionExpression=("attribute_not_exists(PK) AND attribute_not_exists(SK)"),
+    )

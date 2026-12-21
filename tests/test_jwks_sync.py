@@ -54,6 +54,15 @@ class FakeS3:
     def __init__(self, existing=None):
         self.existing = existing
         self.put_calls = []
+        self.list_calls = []
+
+    def list_objects_v2(self, **kwargs):
+        self.list_calls.append(kwargs)
+
+        if self.existing is None:
+            return {"Contents": []}
+
+        return {"Contents": [{"Key": kwargs["Prefix"]}]}
 
     def get_object(self, Bucket, Key):
         if self.existing is None:
@@ -456,7 +465,7 @@ class TestJWKSStorage(unittest.TestCase):
         self.assertEqual(len(s3.put_calls), 1)
         self.assertEqual(s3.put_calls[0]["Body"], new_document)
 
-    def test_unchanged_jwks_refreshes_s3_snapshot(self):
+    def test_unchanged_jwks_skips_s3_publication(self):
         document = b'{"keys":[{"kid":"same-key"}]}'
 
         s3 = FakeS3(existing=document)
@@ -469,8 +478,7 @@ class TestJWKSStorage(unittest.TestCase):
         )
 
         self.assertFalse(changed)
-        self.assertEqual(len(s3.put_calls), 1)
-        self.assertEqual(s3.put_calls[0]["Body"], document)
+        self.assertEqual(len(s3.put_calls), 0)
 
     def test_missing_object_creates_initial_jwks(self):
         document = b'{"keys":[{"kid":"initial-key"}]}'
@@ -492,6 +500,7 @@ class TestJWKSStorage(unittest.TestCase):
 
         body = io.BytesIO(data)
         s3 = MagicMock()
+        s3.list_objects_v2.return_value = {"Contents": [{"Key": "security/jwks.json"}]}
         s3.get_object.return_value = {
             "Body": body,
             "ContentLength": len(data),
@@ -506,9 +515,64 @@ class TestJWKSStorage(unittest.TestCase):
         self.assertEqual(result, data)
         self.assertTrue(body.closed)
 
+    def test_missing_listing_contents_is_treated_as_empty(self):
+        s3 = MagicMock()
+        s3.list_objects_v2.return_value = {}
+
+        result = handler_module.get_existing_object(
+            s3,
+            "test-bucket",
+            "security/jwks.json",
+        )
+
+        self.assertIsNone(result)
+        s3.get_object.assert_not_called()
+
+    def test_malformed_listing_responses_are_rejected(self):
+        invalid_responses = [
+            None,
+            [],
+            {"Contents": None},
+            {"Contents": {}},
+            {"Contents": ["invalid-entry"]},
+            {"Contents": [{}]},
+            {"Contents": [{"Key": None}]},
+            {"Contents": [{"Key": ""}]},
+            {"Contents": [{"Key": 123}]},
+        ]
+
+        for response in invalid_responses:
+            with self.subTest(response=response):
+                s3 = MagicMock()
+                s3.list_objects_v2.return_value = response
+
+                with self.assertRaises(ValueError):
+                    handler_module.get_existing_object(
+                        s3,
+                        "test-bucket",
+                        "security/jwks.json",
+                    )
+
+                s3.get_object.assert_not_called()
+
+    def test_malformed_listing_prevents_jwks_publication(self):
+        s3 = MagicMock()
+        s3.list_objects_v2.return_value = {"Contents": None}
+
+        with self.assertRaises(ValueError):
+            handler_module.publish_jwks(
+                s3,
+                "test-bucket",
+                "security/jwks.json",
+                b'{"keys":[]}',
+            )
+
+        s3.put_object.assert_not_called()
+
     def test_oversized_content_length_rejected_before_read(self):
         body = MagicMock()
         s3 = MagicMock()
+        s3.list_objects_v2.return_value = {"Contents": [{"Key": "security/jwks.json"}]}
         s3.get_object.return_value = {
             "Body": body,
             "ContentLength": handler_module.MAX_RESPONSE_BYTES + 1,
@@ -529,6 +593,7 @@ class TestJWKSStorage(unittest.TestCase):
 
         body = io.BytesIO(data)
         s3 = MagicMock()
+        s3.list_objects_v2.return_value = {"Contents": [{"Key": "security/jwks.json"}]}
         s3.get_object.return_value = {
             "Body": body,
             "ContentLength": handler_module.MAX_RESPONSE_BYTES,
@@ -548,6 +613,7 @@ class TestJWKSStorage(unittest.TestCase):
 
         body = io.BytesIO(data)
         s3 = MagicMock()
+        s3.list_objects_v2.return_value = {"Contents": [{"Key": "security/jwks.json"}]}
         s3.get_object.return_value = {
             "Body": body,
             "ContentLength": len(data) + 1,
@@ -565,6 +631,7 @@ class TestJWKSStorage(unittest.TestCase):
     def test_missing_content_length_rejected(self):
         body = io.BytesIO(b'{"keys":[]}')
         s3 = MagicMock()
+        s3.list_objects_v2.return_value = {"Contents": [{"Key": "security/jwks.json"}]}
         s3.get_object.return_value = {
             "Body": body,
         }
@@ -590,6 +657,9 @@ class TestJWKSStorage(unittest.TestCase):
             with self.subTest(content_length=content_length):
                 body = io.BytesIO(b'{"keys":[]}')
                 s3 = MagicMock()
+                s3.list_objects_v2.return_value = {
+                    "Contents": [{"Key": "security/jwks.json"}]
+                }
                 s3.get_object.return_value = {
                     "Body": body,
                     "ContentLength": content_length,
@@ -606,6 +676,7 @@ class TestJWKSStorage(unittest.TestCase):
 
     def test_unexpected_s3_error_propagates(self):
         s3 = MagicMock()
+        s3.list_objects_v2.return_value = {"Contents": [{"Key": "security/jwks.json"}]}
         s3.get_object.side_effect = ClientError(
             {
                 "Error": {
@@ -724,6 +795,9 @@ class TestLambdaHandler(unittest.TestCase):
         mock_fetch,
     ):
         s3 = FakeS3()
+        s3.list_objects_v2 = MagicMock(
+            return_value={"Contents": [{"Key": "security/jwks.json"}]}
+        )
         s3.get_object = MagicMock(
             side_effect=ClientError(
                 {

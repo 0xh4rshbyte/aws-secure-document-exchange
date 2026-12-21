@@ -1,0 +1,240 @@
+{
+  "PolicyName": "CloudSec-Serverless",
+  "PolicyArn": "arn:aws:iam::117088935455:policy/CloudSec-Serverless",
+  "DefaultVersionId": "v4",
+  "PolicyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "ManageProjectLambdaFunctions",
+        "Effect": "Allow",
+        "Action": [
+          "lambda:CreateFunction",
+          "lambda:DeleteFunction",
+          "lambda:GetFunction",
+          "lambda:GetFunctionConfiguration",
+          "lambda:UpdateFunctionCode",
+          "lambda:UpdateFunctionConfiguration",
+          "lambda:PublishVersion",
+          "lambda:CreateAlias",
+          "lambda:UpdateAlias",
+          "lambda:DeleteAlias",
+          "lambda:GetAlias",
+          "lambda:ListAliases",
+          "lambda:ListVersionsByFunction",
+          "lambda:PutFunctionEventInvokeConfig",
+          "lambda:GetFunctionEventInvokeConfig",
+          "lambda:DeleteFunctionEventInvokeConfig",
+          "lambda:PutFunctionConcurrency",
+          "lambda:DeleteFunctionConcurrency",
+          "lambda:GetFunctionConcurrency",
+          "lambda:PutFunctionCodeSigningConfig",
+          "lambda:GetFunctionCodeSigningConfig",
+          "lambda:TagResource",
+          "lambda:UntagResource",
+          "lambda:ListTags"
+        ],
+        "Resource": [
+          "arn:aws:lambda:ap-south-1:117088935455:function:cloudsec-document-cleanup",
+          "arn:aws:lambda:ap-south-1:117088935455:function:cloudsec-jwks-sync",
+          "arn:aws:lambda:ap-south-1:117088935455:function:cloudsec-document-finalization",
+          "arn:aws:lambda:ap-south-1:117088935455:function:cloudsec-document-version-hygiene",
+          "arn:aws:lambda:ap-south-1:117088935455:function:cloudsec-document-expiry"
+        ]
+      },
+      {
+        "Sid": "ReadLambdaAccountAndFunctionInventory",
+        "Effect": "Allow",
+        "Action": [
+          "lambda:ListFunctions",
+          "lambda:GetAccountSettings",
+          "lambda:ListCodeSigningConfigs"
+        ],
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1"
+          }
+        }
+      },
+      {
+        "Sid": "ManageProjectLambdaCodeSigningConfig",
+        "Effect": "Allow",
+        "Action": [
+          "lambda:DeleteCodeSigningConfig",
+          "lambda:GetCodeSigningConfig",
+          "lambda:UpdateCodeSigningConfig"
+        ],
+        "Resource": "arn:aws:lambda:ap-south-1:117088935455:code-signing-config:*"
+      },
+      {
+        "Sid": "CreateProjectLambdaCodeSigningConfig",
+        "Effect": "Allow",
+        "Action": "lambda:CreateCodeSigningConfig",
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1"
+          }
+        }
+      },
+      {
+        "Sid": "ManageProjectSchedules",
+        "Effect": "Allow",
+        "Action": [
+          "scheduler:CreateSchedule",
+          "scheduler:UpdateSchedule",
+          "scheduler:DeleteSchedule",
+          "scheduler:GetSchedule"
+        ],
+        "Resource": "arn:aws:scheduler:ap-south-1:117088935455:schedule/default/cloudsec-*"
+      },
+      {
+        "Sid": "ReadSchedulerInventory",
+        "Effect": "Allow",
+        "Action": [
+          "scheduler:ListSchedules",
+          "scheduler:ListScheduleGroups"
+        ],
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1"
+          }
+        }
+      },
+      {
+        "Sid": "ReadDefaultSchedulerGroup",
+        "Effect": "Allow",
+        "Action": "scheduler:GetScheduleGroup",
+        "Resource": "arn:aws:scheduler:ap-south-1:117088935455:schedule-group/default"
+      },
+      {
+        "Sid": "ManageProjectSchedulerTags",
+        "Effect": "Allow",
+        "Action": [
+          "scheduler:TagResource",
+          "scheduler:UntagResource",
+          "scheduler:ListTagsForResource"
+        ],
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1"
+          }
+        }
+      },
+      {
+        "Sid": "ManageProjectSqsQueues",
+        "Effect": "Allow",
+        "Action": [
+          "sqs:CreateQueue",
+          "sqs:DeleteQueue",
+          "sqs:GetQueueAttributes",
+          "sqs:SetQueueAttributes",
+          "sqs:GetQueueUrl",
+          "sqs:TagQueue",
+          "sqs:UntagQueue",
+          "sqs:ListQueueTags"
+        ],
+        "Resource": [
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-document-cleanup-lambda-failures",
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-document-cleanup-scheduler-dlq",
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-jwks-sync-failures",
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-jwks-scheduler-failures",
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-document-finalization-lambda-failures",
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-document-finalization-scheduler-dlq",
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-document-expiry-lambda-failures",
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-document-expiry-scheduler-dlq",
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-document-version-hygiene-lambda-failures",
+          "arn:aws:sqs:ap-south-1:117088935455:cloudsec-document-version-hygiene-scheduler-dlq"
+        ]
+      },
+      {
+        "Sid": "ListSqsQueues",
+        "Effect": "Allow",
+        "Action": "sqs:ListQueues",
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1"
+          }
+        }
+      },
+      {
+        "Sid": "ManageProjectSnsTopics",
+        "Effect": "Allow",
+        "Action": [
+          "sns:CreateTopic",
+          "sns:DeleteTopic",
+          "sns:GetTopicAttributes",
+          "sns:SetTopicAttributes",
+          "sns:Subscribe",
+          "sns:ListSubscriptionsByTopic",
+          "sns:TagResource",
+          "sns:UntagResource",
+          "sns:ListTagsForResource",
+          "sns:Publish"
+        ],
+        "Resource": [
+          "arn:aws:sns:ap-south-1:117088935455:cloudsec-cloudtrail-delivery-notifications",
+          "arn:aws:sns:ap-south-1:117088935455:cloudsec-security-alerts"
+        ]
+      },
+      {
+        "Sid": "ManageProjectSnsSubscriptions",
+        "Effect": "Allow",
+        "Action": [
+          "sns:Unsubscribe",
+          "sns:GetSubscriptionAttributes"
+        ],
+        "Resource": [
+          "arn:aws:sns:ap-south-1:117088935455:cloudsec-cloudtrail-delivery-notifications:*",
+          "arn:aws:sns:ap-south-1:117088935455:cloudsec-security-alerts:*"
+        ]
+      },
+      {
+        "Sid": "ListSnsTopics",
+        "Effect": "Allow",
+        "Action": [
+          "sns:ListTopics",
+          "sns:ListSubscriptions"
+        ],
+        "Resource": "*",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "ap-south-1"
+          }
+        }
+      },
+      {
+        "Sid": "ManageProjectEcrRepository",
+        "Effect": "Allow",
+        "Action": [
+          "ecr:CreateRepository",
+          "ecr:DeleteRepository",
+          "ecr:DescribeRepositories",
+          "ecr:GetRepositoryPolicy",
+          "ecr:SetRepositoryPolicy",
+          "ecr:DeleteRepositoryPolicy",
+          "ecr:PutLifecyclePolicy",
+          "ecr:GetLifecyclePolicy",
+          "ecr:DeleteLifecyclePolicy",
+          "ecr:ListTagsForResource",
+          "ecr:TagResource",
+          "ecr:UntagResource",
+          "ecr:BatchGetImage",
+          "ecr:BatchDeleteImage",
+          "ecr:DescribeImages"
+        ],
+        "Resource": "arn:aws:ecr:ap-south-1:117088935455:repository/cloudsec-document-api"
+      },
+      {
+        "Sid": "EcrAuthorizationToken",
+        "Effect": "Allow",
+        "Action": "ecr:GetAuthorizationToken",
+        "Resource": "*"
+      }
+    ]
+  }
+}

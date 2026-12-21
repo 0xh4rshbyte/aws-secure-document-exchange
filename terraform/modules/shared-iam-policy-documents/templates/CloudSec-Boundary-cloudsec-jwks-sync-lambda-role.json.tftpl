@@ -1,0 +1,51 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "JWKSObjectAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "${identity_metadata_bucket_arn}/security/jwks.json"
+    },
+    {
+      "Sid": "JWKSObjectExistenceCheck",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "${identity_metadata_bucket_arn}",
+      "Condition": {
+        "StringEquals": {
+          "s3:prefix": "security/jwks.json"
+        }
+      }
+    },
+    {
+      "Sid": "LambdaLogging",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "${jwks_sync_log_group_arn}:*"
+    },
+    {
+      "Sid": "JWKSHeartbeatMetric",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "cloudwatch:namespace": "CloudSec/JWKS"
+        }
+      }
+    },
+    {
+      "Sid": "SendFailureRecordsToSQS",
+      "Effect": "Allow",
+      "Action": "sqs:SendMessage",
+      "Resource": "${jwks_sync_failure_queue_arn}"
+    }
+  ]
+}

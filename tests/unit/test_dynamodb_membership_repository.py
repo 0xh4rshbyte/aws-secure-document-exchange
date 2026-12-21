@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 
 from app.repositories.membership import (
@@ -9,6 +10,12 @@ from app.repositories.membership import (
     MembershipActorAuthorizationError,
     MembershipStateConflictError,
 )
+
+_serializer = TypeSerializer()
+
+
+def av(values):
+    return {key: _serializer.serialize(value) for key, value in values.items()}
 
 
 @pytest.fixture
@@ -21,6 +28,10 @@ def repository(monkeypatch):
     monkeypatch.setattr(
         "app.repositories.membership.boto3.resource",
         MagicMock(return_value=dynamodb),
+    )
+    monkeypatch.setattr(
+        "app.repositories.membership.boto3.client",
+        lambda *args, **kwargs: table.meta.client,
     )
 
     settings = SimpleNamespace(
@@ -92,29 +103,35 @@ def test_change_member_role_uses_atomic_transaction(
     actor_check = transactions[0]["ConditionCheck"]
 
     assert actor_check["TableName"] == table.name
-    assert actor_check["Key"] == {
-        "PK": "USER#admin-a",
-        "SK": "TENANT#tenant-a",
-    }
+    assert actor_check["Key"] == av(
+        {
+            "PK": "USER#admin-a",
+            "SK": "TENANT#tenant-a",
+        }
+    )
     assert "#role = :tenant_admin" in actor_check["ConditionExpression"]
     assert "#status = :active" in actor_check["ConditionExpression"]
     assert "user_id = :actor_id" in actor_check["ConditionExpression"]
     assert "tenant_id = :tenant_id" in actor_check["ConditionExpression"]
 
-    assert actor_check["ExpressionAttributeValues"] == {
-        ":tenant_admin": "TENANT_ADMIN",
-        ":active": "ACTIVE",
-        ":actor_id": "admin-a",
-        ":tenant_id": "tenant-a",
-    }
+    assert actor_check["ExpressionAttributeValues"] == av(
+        {
+            ":tenant_admin": "TENANT_ADMIN",
+            ":active": "ACTIVE",
+            ":actor_id": "admin-a",
+            ":tenant_id": "tenant-a",
+        }
+    )
 
     update = transactions[1]["Update"]
 
     assert update["TableName"] == table.name
-    assert update["Key"] == {
-        "PK": "USER#user-b",
-        "SK": "TENANT#tenant-a",
-    }
+    assert update["Key"] == av(
+        {
+            "PK": "USER#user-b",
+            "SK": "TENANT#tenant-a",
+        }
+    )
     assert update["UpdateExpression"] == (
         "SET #role = :new_role, updated_at = :updated_at"
     )
@@ -123,19 +140,21 @@ def test_change_member_role_uses_atomic_transaction(
     assert "user_id = :target_user_id" in update["ConditionExpression"]
     assert "tenant_id = :tenant_id" in update["ConditionExpression"]
 
-    assert update["ExpressionAttributeValues"] == {
-        ":expected_role": "SUBMITTER",
-        ":active": "ACTIVE",
-        ":target_user_id": "user-b",
-        ":tenant_id": "tenant-a",
-        ":new_role": "REVIEWER",
-        ":updated_at": "2026-11-17T12:00:00Z",
-    }
+    assert update["ExpressionAttributeValues"] == av(
+        {
+            ":expected_role": "SUBMITTER",
+            ":active": "ACTIVE",
+            ":target_user_id": "user-b",
+            ":tenant_id": "tenant-a",
+            ":new_role": "REVIEWER",
+            ":updated_at": "2026-11-17T12:00:00Z",
+        }
+    )
 
     put = transactions[2]["Put"]
 
     assert put["TableName"] == "cloudsec-test-audit-events"
-    assert put["Item"] == audit_event
+    assert put["Item"] == av(audit_event)
     assert put["ConditionExpression"] == (
         "attribute_not_exists(PK) AND attribute_not_exists(SK)"
     )
@@ -168,14 +187,16 @@ def test_deactivate_member_uses_atomic_transaction(
         "SET #status = :inactive, updated_at = :updated_at"
     )
 
-    assert update["ExpressionAttributeValues"] == {
-        ":expected_role": "REVIEWER",
-        ":active": "ACTIVE",
-        ":target_user_id": "user-b",
-        ":tenant_id": "tenant-a",
-        ":inactive": "INACTIVE",
-        ":updated_at": "2026-11-17T12:05:00Z",
-    }
+    assert update["ExpressionAttributeValues"] == av(
+        {
+            ":expected_role": "REVIEWER",
+            ":active": "ACTIVE",
+            ":target_user_id": "user-b",
+            ":tenant_id": "tenant-a",
+            ":inactive": "INACTIVE",
+            ":updated_at": "2026-11-17T12:05:00Z",
+        }
+    )
 
 
 @pytest.mark.parametrize(
@@ -371,3 +392,72 @@ def test_unclassified_transaction_error_propagates(
             updated_at="2026-11-17T12:00:00Z",
             audit_event=audit_event,
         )
+
+
+@pytest.mark.parametrize(
+    "cancellation_reasons",
+    [
+        None,
+        {},
+        [],
+        [{"Code": "None"}],
+        [{"Code": "None"}, {"Code": "None"}],
+        [{"Code": "None"}, None, {"Code": "None"}],
+        [{"Code": "None"}, {"Code": "None"}, "invalid"],
+    ],
+)
+def test_malformed_cancellation_reasons_preserve_original_error(
+    repository,
+    audit_event,
+    cancellation_reasons,
+):
+    repo, table = repository
+
+    error = ClientError(
+        {
+            "Error": {
+                "Code": "TransactionCanceledException",
+                "Message": "Test error",
+            },
+            "CancellationReasons": cancellation_reasons,
+        },
+        "TransactWriteItems",
+    )
+
+    table.meta.client.transact_write_items.side_effect = error
+
+    with pytest.raises(ClientError) as exc_info:
+        repo.change_member_role(
+            tenant_id="tenant-a",
+            actor_id="admin-a",
+            target_user_id="user-b",
+            expected_role="SUBMITTER",
+            new_role="REVIEWER",
+            updated_at="2026-11-17T12:00:00Z",
+            audit_event=audit_event,
+        )
+
+    assert exc_info.value is error
+
+
+def test_missing_cancellation_reasons_preserve_original_error(
+    repository,
+    audit_event,
+):
+    repo, table = repository
+
+    error = make_client_error("TransactionCanceledException")
+    table.meta.client.transact_write_items.side_effect = error
+
+    with pytest.raises(ClientError) as exc_info:
+        repo.change_member_role(
+            tenant_id="tenant-a",
+            actor_id="admin-a",
+            target_user_id="user-b",
+            expected_role="SUBMITTER",
+            new_role="REVIEWER",
+            updated_at="2026-11-17T12:00:00Z",
+            audit_event=audit_event,
+        )
+
+    assert exc_info.value is error

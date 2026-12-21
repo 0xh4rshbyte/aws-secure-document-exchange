@@ -1,0 +1,654 @@
+{
+  "artifact": "terraform-restructure-interface-contract-v1",
+  "baseline_validation": {
+    "expected_resource_counts": {
+      "boundary-administration": 19,
+      "foundation": 152,
+      "iam-governance": 40,
+      "oidc-administration": 1,
+      "workloads": 80
+    },
+    "ownership_field": "proposed_stage",
+    "resource_counts_by_stage": {
+      "boundary-administration": 19,
+      "foundation": 152,
+      "iam-governance": 40,
+      "oidc-administration": 1,
+      "workloads": 80
+    },
+    "resource_total": 292
+  },
+  "cross_root_interfaces": {
+    "boundary_administration_outputs": {
+      "boundary_api_gateway_cloudwatch_arn": {
+        "resource": "aws_iam_policy.boundary_api_gateway_cloudwatch",
+        "type": "string"
+      },
+      "boundary_cloudtrail_cloudwatch_arn": {
+        "resource": "aws_iam_policy.boundary_cloudtrail_cloudwatch",
+        "type": "string"
+      },
+      "boundary_document_cleanup_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_document_cleanup_lambda",
+        "type": "string"
+      },
+      "boundary_document_cleanup_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_document_cleanup_scheduler",
+        "type": "string"
+      },
+      "boundary_document_expiry_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_document_expiry_lambda",
+        "type": "string"
+      },
+      "boundary_document_expiry_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_document_expiry_scheduler",
+        "type": "string"
+      },
+      "boundary_document_finalization_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_document_finalization_lambda",
+        "type": "string"
+      },
+      "boundary_document_finalization_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_document_finalization_scheduler",
+        "type": "string"
+      },
+      "boundary_document_version_hygiene_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_document_version_hygiene_lambda",
+        "type": "string"
+      },
+      "boundary_document_version_hygiene_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_document_version_hygiene_scheduler",
+        "type": "string"
+      },
+      "boundary_ec2_ssm_arn": {
+        "resource": "aws_iam_policy.boundary_ec2_ssm",
+        "type": "string"
+      },
+      "boundary_ecs_execution_arn": {
+        "resource": "aws_iam_policy.boundary_ecs_execution",
+        "type": "string"
+      },
+      "boundary_ecs_task_arn": {
+        "resource": "aws_iam_policy.boundary_ecs_task",
+        "type": "string"
+      },
+      "boundary_jwks_scheduler_arn": {
+        "resource": "aws_iam_policy.boundary_jwks_scheduler",
+        "type": "string"
+      },
+      "boundary_jwks_sync_lambda_arn": {
+        "resource": "aws_iam_policy.boundary_jwks_sync_lambda",
+        "type": "string"
+      },
+      "boundary_tenant_admin_provisioner_arn": {
+        "resource": "aws_iam_policy.boundary_tenant_admin_provisioner",
+        "type": "string"
+      },
+      "github_backend_image_publish_boundary_arn": {
+        "resource": "aws_iam_policy.github_backend_image_publish_boundary",
+        "type": "string"
+      },
+      "github_frontend_deploy_boundary_arn": {
+        "resource": "aws_iam_policy.github_frontend_deploy_boundary",
+        "type": "string"
+      },
+      "github_lambda_signing_boundary_arn": {
+        "resource": "aws_iam_policy.github_lambda_signing_boundary",
+        "type": "string"
+      }
+    },
+    "foundation_outputs": {
+      "container_platform": [
+        "ecs_cluster_name",
+        "ecs_cluster_arn",
+        "ecr_repository_arn"
+      ],
+      "database": [
+        "submissions_table_name",
+        "submissions_table_arn",
+        "tenant_memberships_table_name",
+        "tenant_memberships_table_arn",
+        "audit_events_table_name",
+        "audit_events_table_arn"
+      ],
+      "identity": [
+        "cognito_user_pool_id",
+        "cognito_user_pool_arn"
+      ],
+      "kms": [
+        "application_kms_key_arn",
+        "cloudtrail_kms_key_arn",
+        "application_logs_kms_key_arn",
+        "ecs_tls_kms_key_arn"
+      ],
+      "logging": [
+        "api_gateway_access_log_group_arn",
+        "cloudtrail_log_group_arn",
+        "ecs_application_log_group_arn",
+        "waf_log_group_arn",
+        "document_cleanup_log_group_arn",
+        "document_expiry_log_group_arn",
+        "document_finalization_log_group_arn",
+        "document_version_hygiene_log_group_arn",
+        "jwks_sync_log_group_arn"
+      ],
+      "messaging": [
+        "cloudtrail_sns_topic_name",
+        "cloudtrail_sns_topic_arn",
+        "security_alerts_sns_topic_arn",
+        "document_cleanup_scheduler_dlq_arn",
+        "document_expiry_scheduler_dlq_arn",
+        "document_finalization_scheduler_dlq_arn",
+        "document_version_hygiene_scheduler_dlq_arn",
+        "jwks_scheduler_dlq_arn",
+        "document_cleanup_lambda_failure_queue_name",
+        "document_expiry_lambda_failure_queue_name",
+        "document_finalization_lambda_failure_queue_name",
+        "document_version_hygiene_lambda_failure_queue_name",
+        "jwks_sync_failure_queue_name"
+      ],
+      "network": [
+        "vpc_id",
+        "private_subnet_a_id",
+        "private_subnet_b_id",
+        "api_gateway_vpc_link_security_group_id",
+        "ecs_tasks_security_group_id",
+        "application_security_group_id",
+        "alb_security_group_id",
+        "vpc_endpoint_ecs_id",
+        "vpc_endpoint_ecs_agent_id",
+        "vpc_endpoint_ecs_telemetry_id",
+        "vpc_endpoint_logs_id",
+        "vpc_endpoint_secretsmanager_id"
+      ],
+      "signing": [
+        "signer_signing_profile_version_arn"
+      ],
+      "storage": [
+        "application_bucket_name",
+        "application_bucket_arn",
+        "application_bucket_regional_domain_name",
+        "identity_metadata_bucket_name",
+        "identity_metadata_bucket_arn",
+        "frontend_bucket_name",
+        "frontend_bucket_arn",
+        "frontend_bucket_regional_domain_name",
+        "s3_access_logs_bucket_id",
+        "s3_access_logs_bucket_arn",
+        "cloudtrail_bucket_name",
+        "cloudtrail_bucket_arn",
+        "lambda_signing_artifacts_bucket_name",
+        "lambda_signing_artifacts_bucket_arn"
+      ]
+    },
+    "iam_governance_outputs": {
+      "api_gateway_cloudwatch_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.api_gateway_cloudwatch",
+        "type": "string"
+      },
+      "cloudtrail_cloudwatch_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.cloudtrail_cloudwatch",
+        "type": "string"
+      },
+      "document_cleanup_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_cleanup_lambda",
+        "type": "string"
+      },
+      "document_cleanup_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_cleanup_scheduler",
+        "type": "string"
+      },
+      "document_expiry_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_expiry_lambda",
+        "type": "string"
+      },
+      "document_expiry_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_expiry_scheduler",
+        "type": "string"
+      },
+      "document_finalization_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_finalization_lambda",
+        "type": "string"
+      },
+      "document_finalization_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_finalization_scheduler",
+        "type": "string"
+      },
+      "document_version_hygiene_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_version_hygiene_lambda",
+        "type": "string"
+      },
+      "document_version_hygiene_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.document_version_hygiene_scheduler",
+        "type": "string"
+      },
+      "ec2_instance_profile_name": {
+        "resource": "aws_iam_instance_profile.ec2_ssm",
+        "type": "string"
+      },
+      "ec2_ssm_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.ec2_ssm",
+        "type": "string"
+      },
+      "ecs_task_execution_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.ecs_task_execution",
+        "type": "string"
+      },
+      "ecs_task_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.ecs_task",
+        "type": "string"
+      },
+      "github_backend_image_publish_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.github_backend_image_publish",
+        "type": "string"
+      },
+      "github_frontend_deploy_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.github_frontend_deploy",
+        "type": "string"
+      },
+      "github_lambda_signing_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.github_lambda_signing",
+        "type": "string"
+      },
+      "jwks_scheduler_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.jwks_scheduler",
+        "type": "string"
+      },
+      "jwks_sync_lambda_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.jwks_sync_lambda",
+        "type": "string"
+      },
+      "tenant_admin_provisioner_role_arn": {
+        "readiness": "Where applicable, output should depend on associated inline policy or policy attachment resources. Workloads must still wait for successful IAM Governance apply.",
+        "resource": "aws_iam_role.tenant_admin_provisioner",
+        "type": "string"
+      }
+    },
+    "oidc_administration_outputs": {
+      "github_actions_oidc_provider_arn": {
+        "conditional": true,
+        "null_when": "enable_frontend_hosting, enable_lambda_signing and enable_backend_image_publishing are all false",
+        "resource": "aws_iam_openid_connect_provider.github_actions[0]",
+        "type": "string"
+      }
+    },
+    "workloads_inputs": {
+      "foundation": [
+        "vpc_id",
+        "private_subnet_a_id",
+        "private_subnet_b_id",
+        "api_gateway_vpc_link_security_group_id",
+        "ecs_tasks_security_group_id",
+        "application_security_group_id",
+        "alb_security_group_id",
+        "vpc_endpoint_ecs_id",
+        "vpc_endpoint_ecs_agent_id",
+        "vpc_endpoint_ecs_telemetry_id",
+        "vpc_endpoint_logs_id",
+        "vpc_endpoint_secretsmanager_id",
+        "application_bucket_name",
+        "application_bucket_arn",
+        "application_bucket_regional_domain_name",
+        "identity_metadata_bucket_name",
+        "identity_metadata_bucket_arn",
+        "frontend_bucket_name",
+        "frontend_bucket_arn",
+        "frontend_bucket_regional_domain_name",
+        "s3_access_logs_bucket_id",
+        "s3_access_logs_bucket_arn",
+        "cloudtrail_bucket_name",
+        "cloudtrail_bucket_arn",
+        "lambda_signing_artifacts_bucket_name",
+        "lambda_signing_artifacts_bucket_arn",
+        "submissions_table_name",
+        "submissions_table_arn",
+        "tenant_memberships_table_name",
+        "tenant_memberships_table_arn",
+        "audit_events_table_name",
+        "audit_events_table_arn",
+        "application_kms_key_arn",
+        "cloudtrail_kms_key_arn",
+        "application_logs_kms_key_arn",
+        "ecs_tls_kms_key_arn",
+        "api_gateway_access_log_group_arn",
+        "cloudtrail_log_group_arn",
+        "ecs_application_log_group_arn",
+        "waf_log_group_arn",
+        "document_cleanup_log_group_arn",
+        "document_expiry_log_group_arn",
+        "document_finalization_log_group_arn",
+        "document_version_hygiene_log_group_arn",
+        "jwks_sync_log_group_arn",
+        "cloudtrail_sns_topic_name",
+        "cloudtrail_sns_topic_arn",
+        "security_alerts_sns_topic_arn",
+        "document_cleanup_scheduler_dlq_arn",
+        "document_expiry_scheduler_dlq_arn",
+        "document_finalization_scheduler_dlq_arn",
+        "document_version_hygiene_scheduler_dlq_arn",
+        "jwks_scheduler_dlq_arn",
+        "document_cleanup_lambda_failure_queue_name",
+        "document_expiry_lambda_failure_queue_name",
+        "document_finalization_lambda_failure_queue_name",
+        "document_version_hygiene_lambda_failure_queue_name",
+        "jwks_sync_failure_queue_name",
+        "cognito_user_pool_id",
+        "cognito_user_pool_arn",
+        "ecs_cluster_name",
+        "ecs_cluster_arn",
+        "ecr_repository_arn",
+        "signer_signing_profile_version_arn"
+      ],
+      "iam_governance": [
+        "api_gateway_cloudwatch_role_arn",
+        "cloudtrail_cloudwatch_role_arn",
+        "document_cleanup_lambda_role_arn",
+        "document_cleanup_scheduler_role_arn",
+        "document_expiry_lambda_role_arn",
+        "document_expiry_scheduler_role_arn",
+        "document_finalization_lambda_role_arn",
+        "document_finalization_scheduler_role_arn",
+        "document_version_hygiene_lambda_role_arn",
+        "document_version_hygiene_scheduler_role_arn",
+        "ec2_ssm_role_arn",
+        "ecs_task_role_arn",
+        "ecs_task_execution_role_arn",
+        "github_backend_image_publish_role_arn",
+        "github_frontend_deploy_role_arn",
+        "github_lambda_signing_role_arn",
+        "jwks_scheduler_role_arn",
+        "jwks_sync_lambda_role_arn",
+        "tenant_admin_provisioner_role_arn",
+        "ec2_instance_profile_name"
+      ]
+    }
+  },
+  "data_source_placement": {
+    "foundation_local": [
+      "data.aws_iam_policy_document.application_bucket",
+      "data.aws_iam_policy_document.application_kms",
+      "data.aws_iam_policy_document.application_logs_kms",
+      "data.aws_iam_policy_document.cloudtrail_bucket",
+      "data.aws_iam_policy_document.cloudtrail_kms",
+      "data.aws_iam_policy_document.cloudtrail_sns",
+      "data.aws_iam_policy_document.ecs_tls_kms",
+      "data.aws_iam_policy_document.identity_metadata",
+      "data.aws_iam_policy_document.lambda_signing_artifacts",
+      "data.aws_iam_policy_document.s3_access_logs",
+      "data.aws_iam_policy_document.security_alerts_sns",
+      "data.aws_iam_policy_document.vpc_flow_logs_bucket",
+      "data.aws_iam_policy_document.waf_logs"
+    ],
+    "iam_governance_local": [
+      "data.aws_iam_policy_document.cloudtrail_assume_role",
+      "data.aws_iam_policy_document.tenant_admin_provisioner_trust"
+    ],
+    "provider_context": {
+      "data.aws_caller_identity.current": [
+        "boundary-administration",
+        "foundation",
+        "iam-governance"
+      ],
+      "data.aws_partition.current": [
+        "boundary-administration",
+        "iam-governance"
+      ],
+      "data.aws_region.current": [
+        "boundary-administration",
+        "iam-governance",
+        "workloads"
+      ],
+      "rule": "Declare provider-context data sources independently in each root that needs them. They are not cross-root resource dependencies."
+    },
+    "shared_module": [
+      "data.aws_iam_policy_document.tenant_admin_provisioner"
+    ],
+    "workloads_local": [
+      "data.aws_acm_certificate.internal_alb",
+      "data.aws_s3_object.lambda_release_artifacts",
+      "data.aws_ssm_parameter.amazon_linux_2023"
+    ]
+  },
+  "dependency_inversion_remediation": [
+    {
+      "issue": "Boundary policy references Foundation API Gateway access log group.",
+      "location": "iam-permissions-boundaries.tf",
+      "resolution": "Consume api_gateway_access_log_group_arn from Foundation. Keep execution log group ARN construction unchanged. Do not append :* to the access log group ARN.",
+      "stage": "boundary-administration"
+    },
+    {
+      "issue": "DynamoDB endpoint policy references IAM Governance ECS task role.",
+      "location": "vpc-endpoints.tf",
+      "resolution": "Use deterministic role ARN from partition, account ID and cloudsec-ecs-application-task-role. Preserve all policy semantics.",
+      "stage": "foundation"
+    },
+    {
+      "issue": "S3 endpoint policy references IAM Governance ECS task role.",
+      "location": "vpc-endpoints.tf",
+      "resolution": "For the two ECS-task-specific statements, use Principal = * and ArnEquals aws:PrincipalArn with the deterministic ECS task role ARN. Preserve the ECR starport statement and all other semantics.",
+      "stage": "foundation"
+    },
+    {
+      "issue": "EC2 ECS agent policy references Foundation ECS cluster and ECR repository.",
+      "location": "ecs-iam.tf",
+      "resolution": "Consume ecs_cluster_name and ecr_repository_arn from Foundation. Preserve all six existing policy statements.",
+      "stage": "iam-governance"
+    },
+    {
+      "issue": "Frontend boundary references a Workloads CloudFront distribution.",
+      "location": "github-frontend-deployment-iam.tf",
+      "resolution": "Use account-scoped CloudFront distribution ARN wildcard in the boundary policy. Keep the exact distribution ARN in the IAM Governance inline role policy.",
+      "stage": "boundary-administration"
+    },
+    {
+      "issue": "Scheduler boundaries must not depend on Workloads Lambda functions or queues.",
+      "location": "Scheduler boundary policy templates",
+      "resolution": "Construct Lambda function ARNs and Scheduler DLQ ARNs deterministically from partition, region, account ID and verified static names.",
+      "stage": "boundary-administration"
+    }
+  ],
+  "deployment_order": [
+    [
+      "foundation"
+    ],
+    [
+      "boundary-administration",
+      "oidc-administration"
+    ],
+    [
+      "iam-governance"
+    ],
+    [
+      "workloads"
+    ]
+  ],
+  "feature_flags": {
+    "canonical_source": "One shared deployment configuration consumed consistently by all relevant roots.",
+    "flags": {
+      "enable_backend_image_publishing": {
+        "roots": [
+          "boundary-administration",
+          "iam-governance"
+        ]
+      },
+      "enable_frontend_hosting": {
+        "roots": [
+          "foundation",
+          "boundary-administration",
+          "iam-governance",
+          "workloads"
+        ]
+      },
+      "enable_lambda_signing": {
+        "roots": [
+          "foundation",
+          "boundary-administration",
+          "iam-governance"
+        ]
+      }
+    },
+    "oidc_provider_count": "(enable_frontend_hosting || enable_lambda_signing || enable_backend_image_publishing) ? 1 : 0",
+    "requirements": [
+      "Do not allow feature flag values to drift between roots.",
+      "Frontend resources and GitHub frontend IAM resources use the same flag.",
+      "Backend image publishing boundary and role use the same flag.",
+      "Lambda signing boundary and role use the same flag.",
+      "OIDC provider exists whenever any OIDC-consuming feature is enabled.",
+      "Conditional outputs safely handle disabled resources."
+    ]
+  },
+  "generated_at_utc": "2026-12-06T15:24:05.831516+00:00",
+  "implementation_notes": [
+    "Foundation outputs are candidates, not a finalized export list.",
+    "Reconcile each candidate against actual cross-root consumer attributes in the ownership manifest.",
+    "Remove unused outputs; do not export values solely because they exist in Foundation.",
+    "Keep user-facing outputs local to their owning root unless another root consumes them.",
+    "Use safe conditional outputs for optional resources and matching feature flags across roots.",
+    "IAM output readiness dependencies do not replace sequential root apply order.",
+    "Preserve existing IAM actions, resources, principals, conditions and effects unless a documented inversion remediation requires a structural change."
+  ],
+  "operational_constraints": [
+    "Each AWS resource has exactly one Terraform state owner.",
+    "Each root configures its own AWS provider and required data sources.",
+    "Use five independent roots, not workspaces or provider aliases.",
+    "Use explicit, minimal cross-root interfaces.",
+    "Do not export data-source values merely because another root uses a data source with the same name.",
+    "Remote-state references do not reproduce cross-root Terraform graph dependencies.",
+    "Apply Foundation before any other root.",
+    "Boundary Administration and OIDC Administration can run independently after Foundation.",
+    "Apply IAM Governance after Foundation, Boundary Administration and OIDC Administration.",
+    "Apply Workloads after Foundation and IAM Governance have completed successfully.",
+    "Keep backend/state design separate from this interface contract.",
+    "Do not migrate, modify or manipulate existing Terraform state during planning.",
+    "Do not apply Terraform or provision AWS resources without explicit authorization."
+  ],
+  "shared_policy_generation": {
+    "consumers": [
+      "boundary-administration",
+      "iam-governance"
+    ],
+    "github_backend_image_publishing": {
+      "consumers": [
+        "boundary-administration",
+        "iam-governance"
+      ],
+      "foundation_inputs": [
+        "ecr_repository_arn"
+      ],
+      "requirements": [
+        "GetAuthorizationToken remains scoped to resource *.",
+        "Image publishing permissions remain scoped to the Foundation ECR repository."
+      ]
+    },
+    "github_lambda_signing": {
+      "consumers": [
+        "boundary-administration",
+        "iam-governance"
+      ],
+      "foundation_inputs": [
+        "lambda_signing_artifacts_bucket_arn",
+        "signer_signing_profile_version_arn"
+      ],
+      "requirements": [
+        "Preserve unsigned and signed object prefixes.",
+        "Preserve signer:ProfileVersion condition.",
+        "Preserve signing-jobs ARN scope."
+      ]
+    },
+    "path": "terraform/modules/shared-iam-policy-documents",
+    "provider_free": true,
+    "resource_free": true,
+    "tenant_admin_provisioner": {
+      "inputs": [
+        "cognito_user_pool_arn",
+        "tenant_memberships_table_arn",
+        "tenant_memberships_table_name",
+        "audit_events_table_arn",
+        "audit_events_table_name",
+        "application_kms_key_arn",
+        "aws_region",
+        "aws_account_id"
+      ],
+      "output": "policy_json",
+      "requirements": [
+        "Both roots call the same module implementation.",
+        "Both calls receive identical inputs.",
+        "Preserve all existing policy statements, actions, resources and conditions.",
+        "Do not retrieve policy JSON through another root's Terraform state."
+      ]
+    }
+  },
+  "source_artifacts": {
+    "extraction_manifest": "terraform/environments/dev/terraform-restructure-extraction-manifest-v1.json",
+    "extraction_manifest_sha256": "e66dafccf61b5c4dedec0178799f1798fe0413494d8992560cfb74a63cfaa708",
+    "ownership_report": "terraform/environments/dev/terraform-restructure-ownership-v2.json",
+    "ownership_report_sha256": "0ba5068bd56c8a6ef695889d1fe96b557ef21e2f3b3a80b9eabc4bed1a2f27e4"
+  },
+  "stages": {
+    "boundary-administration": {
+      "apply_order": 2,
+      "depends_on": [
+        "foundation"
+      ],
+      "directory": "terraform/stacks/boundary-administration",
+      "purpose": "IAM permissions-boundary policies only.",
+      "resource_count": 19
+    },
+    "foundation": {
+      "apply_order": 1,
+      "depends_on": [],
+      "directory": "terraform/stacks/foundation",
+      "purpose": "Shared infrastructure prerequisites.",
+      "resource_count": 152
+    },
+    "iam-governance": {
+      "apply_order": 3,
+      "depends_on": [
+        "foundation",
+        "boundary-administration",
+        "oidc-administration"
+      ],
+      "directory": "terraform/stacks/iam-governance",
+      "purpose": "IAM roles, policies, attachments and instance profile.",
+      "resource_count": 40
+    },
+    "oidc-administration": {
+      "apply_order": 2,
+      "depends_on": [
+        "foundation"
+      ],
+      "directory": "terraform/stacks/oidc-administration",
+      "purpose": "GitHub Actions OIDC provider administration.",
+      "resource_count": 1
+    },
+    "workloads": {
+      "apply_order": 4,
+      "depends_on": [
+        "foundation",
+        "iam-governance"
+      ],
+      "directory": "terraform/stacks/workloads",
+      "purpose": "Application compute, API, CloudTrail and workload resources.",
+      "resource_count": 80
+    }
+  },
+  "status": "planning-only-not-authorized-for-extraction"
+}

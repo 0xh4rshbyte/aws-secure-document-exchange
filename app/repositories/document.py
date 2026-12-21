@@ -6,6 +6,7 @@ from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
 from app.core.config import get_settings
+from app.repositories.dynamodb_serialization import serialize_transaction_items
 from app.schemas.document import DocumentStatus
 
 
@@ -26,7 +27,11 @@ class DocumentQuotaExceededError(Exception):
 
 
 class DocumentRepository(Protocol):
-    def create_document(self, document: dict) -> None: ...
+    def create_document(
+        self,
+        document: dict,
+        audit_event: dict | None = None,
+    ) -> None: ...
 
     def get_document(
         self,
@@ -50,12 +55,20 @@ class DocumentRepository(Protocol):
         uploaded_gsi3_sk: str,
         upload_url_expires_at: str,
         upload_hygiene_after: str,
+        audit_event: dict | None = None,
     ) -> None: ...
 
     def list_documents(
         self,
         tenant_id: str,
         submission_id: str,
+        limit: int,
+        cursor: dict[str, Any] | None = None,
+    ) -> dict[str, Any]: ...
+
+    def list_tenant_documents(
+        self,
+        tenant_id: str,
         limit: int,
         cursor: dict[str, Any] | None = None,
     ) -> dict[str, Any]: ...
@@ -73,6 +86,12 @@ class DynamoDBDocumentRepository:
 
         self.table = dynamodb.Table(settings.submissions_table_name)
         self.client = self.table.meta.client
+        self.transaction_client = boto3.client(
+            "dynamodb",
+            region_name=settings.aws_region,
+            endpoint_url=settings.dynamodb_endpoint_url,
+        )
+        self.audit_table_name = settings.audit_events_table_name
         self.max_documents_per_submission = getattr(
             settings, "max_documents_per_submission", 10
         )
@@ -80,7 +99,11 @@ class DynamoDBDocumentRepository:
             settings, "max_submission_bytes", 50 * 1024 * 1024
         )
 
-    def create_document(self, document: dict) -> None:
+    def create_document(
+        self,
+        document: dict,
+        audit_event: dict | None = None,
+    ) -> None:
         tenant_id = document["tenant_id"]
         submission_id = document["submission_id"]
         size_bytes = document["size_bytes"]
@@ -93,116 +116,133 @@ class DynamoDBDocumentRepository:
             "SK": f"SUBMISSION#{submission_id}",
         }
 
+        transaction_items = [
+            {
+                "Update": {
+                    "TableName": self.table.name,
+                    "Key": submission_key,
+                    "UpdateExpression": (
+                        "ADD pending_document_count :one, "
+                        "pending_document_bytes :size, "
+                        "total_document_count :one, "
+                        "total_document_bytes :size"
+                    ),
+                    "ConditionExpression": (
+                        "#status = :draft "
+                        "AND owner_id = :owner "
+                        "AND total_document_count < :max_documents "
+                        "AND total_document_bytes <= :max_bytes_before"
+                    ),
+                    "ExpressionAttributeNames": {
+                        "#status": "status",
+                    },
+                    "ExpressionAttributeValues": {
+                        ":one": 1,
+                        ":size": size_bytes,
+                        ":draft": "DRAFT",
+                        ":owner": document["owner_id"],
+                        ":max_documents": self.max_documents_per_submission,
+                        ":max_bytes_before": (self.max_submission_bytes - size_bytes),
+                    },
+                }
+            },
+            {
+                "Put": {
+                    "TableName": self.table.name,
+                    "Item": document,
+                    "ConditionExpression": (
+                        "attribute_not_exists(PK) AND attribute_not_exists(SK)"
+                    ),
+                }
+            },
+        ]
+
+        if audit_event is not None:
+            transaction_items.append(
+                {
+                    "Put": {
+                        "TableName": self.audit_table_name,
+                        "Item": audit_event,
+                        "ConditionExpression": (
+                            "attribute_not_exists(PK) AND attribute_not_exists(SK)"
+                        ),
+                    }
+                }
+            )
+
         try:
-            self.client.transact_write_items(
-                TransactItems=[
-                    {
-                        "Update": {
-                            "TableName": self.table.name,
-                            "Key": submission_key,
-                            "UpdateExpression": (
-                                "ADD pending_document_count :one, "
-                                "pending_document_bytes :size, "
-                                "total_document_count :one, "
-                                "total_document_bytes :size"
-                            ),
-                            "ConditionExpression": (
-                                "#status = :draft "
-                                "AND owner_id = :owner "
-                                "AND total_document_count < :max_documents "
-                                "AND total_document_bytes <= :max_bytes_before"
-                            ),
-                            "ExpressionAttributeNames": {
-                                "#status": "status",
-                            },
-                            "ExpressionAttributeValues": {
-                                ":one": 1,
-                                ":size": size_bytes,
-                                ":draft": "DRAFT",
-                                ":owner": document["owner_id"],
-                                ":max_documents": self.max_documents_per_submission,
-                                ":max_bytes_before": (
-                                    self.max_submission_bytes - size_bytes
-                                ),
-                            },
-                        }
-                    },
-                    {
-                        "Put": {
-                            "TableName": self.table.name,
-                            "Item": document,
-                            "ConditionExpression": (
-                                "attribute_not_exists(PK) AND attribute_not_exists(SK)"
-                            ),
-                        }
-                    },
-                ]
+            self.transaction_client.transact_write_items(
+                TransactItems=serialize_transaction_items(transaction_items)
             )
 
         except ClientError as exc:
             error_code = exc.response.get("Error", {}).get("Code")
 
-            if error_code == "TransactionCanceledException":
-                reasons = exc.response.get("CancellationReasons", [])
+            if error_code != "TransactionCanceledException":
+                raise
 
-                if (
-                    len(reasons) > 1
-                    and reasons[1].get("Code") == "ConditionalCheckFailed"
-                ):
-                    raise DocumentAlreadyExistsError from exc
+            reasons = exc.response.get("CancellationReasons")
 
-                if (
-                    len(reasons) > 0
-                    and reasons[0].get("Code") == "ConditionalCheckFailed"
-                ):
-                    response = self.table.get_item(
-                        Key=submission_key,
-                        ConsistentRead=True,
+            if (
+                not isinstance(reasons, list)
+                or len(reasons) < 2
+                or not all(isinstance(reason, dict) for reason in reasons[:2])
+            ):
+                raise
+
+            submission_reason = reasons[0]
+            document_reason = reasons[1]
+
+            if document_reason.get("Code") == "ConditionalCheckFailed":
+                raise DocumentAlreadyExistsError from exc
+
+            if submission_reason.get("Code") != "ConditionalCheckFailed":
+                raise
+
+            response = self.table.get_item(
+                Key=submission_key,
+                ConsistentRead=True,
+            )
+            submission = response.get("Item")
+
+            if (
+                not submission
+                or submission.get("status") != "DRAFT"
+                or submission.get("owner_id") != document["owner_id"]
+            ):
+                raise DocumentStateConflictError from exc
+
+            count = submission.get("total_document_count")
+            total_bytes = submission.get("total_document_bytes")
+
+            def is_non_negative_integer(value: object) -> bool:
+                if type(value) is int:
+                    return value >= 0
+
+                if isinstance(value, Decimal):
+                    return (
+                        value.is_finite()
+                        and value == value.to_integral_value()
+                        and value >= 0
                     )
-                    submission = response.get("Item")
 
-                    if (
-                        not submission
-                        or submission.get("status") != "DRAFT"
-                        or submission.get("owner_id") != document["owner_id"]
-                    ):
-                        raise DocumentStateConflictError from exc
+                return False
 
-                    count = submission.get("total_document_count")
-                    total_bytes = submission.get("total_document_bytes")
+            if not is_non_negative_integer(count) or not is_non_negative_integer(
+                total_bytes
+            ):
+                raise DocumentStateConflictError from exc
 
-                    # Missing or malformed counters fail closed. All newly
-                    # created submissions initialize these attributes.
-                    def is_non_negative_integer(value: object) -> bool:
-                        if type(value) is int:
-                            return value >= 0
+            count = int(count)
+            total_bytes = int(total_bytes)
 
-                        if isinstance(value, Decimal):
-                            return (
-                                value.is_finite()
-                                and value == value.to_integral_value()
-                                and value >= 0
-                            )
+            if (
+                count >= self.max_documents_per_submission
+                or size_bytes > self.max_submission_bytes - total_bytes
+            ):
+                raise DocumentQuotaExceededError from exc
 
-                        return False
-
-                    if not is_non_negative_integer(
-                        count
-                    ) or not is_non_negative_integer(total_bytes):
-                        raise DocumentStateConflictError from exc
-
-                    count = int(count)
-                    total_bytes = int(total_bytes)
-
-                    if (
-                        count >= self.max_documents_per_submission
-                        or size_bytes > self.max_submission_bytes - total_bytes
-                    ):
-                        raise DocumentQuotaExceededError from exc
-
-                    raise DocumentStateConflictError from exc
-
-            raise
+            raise DocumentStateConflictError from exc
 
     def get_document(
         self,
@@ -234,10 +274,12 @@ class DynamoDBDocumentRepository:
         uploaded_gsi3_sk: str,
         upload_url_expires_at: str,
         upload_hygiene_after: str,
+        audit_event: dict | None = None,
     ) -> None:
         if (
             not isinstance(version_id, str)
-            or not version_id.strip()
+            or not version_id
+            or version_id != version_id.strip()
             or version_id == "null"
         ):
             raise ValueError("A valid S3 object version is required")
@@ -254,117 +296,138 @@ class DynamoDBDocumentRepository:
             "SK": f"DOCUMENT#{document_id}",
         }
 
+        transaction_items = [
+            {
+                "Update": {
+                    "TableName": self.table.name,
+                    "Key": submission_key,
+                    "UpdateExpression": (
+                        "SET pending_document_count = "
+                        "pending_document_count - :one, "
+                        "pending_document_bytes = "
+                        "pending_document_bytes - :size, "
+                        "uploaded_document_count = "
+                        "uploaded_document_count + :one, "
+                        "uploaded_document_bytes = "
+                        "uploaded_document_bytes + :size"
+                    ),
+                    "ConditionExpression": (
+                        "#status = :draft "
+                        "AND owner_id = :owner "
+                        "AND pending_document_count > :zero "
+                        "AND pending_document_bytes >= :size"
+                    ),
+                    "ExpressionAttributeNames": {
+                        "#status": "status",
+                    },
+                    "ExpressionAttributeValues": {
+                        ":one": 1,
+                        ":zero": 0,
+                        ":size": size_bytes,
+                        ":draft": "DRAFT",
+                        ":owner": owner_id,
+                    },
+                }
+            },
+            {
+                "Update": {
+                    "TableName": self.table.name,
+                    "Key": document_key,
+                    "UpdateExpression": (
+                        "SET #status = :uploaded, "
+                        "uploaded_at = :uploaded_at, "
+                        "version_id = :version_id, "
+                        "GSI3PK = :uploaded_gsi3_pk, "
+                        "GSI3SK = :uploaded_gsi3_sk"
+                    ),
+                    "ConditionExpression": (
+                        "#status = :pending "
+                        "AND owner_id = :owner "
+                        "AND tenant_id = :tenant "
+                        "AND submission_id = :submission "
+                        "AND document_id = :document "
+                        "AND size_bytes = :size "
+                        "AND attribute_exists(expires_at) "
+                        "AND expires_at > :uploaded_at "
+                        "AND GSI3PK = :pending_gsi3_pk "
+                        "AND GSI3SK = :pending_gsi3_sk "
+                        "AND upload_url_expires_at = :upload_url_expires_at "
+                        "AND upload_hygiene_after = :upload_hygiene_after"
+                    ),
+                    "ExpressionAttributeNames": {
+                        "#status": "status",
+                    },
+                    "ExpressionAttributeValues": {
+                        ":uploaded": DocumentStatus.UPLOADED.value,
+                        ":pending": DocumentStatus.PENDING_UPLOAD.value,
+                        ":uploaded_at": uploaded_at,
+                        ":version_id": version_id,
+                        ":owner": owner_id,
+                        ":tenant": tenant_id,
+                        ":submission": submission_id,
+                        ":document": document_id,
+                        ":size": size_bytes,
+                        ":pending_gsi3_pk": pending_gsi3_pk,
+                        ":pending_gsi3_sk": pending_gsi3_sk,
+                        ":uploaded_gsi3_pk": uploaded_gsi3_pk,
+                        ":uploaded_gsi3_sk": uploaded_gsi3_sk,
+                        ":upload_url_expires_at": upload_url_expires_at,
+                        ":upload_hygiene_after": upload_hygiene_after,
+                    },
+                }
+            },
+        ]
+
+        if audit_event is not None:
+            transaction_items.append(
+                {
+                    "Put": {
+                        "TableName": self.audit_table_name,
+                        "Item": audit_event,
+                        "ConditionExpression": (
+                            "attribute_not_exists(PK) AND attribute_not_exists(SK)"
+                        ),
+                    }
+                }
+            )
+
         try:
-            self.client.transact_write_items(
-                TransactItems=[
-                    {
-                        "Update": {
-                            "TableName": self.table.name,
-                            "Key": submission_key,
-                            "UpdateExpression": (
-                                "SET pending_document_count = "
-                                "pending_document_count - :one, "
-                                "pending_document_bytes = "
-                                "pending_document_bytes - :size, "
-                                "uploaded_document_count = "
-                                "uploaded_document_count + :one, "
-                                "uploaded_document_bytes = "
-                                "uploaded_document_bytes + :size"
-                            ),
-                            "ConditionExpression": (
-                                "#status = :draft "
-                                "AND owner_id = :owner "
-                                "AND pending_document_count > :zero "
-                                "AND pending_document_bytes >= :size"
-                            ),
-                            "ExpressionAttributeNames": {
-                                "#status": "status",
-                            },
-                            "ExpressionAttributeValues": {
-                                ":one": 1,
-                                ":zero": 0,
-                                ":size": size_bytes,
-                                ":draft": "DRAFT",
-                                ":owner": owner_id,
-                            },
-                        }
-                    },
-                    {
-                        "Update": {
-                            "TableName": self.table.name,
-                            "Key": document_key,
-                            "UpdateExpression": (
-                                "SET #status = :uploaded, "
-                                "uploaded_at = :uploaded_at, "
-                                "version_id = :version_id, "
-                                "GSI3PK = :uploaded_gsi3_pk, "
-                                "GSI3SK = :uploaded_gsi3_sk"
-                            ),
-                            "ConditionExpression": (
-                                "#status = :pending "
-                                "AND owner_id = :owner "
-                                "AND tenant_id = :tenant "
-                                "AND submission_id = :submission "
-                                "AND document_id = :document "
-                                "AND size_bytes = :size "
-                                "AND attribute_exists(expires_at) "
-                                "AND expires_at > :uploaded_at "
-                                "AND GSI3PK = :pending_gsi3_pk "
-                                "AND GSI3SK = :pending_gsi3_sk "
-                                "AND upload_url_expires_at = :upload_url_expires_at "
-                                "AND upload_hygiene_after = :upload_hygiene_after"
-                            ),
-                            "ExpressionAttributeNames": {
-                                "#status": "status",
-                            },
-                            "ExpressionAttributeValues": {
-                                ":uploaded": DocumentStatus.UPLOADED.value,
-                                ":pending": DocumentStatus.PENDING_UPLOAD.value,
-                                ":uploaded_at": uploaded_at,
-                                ":version_id": version_id,
-                                ":owner": owner_id,
-                                ":tenant": tenant_id,
-                                ":submission": submission_id,
-                                ":document": document_id,
-                                ":size": size_bytes,
-                                ":pending_gsi3_pk": pending_gsi3_pk,
-                                ":pending_gsi3_sk": pending_gsi3_sk,
-                                ":uploaded_gsi3_pk": uploaded_gsi3_pk,
-                                ":uploaded_gsi3_sk": uploaded_gsi3_sk,
-                                ":upload_url_expires_at": upload_url_expires_at,
-                                ":upload_hygiene_after": upload_hygiene_after,
-                            },
-                        }
-                    },
-                ]
+            self.transaction_client.transact_write_items(
+                TransactItems=serialize_transaction_items(transaction_items)
             )
 
         except ClientError as exc:
             error_code = exc.response.get("Error", {}).get("Code")
 
-            if error_code == "TransactionCanceledException":
-                reasons = exc.response.get("CancellationReasons", [])
+            if error_code != "TransactionCanceledException":
+                raise
 
-                document_condition_failed = (
-                    len(reasons) > 1
-                    and reasons[1].get("Code") == "ConditionalCheckFailed"
+            reasons = exc.response.get("CancellationReasons")
+
+            if not isinstance(reasons, list) or len(reasons) < 2:
+                raise
+
+            document_reason = reasons[1]
+            submission_reason = reasons[0]
+
+            if (
+                isinstance(document_reason, dict)
+                and document_reason.get("Code") == "ConditionalCheckFailed"
+            ):
+                response = self.table.get_item(
+                    Key=document_key,
+                    ConsistentRead=True,
                 )
 
-                if document_condition_failed:
-                    response = self.table.get_item(
-                        Key=document_key,
-                        ConsistentRead=True,
-                    )
-                    if "Item" not in response:
-                        raise DocumentNotFoundError from exc
-                    raise DocumentStateConflictError from exc
+                if "Item" not in response:
+                    raise DocumentNotFoundError from exc
 
-                if (
-                    len(reasons) > 0
-                    and reasons[0].get("Code") == "ConditionalCheckFailed"
-                ):
-                    raise DocumentStateConflictError from exc
+                raise DocumentStateConflictError from exc
 
+            if (
+                isinstance(submission_reason, dict)
+                and submission_reason.get("Code") == "ConditionalCheckFailed"
+            ):
                 raise DocumentStateConflictError from exc
 
             raise
@@ -390,4 +453,24 @@ class DynamoDBDocumentRepository:
         if cursor is not None:
             query_params["ExclusiveStartKey"] = cursor
 
+        return self.table.query(**query_params)
+
+    def list_tenant_documents(
+        self,
+        tenant_id: str,
+        limit: int,
+        cursor: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        query_params = {
+            "IndexName": "TenantDocumentIndex",
+            "KeyConditionExpression": Key("GSI5PK").eq(f"TENANT#{tenant_id}"),
+            "Limit": limit,
+            "ScanIndexForward": False,
+        }
+
+        if cursor is not None:
+            query_params["ExclusiveStartKey"] = cursor
+
+        # GSI queries are eventually consistent. ConsistentRead=True
+        # is not supported on a DynamoDB global secondary index.
         return self.table.query(**query_params)

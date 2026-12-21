@@ -3,7 +3,7 @@
 **Project:** AWS Secure Infrastructure Blueprint  
 **Document:** Security Controls Matrix  
 **Version:** 1.0  
-**Review date:** 20 November 2026  
+**Review date:** 17 December 2026
 **Status:** Local implementation and configuration review completed; AWS deployment and live validation pending.
 
 ---
@@ -62,12 +62,12 @@ A configured Terraform resource must not automatically be treated as a deployed 
 | ID | Security objective | Control and implementation | Enforcement layer | Validation evidence | Status |
 |---|---|---|---|---|---|
 | IAM-01 | Protect AWS root access | Root MFA enabled; root access keys absent. | AWS account configuration | AWS account setup review | Configured — account setup completed |
-| IAM-02 | Avoid routine root usage | Administrative project access uses IAM Identity Center and an assumed role. | AWS identity management | `aws sts get-caller-identity` using project profile | Configured — account setup completed |
+| IAM-02 | Protect administrative role assumption | Dedicated IAM user assumes `CloudSecurityProjectAdmin`; the role trust policy requires MFA and limits the trusted principal to that user. | IAM role trust policy and STS | Observed role trust policy and MFA condition review | Configured — live trust observed; role permissions review open |
 | IAM-03 | Authenticate application users | Amazon Cognito User Pool with admin-created users. | Cognito | Terraform configuration review | Configured — deployment pending |
 | IAM-04 | Prevent public-client secret exposure | Browser and native clients are public clients without client secrets. | Cognito application clients | Terraform configuration review | Configured — deployment pending |
 | IAM-05 | Use secure browser authentication | Browser client uses OAuth Authorization Code flow. | Cognito and frontend | Amplify configuration and frontend source review | Implemented locally; AWS deployment pending |
 | IAM-06 | Restrict API token type | Backend accepts access tokens rather than ID tokens. | FastAPI authentication | Authentication source review and tests | Implemented — locally validated |
-| IAM-07 | Validate token signature | JWT verification uses RS256 and trusted Cognito JWKS keys. | Backend security module | Authentication and JWKS tests | Implemented — locally validated |
+| IAM-07 | Validate token signature | JWT verification uses RS256 and trusted Cognito JWKS keys. | Backend security module | Authentication and JWKS tests, including duplicate JSON property rejection and refresh-backoff regression tests | Implemented — locally validated |
 | IAM-08 | Validate token claims | Issuer, expiration, issued-at, subject, token use, client ID, and required scope are checked. | Backend security module | Authentication source review and tests | Implemented — locally validated |
 | IAM-09 | Restrict API access scope | API requires `cloudsec-api/access`. | Cognito authorizer and FastAPI | Terraform and backend source review | Configured and implemented; deployment pending |
 | IAM-10 | Limit token abuse through size constraints | JWT and key identifier size limits are enforced. | Backend security module | Authentication source review | Implemented — locally validated |
@@ -76,6 +76,8 @@ A configured Terraform resource must not automatically be treated as a deployed 
 | IAM-13 | Handle invalid authorization scope | Invalid-scope refresh clears user state and cached query data. | React authentication provider | Regression test for invalid-scope refresh | Implemented — locally validated |
 | IAM-14 | Protect JWKS synchronization | Scheduled JWKS synchronization validates HTTPS, rejects redirects, and validates retrieved key material. | JWKS Lambda | Handler source review and tests | Implemented — locally validated |
 | IAM-15 | Protect signing-key synchronization artifacts | JWKS artifacts are stored in a private S3 bucket and published through the configured synchronization process. | Lambda and S3 | Lambda and Terraform review | Configured — deployment pending |
+| IAM-16 | Prevent boundaryless project role creation | Separate role-creation policies require the exact approved permissions boundary for each of the 19 Terraform roles. | Operator IAM policies | Proposed policy review, exact role-to-boundary cross-validation and Access Analyzer validation | Designed locally — live IAM remediation pending |
+| IAM-17 | Separate routine role management from trust and boundary administration | Proposed lifecycle policy excludes role creation, trust-policy updates and boundary-policy administration from routine role management. | Operator IAM policies | Live v6 versus proposed v10 statement comparison | Designed locally — live IAM remediation pending |
 
 ### 3.1 Authentication Limitations
 
@@ -124,16 +126,16 @@ A configured Terraform resource must not automatically be treated as a deployed 
 | API-09 | Limit abusive API traffic | AWS WAF includes a source-IP rate-based rule. | AWS WAF | Terraform review | Configured — deployment pending |
 | API-10 | Reduce common web attack exposure | AWS managed rules include Known Bad Inputs, Anonymous IP, and Common Rule Set. | AWS WAF | Terraform review | Configured — deployment pending |
 | API-11 | Avoid sensitive request logging | API access logging is configured without intentionally logging authorization headers, request bodies, or document contents. | API Gateway logging | Terraform review | Configured — deployment pending |
-| API-12 | Prevent production documentation exposure | FastAPI `/docs` and `/redoc` are currently enabled; production restriction is recommended. | FastAPI application configuration | `main.py` source review | Hardening recommended |
-| API-13 | Improve backend transport protection | VPC Link-to-ALB-to-application traffic currently uses HTTP internally. | Internal network path | Terraform listener and target-group review | Hardening recommended |
+| API-12 | Prevent production documentation exposure | FastAPI `/docs`, `/redoc`, and `/openapi.json` are disabled outside development and test environments. | FastAPI application configuration | `main.py` source review; production and development tests in `tests/unit/test_main.py` | Implemented — locally validated |
+| API-13 | Configure and validate internal transport encryption | VPC Link-to-ALB uses HTTPS on TCP 443, and ALB-to-ECS task targets use HTTPS on TCP 8080. Both paths are restricted by security-group references. | Internal network path, ALB listener/target group, and security groups | Terraform source review; live certificate and connectivity validation pending | HTTPS configured in Terraform; live deployment validation pending |
 | API-14 | Improve API observability | API Gateway X-Ray tracing is currently disabled. | API Gateway | Terraform review | Not implemented |
 
 ### 5.1 API Security Limitations
 
 - The WAF rate-limit rule aggregates by source IP, not authenticated user or tenant.
 - Its URI scope-down begins with `/api/api/v1/`; effective coverage must be verified against the deployed API stage and forwarded path.
-- Internal HTTP is a transport-encryption limitation, not evidence of public exposure.
-- Production behavior for `/docs` and `/redoc` must be addressed before deployment.
+- Internal HTTPS is configured in Terraform; live certificate validity and end-to-end enforcement remain deployment-validation requirements.
+- Production documentation exposure is addressed locally: `/docs`, `/redoc`, and `/openapi.json` are disabled in production. Deployment validation remains pending.
 
 ## 6. Document Upload and Download Controls
 
@@ -210,10 +212,10 @@ A configured Terraform resource must not automatically be treated as a deployed 
 
 ### 8.1 Network Limitations
 
-- Interface endpoints are currently configured in only one private subnet. This is a resilience limitation.
+- All nine interface endpoints are configured in both private Availability Zones; deployment-level endpoint ENI and connectivity validation remains pending.
 - The private route table has no default internet route.
-- EC2 bootstrap installs Docker using package repositories. Package access must be validated in the deployed environment because no NAT Gateway is configured.
-- Internal HTTP between VPC Link, ALB, and application targets remains a transport-encryption hardening opportunity.
+- EC2 bootstrap does not install packages: it configures the ECS agent and starts the service. The selected ECS-optimized AL2023 AMI must supply the Docker runtime and ECS agent; validate this dependency during deployment.
+- Terraform configures HTTPS on both internal transport legs: VPC Link-to-ALB on TCP 443 and ALB-to-ECS task targets on TCP 8080. Security-group references restrict communication between these components. Live certificate validity and end-to-end transport enforcement remain unverified until deployment.
 - Flow Log delivery has not been verified in AWS.
 
 ## 9. Compute and Container Security Controls
@@ -235,6 +237,9 @@ A configured Terraform resource must not automatically be treated as a deployed 
 | CMP-13 | Restrict image retrieval | Application IAM permissions use scoped ECR pull actions. | IAM and ECR | Terraform review | Configured — deployment pending |
 | CMP-14 | Restrict deployment to trusted Lambda artifacts | Lambda code-signing configuration enforces trusted signing profiles. | AWS Signer and Lambda | Terraform review | Configured — deployment pending |
 | CMP-15 | Bound application logs | Container JSON log rotation is configured. | Docker logging | Docker configuration review | Implemented — locally validated |
+| CMP-16 | Configure ECS host bootstrap | User data writes the ECS cluster and task-IAM isolation settings, then enables the ECS agent; runtime packages are supplied by the ECS-optimized AMI. | EC2 user data and ECS agent | Bootstrap template review | Configured — deployment pending |
+| CMP-17 | Protect task-bearing instances from scale-in | ASG maximum capacity is three instances to permit one-at-a-time refresh headroom; scale-in protection, ECS managed termination protection, protected-instance replacement, and managed draining are enabled. | Auto Scaling and ECS capacity provider | Terraform regression test | Configured — deployment pending |
+| CMP-18 | Control EC2 monitoring cost | Detailed EC2 monitoring remains disabled; basic monitoring is retained. One-minute detailed metrics are not available. | EC2 and CloudWatch | Launch template review | Accepted cost/observability trade-off |
 
 ### 9.1 Container Validation Evidence
 
@@ -256,7 +261,7 @@ The local validation does not prove the same runtime behavior on deployed EC2 in
 | ID | Security objective | Control and implementation | Enforcement layer | Validation evidence | Status |
 |---|---|---|---|---|---|
 | IaC-01 | Maintain reproducible infrastructure | AWS resources are defined using Terraform. | Terraform | `terraform fmt` and `terraform validate` | Implemented — locally validated |
-| IaC-02 | Detect insecure infrastructure configuration | Checkov scans Terraform resources and policies. | Checkov | Latest recorded scan: 640 passed, 0 failed, 67 skipped | Implemented — locally validated |
+| IaC-02 | Detect insecure infrastructure configuration | Checkov scans Terraform resources and policies. | Checkov | Latest post-archive local scan: 1,215 passed, 0 failed, 111 skipped across bootstrap and five extracted roots | Implemented — locally validated |
 | IaC-03 | Document accepted scanner exceptions | Checkov exceptions are documented in `docs/security/checkov-exceptions.md`. | Security documentation | Documentation review | Implemented |
 | IaC-04 | Detect configuration drift before deployment | Terraform plan is available for reviewing intended changes. | Terraform workflow | Local Terraform validation | Pending deployment workflow validation |
 | IaC-05 | Avoid committing sensitive configuration | `.gitignore` excludes credentials, environment files, and Terraform variable files. | Repository configuration | `.gitignore` review | Implemented — locally validated |
@@ -341,14 +346,14 @@ The local validation does not prove the same runtime behavior on deployed EC2 in
 | FE-07 | Protect external document links | Download links opened in a new tab use `noopener noreferrer`. | Frontend document UI | Source review | Implemented — locally validated |
 | FE-08 | Restrict direct upload requests | S3 upload requests do not attach the application bearer token. | Frontend upload flow | Source review | Implemented — locally validated |
 | FE-09 | Limit client-side file selection | Client checks file type and size before requesting upload authorization. | Frontend upload component | Component tests | Implemented — locally validated |
-| FE-10 | Protect production browser execution | CSP, HSTS, frame restrictions, and related security headers are required at the hosting layer. | Future frontend hosting layer | Hosting configuration not yet present | Pending implementation |
+| FE-10 | Protect production browser execution | CSP, HSTS, frame restrictions, and related security headers are configured in the optional S3/CloudFront hosting resources. | CloudFront response headers policy | Terraform configuration review; hosting disabled by default and not live-validated | Configured — deployment pending |
 | FE-11 | Restrict production origins | Production frontend origin and Cognito callback URLs must be explicitly configured. | Frontend hosting and Cognito | Deployment configuration pending | Pending validation |
 | FE-12 | Reduce browser token exposure | Current Amplify local-storage behavior is documented as a residual browser security risk. | Browser authentication storage | Frontend source and dependency review | Hardening recommended |
 
 ### 13.1 Frontend Limitations
 
-- No production frontend hosting configuration currently exists in the reviewed Terraform or repository.
-- No CloudFront, frontend S3 hosting, Amplify Hosting, or reverse-proxy deployment has been established.
+- Optional S3/CloudFront frontend hosting and its response-headers policy are defined in Terraform but disabled by default.
+- No production frontend hosting deployment has been established or live-validated.
 - Production security headers have not been implemented at a hosting layer.
 - Production CSP must be designed around the actual Cognito and API origins.
 - HSTS should only be enabled after HTTPS is correctly configured.
@@ -358,21 +363,21 @@ The local validation does not prove the same runtime behavior on deployed EC2 in
 
 | ID | Security objective | Control and implementation | Enforcement layer | Validation evidence | Status |
 |---|---|---|---|---|---|
-| CICD-01 | Maintain automated validation capability | Repository includes GitHub Actions workflow structure. | GitHub Actions | Repository structure review | Partially implemented |
-| CICD-02 | Validate Terraform changes | Terraform formatting and validation are available as local checks. | Terraform CLI | Local command results | Implemented locally; CI enforcement pending |
-| CICD-03 | Scan infrastructure configuration | Checkov is configured for Terraform scanning. | Checkov | Recorded scan results | Implemented locally; CI enforcement pending |
-| CICD-04 | Scan container images | Local Trivy tooling is available for container vulnerability assessment. | Trivy | Container security review | Local tooling available; CI enforcement pending |
+| CICD-01 | Maintain automated validation capability | Six GitHub Actions workflows define CI, security scanning, Terraform deployment, frontend deployment, backend image publishing, and Lambda signing. | GitHub Actions | Workflow definition review | Implemented in YAML — remote execution unverified |
+| CICD-02 | Validate Terraform changes | Terraform formatting, initialization, validation, and TFLint checks are configured in the CI workflow. | Terraform CLI | Local command results and CI workflow inspection | Configured in workflow; remote execution unverified |
+| CICD-03 | Scan infrastructure configuration | Checkov scans the bootstrap and extracted Terraform roots in the security workflow. | Checkov | Recorded local scan results and security workflow inspection | Configured in workflow; remote execution unverified |
+| CICD-04 | Scan container images | The security workflow builds the container image and runs Trivy vulnerability scanning. | Trivy | Container security review and workflow inspection | Configured in workflow; remote execution unverified |
 | CICD-05 | Protect Lambda deployment artifacts | AWS Signer and Lambda code-signing enforcement are configured in Terraform. | AWS Signer and Lambda | Terraform review | Configured — deployment pending |
 | CICD-06 | Protect container distribution | ECR image immutability and scan-on-push configuration are defined. | ECR | Terraform review | Configured — deployment pending |
 | CICD-07 | Avoid publishing credentials | Repository ignore rules exclude sensitive local configuration files. | Git repository configuration | `.gitignore` review | Implemented locally |
-| CICD-08 | Establish deployment approval controls | Production deployment approval and environment protection have not been validated. | GitHub Actions | Workflow review pending | Pending validation |
-| CICD-09 | Establish complete dependency and secret scanning | Full CI enforcement of dependency and secret scanning has not been established by this review. | CI pipeline | Workflow review pending | Pending validation |
+| CICD-08 | Establish deployment approval controls | The Terraform deployment jobs reference separate GitHub environments; required reviewers and environment protection rules have not been independently verified. | GitHub Actions | Workflow inspection; repository settings verification pending | Workflow configured; protection settings unverified |
+| CICD-09 | Establish complete dependency and secret scanning | Gitleaks, Python dependency auditing, and frontend dependency auditing are configured in the security workflow; successful remote execution and branch enforcement remain unverified. | CI pipeline | Workflow inspection; repository settings verification pending | Workflow configured; protection settings unverified |
 
 ### 14.1 Supply-Chain Limitations
 
 The presence of workflow directories, local security tools, ECR scanning configuration, or Lambda code-signing configuration does not establish a complete secure CI/CD pipeline.
 
-The complete workflow must be reviewed and validated for:
+The workflow definitions have been reviewed for the following controls; successful remote execution and enforcement still require evidence:
 
 - Dependency vulnerability scanning.
 - Secret scanning.
@@ -384,7 +389,7 @@ The complete workflow must be reviewed and validated for:
 - Environment approval controls.
 - Deployment failure handling.
 
-These capabilities must not be represented as fully operational until the corresponding workflow implementation and execution evidence exist.
+The workflow definitions implement these checks, but they must not be represented as successfully executed or operationally enforced until remote execution and the relevant repository protection controls are verified.
 
 ## 15. Consolidated Hardening and Validation Register
 
@@ -393,16 +398,16 @@ The following items are improvement opportunities or deployment dependencies. Th
 | ID | Priority | Item | Classification | Required action |
 |---|---|---|---|---|
 | HR-01 | Critical deployment prerequisite | No AWS infrastructure has been deployed. | Validation limitation | Perform controlled deployment and verify actual resource configuration before making operational security claims. |
-| HR-02 | High | Production frontend hosting and security headers are absent. | Missing deployment control | Select hosting architecture and implement HTTPS, CSP, HSTS, frame restrictions, and other appropriate response headers. |
+| HR-02 | High | Optional production frontend hosting and security-header configuration are disabled by default. | Deployment dependency | Enable and deploy the existing S3/CloudFront configuration, then validate HTTPS delivery, CSP, HSTS, frame restrictions, and other response headers. |
 | HR-03 | High | Production Cognito callback URLs and frontend origin are pending. | Deployment dependency | Configure and test exact production origins and callback/logout URLs. |
 | HR-04 | High | WAF URI scope-down requires verification. | Configuration validation | Verify the deployed stage path and forwarded URI against the rate-limit rule. |
-| HR-05 | High | Internal application traffic uses HTTP. | Transport hardening | Evaluate TLS between VPC Link, ALB, and application targets. |
+| HR-05 | High | HTTPS is configured for VPC Link-to-ALB and ALB-to-ECS task traffic, but live certificate validity and end-to-end enforcement have not been verified. | Deployment validation gap | Validate the deployed listener, certificates, target-group health checks, and HTTPS connectivity after authorized deployment. |
 | HR-06 | High | CI/CD security enforcement is not fully established. | Pipeline hardening | Complete and execute security gates for tests, dependencies, secrets, containers, and Terraform. |
 | HR-07 | Medium | CloudTrail S3 data events are not configured. | Audit coverage limitation | Evaluate whether object-level data events are required and enable appropriate selectors if justified. |
 | HR-08 | Medium | CloudTrail SNS KMS permission scope requires review. | IAM/KMS hardening | Confirm AWS service integration requirements and scope permissions appropriately. |
-| HR-09 | Medium | FastAPI `/docs` and `/redoc` remain enabled. | Application hardening | Disable or restrict interactive API documentation in production. |
-| HR-10 | Medium | Interface endpoints are present in only one private subnet. | Resilience improvement | Evaluate endpoint placement in both Availability Zones. |
-| HR-11 | Medium | No NAT Gateway is configured. | Operational dependency | Validate EC2 bootstrap and package retrieval through the intended private connectivity design. |
+| HR-09 | Medium | FastAPI `/docs`, `/redoc`, and `/openapi.json` were initially enabled outside development restrictions. | Application hardening | Resolved locally: documentation endpoints are disabled in production and covered by environment-specific tests. |
+| HR-10 | Medium | Interface endpoint multi-AZ placement is implemented in Terraform; deployment-level resilience remains unverified. | Resilience improvement | All nine interface endpoints now span both private Availability Zones. Validate deployed endpoint ENIs and connectivity during controlled deployment. |
+| HR-11 | Medium | No NAT Gateway is configured. | Operational dependency | Verify ECS host bootstrap, AMI-supplied runtime dependencies, and required private endpoint connectivity during deployment. |
 | HR-12 | Medium | Browser tokens use local-storage-based Amplify behavior. | Browser security hardening | Evaluate an alternative token-storage strategy and its authentication, refresh, and usability implications. |
 | HR-13 | Medium | PDF validation checks signatures rather than document structure or malware. | Document security improvement | Evaluate malware scanning and deeper document validation appropriate to the threat model. |
 | HR-14 | Low | Pagination cursors are unsigned. | Defense-in-depth improvement | Consider signing cursors if future requirements justify the additional complexity. |
@@ -412,9 +417,11 @@ The following items are improvement opportunities or deployment dependencies. Th
 
 The following evidence was available during this review.
 
+- Latest focused regression run (25 November 2026): 76 passed across health, JWKS, membership service, and DynamoDB membership repository tests. This includes duplicate JWKS JSON property rejection, refresh-backoff behaviour, and the health-response information-disclosure fix.
+
 ### 16.1 Backend Application
 
-- Backend test suite: 931 passed, with 8 subtests, in the recorded full-suite run.
+- Latest full backend regression suite (17 December 2026): 1,940 passed, 8 skipped, with 55 subtests passed.
 - Focused storage tests: 45 passed.
 - Document service/API integration tests: 111 passed.
 - Authentication regression tests: 12 passed.
@@ -426,7 +433,7 @@ These are results from recorded test runs. They are not necessarily unique test 
 
 ### 16.2 Frontend Application
 
-- 157 tests passed across 11 test files in the recorded frontend baseline.
+- 264 tests passed across 21 frontend test files in the latest local validation on 17 December 2026.
 - ESLint passed.
 - TypeScript and Vite production build passed.
 - Authentication regression tests passed.
@@ -435,8 +442,8 @@ These are results from recorded test runs. They are not necessarily unique test 
 
 - Terraform formatting checks passed.
 - Terraform validation passed.
-- Checkov 3.4.3 recorded result: 640 passed, 0 failed, 67 skipped.
-- Existing DynamoDB `hash_key` deprecation warnings remain.
+- Latest post-archive Checkov 3.4.3 local result: 1,215 passed, 0 failed and 111 skipped across bootstrap and five extracted roots.
+- The aggregate is not a unique-finding count. Per-root logs were retained under `/tmp/aws-blueprint-checkov-IxFhoy`.
 
 ### 16.4 Container
 
@@ -481,7 +488,7 @@ No confirmed exploitable backend or frontend vulnerability was identified in the
 
 ## 18. Review Boundaries
 
-This document reflects the project state reviewed on 20 November 2026.
+This document reflects the project state reviewed on 17 December 2026.
 
 It does not claim:
 

@@ -3,6 +3,7 @@ import binascii
 import json
 import logging
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from hashlib import sha256
 from typing import Any
 from uuid import uuid4
@@ -14,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.authorization import TenantMembership, TenantRole
 from app.core.config import get_settings
+from app.core.logging import request_id_context
 from app.repositories.document import (
     DocumentAlreadyExistsError,
     DocumentNotFoundError,
@@ -35,6 +37,7 @@ from app.schemas.document import (
 from app.services.storage import (
     S3StorageService,
     StorageObjectValidationError,
+    is_valid_s3_version_id,
 )
 
 logger = logging.getLogger(__name__)
@@ -44,6 +47,7 @@ UPLOAD_HYGIENE_GRACE_SECONDS = 86400
 DOCUMENT_RESERVATION_TTL_SECONDS = 1800
 DOCUMENT_EXPIRY_SHARD_COUNT = 4
 DOWNLOAD_URL_EXPIRY = 300
+TENANT_DOCUMENT_QUERY_PAGE_BUDGET = 5
 
 REVIEWER_DOWNLOADABLE_SUBMISSION_STATUSES = frozenset(
     {
@@ -120,6 +124,17 @@ def expected_document_object_key(
     return f"tenants/{tenant_id}/submissions/{submission_id}/{document_id}"
 
 
+def is_positive_integer(value: object) -> bool:
+    """Accept positive integers stored as Python int or DynamoDB Decimal."""
+    if type(value) is int:
+        return value > 0
+
+    if isinstance(value, Decimal):
+        return value.is_finite() and value == value.to_integral_value() and value > 0
+
+    return False
+
+
 def validate_document_record(document: dict) -> None:
     """Reject malformed persisted document records."""
 
@@ -141,8 +156,7 @@ def validate_document_record(document: dict) -> None:
         or len(filename) > 255
         or not isinstance(content_type, str)
         or content_type not in valid_content_types
-        or type(size_bytes) is not int
-        or size_bytes <= 0
+        or not is_positive_integer(size_bytes)
         or parse_canonical_utc_timestamp(created_at) is None
         or not isinstance(document_status, str)
         or document_status not in valid_statuses
@@ -155,11 +169,7 @@ def validate_document_record(document: dict) -> None:
     if document_status == DocumentStatus.UPLOADED.value:
         version_id = document.get("version_id")
 
-        if (
-            not isinstance(version_id, str)
-            or not version_id.strip()
-            or version_id == "null"
-        ):
+        if not is_valid_s3_version_id(version_id):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Document record is invalid",
@@ -285,6 +295,10 @@ async def create_document_upload(
         "PK": f"TENANT#{tenant_id}#SUBMISSION#{submission_id}",
         "SK": f"DOCUMENT#{document_id}",
         "entity_type": "DOCUMENT",
+        "GSI5PK": f"TENANT#{tenant_id}",
+        "GSI5SK": (
+            f"CREATED#{timestamp}#SUBMISSION#{submission_id}#DOCUMENT#{document_id}"
+        ),
         "tenant_id": tenant_id,
         "submission_id": submission_id,
         "document_id": document_id,
@@ -300,6 +314,26 @@ async def create_document_upload(
         "GSI3SK": f"{expires_at}#{document_id}",
         "upload_url_expires_at": upload_url_expires_at,
         "upload_hygiene_after": upload_hygiene_after,
+    }
+
+    event_id = str(uuid4())
+    audit_event = {
+        "PK": f"TENANT#{tenant_id}#SUBMISSION#{submission_id}",
+        "SK": f"EVENT#{timestamp}#{event_id}",
+        "GSI1PK": f"TENANT#{tenant_id}",
+        "GSI1SK": f"EVENT#{timestamp}#{event_id}",
+        "entity_type": "AUDIT_EVENT",
+        "event_id": event_id,
+        "event_type": "DOCUMENT_UPLOAD_RESERVED",
+        "tenant_id": tenant_id,
+        "submission_id": submission_id,
+        "document_id": document_id,
+        "actor_id": membership.user_id,
+        "actor_role": membership.role.value,
+        "size_bytes": request.size_bytes,
+        "content_type": request.content_type.value,
+        "timestamp": timestamp,
+        "request_id": request_id_context.get(),
     }
 
     # Generate the presigned upload request.
@@ -329,6 +363,7 @@ async def create_document_upload(
         await run_in_threadpool(
             document_repository.create_document,
             document,
+            audit_event,
         )
 
     except DocumentAlreadyExistsError:
@@ -541,11 +576,7 @@ async def complete_document_upload(
 
     version_id = object_metadata.get("VersionId")
 
-    if (
-        not isinstance(version_id, str)
-        or not version_id.strip()
-        or version_id == "null"
-    ):
+    if not is_valid_s3_version_id(version_id):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="S3 bucket versioning is not enabled or unavailable",
@@ -581,6 +612,26 @@ async def complete_document_upload(
 
     uploaded_at = get_timestamp()
 
+    event_id = str(uuid4())
+    audit_event = {
+        "PK": f"TENANT#{tenant_id}#SUBMISSION#{submission_id}",
+        "SK": f"EVENT#{uploaded_at}#{event_id}",
+        "GSI1PK": f"TENANT#{tenant_id}",
+        "GSI1SK": f"EVENT#{uploaded_at}#{event_id}",
+        "entity_type": "AUDIT_EVENT",
+        "event_id": event_id,
+        "event_type": "DOCUMENT_UPLOAD_COMPLETED",
+        "tenant_id": tenant_id,
+        "submission_id": submission_id,
+        "document_id": document_id,
+        "actor_id": membership.user_id,
+        "actor_role": membership.role.value,
+        "size_bytes": int(document["size_bytes"]),
+        "content_type": document["content_type"],
+        "timestamp": uploaded_at,
+        "request_id": request_id_context.get(),
+    }
+
     # Transition the document from PENDING_UPLOAD to UPLOADED.
     try:
         await run_in_threadpool(
@@ -591,13 +642,14 @@ async def complete_document_upload(
             uploaded_at,
             version_id,
             membership.user_id,
-            document["size_bytes"],
+            int(document["size_bytes"]),
             pending_gsi3_pk,
             pending_gsi3_sk,
             uploaded_gsi3_pk,
             uploaded_gsi3_sk,
             document["upload_url_expires_at"],
             document["upload_hygiene_after"],
+            audit_event,
         )
 
     except DocumentNotFoundError:
@@ -631,6 +683,7 @@ async def create_document_download(
     submission_repository: SubmissionRepository,
     document_repository=None,
     storage=None,
+    audit_repository=None,
 ) -> DocumentDownloadResponse:
     submission = await get_authorized_submission_record(
         tenant_id,
@@ -711,11 +764,7 @@ async def create_document_download(
 
     version_id = document.get("version_id")
 
-    if (
-        not isinstance(version_id, str)
-        or not version_id.strip()
-        or version_id == "null"
-    ):
+    if not is_valid_s3_version_id(version_id):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Accepted document version is unavailable",
@@ -742,6 +791,47 @@ async def create_document_download(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to prepare document download",
+        ) from exc
+
+    if audit_repository is None:
+        from app.services.audit import get_audit_repository
+
+        audit_repository = get_audit_repository()
+
+    event_id = str(uuid4())
+    timestamp = get_timestamp()
+    audit_event = {
+        "PK": f"TENANT#{tenant_id}#SUBMISSION#{submission_id}",
+        "SK": f"EVENT#{timestamp}#{event_id}",
+        "GSI1PK": f"TENANT#{tenant_id}",
+        "GSI1SK": f"EVENT#{timestamp}#{event_id}",
+        "entity_type": "AUDIT_EVENT",
+        "event_id": event_id,
+        "event_type": "DOCUMENT_DOWNLOAD_AUTHORIZED",
+        "tenant_id": tenant_id,
+        "submission_id": submission_id,
+        "document_id": document_id,
+        "actor_id": membership.user_id,
+        "actor_role": membership.role.value,
+        "timestamp": timestamp,
+        "request_id": request_id_context.get(),
+    }
+
+    try:
+        await run_in_threadpool(
+            audit_repository.record_event,
+            audit_event,
+        )
+    except Exception as exc:
+        logger.exception(
+            "Failed to record document download authorization",
+            extra={
+                "event": "document_download_audit_failed",
+            },
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to authorize document download",
         ) from exc
 
     return DocumentDownloadResponse(
@@ -1019,4 +1109,254 @@ async def list_submission_documents(
             if next_key
             else None
         ),
+    )
+
+
+# Global tenant document listing.
+def _validate_tenant_document_cursor_key(
+    key: object,
+    tenant_id: str,
+) -> dict[str, Any]:
+    expected_keys = {"PK", "SK", "GSI5PK", "GSI5SK"}
+
+    if (
+        not isinstance(key, dict)
+        or set(key) != expected_keys
+        or key.get("GSI5PK") != f"TENANT#{tenant_id}"
+        or not isinstance(key.get("PK"), str)
+        or not key["PK"].startswith(f"TENANT#{tenant_id}#SUBMISSION#")
+        or not key["PK"].removeprefix(f"TENANT#{tenant_id}#SUBMISSION#")
+        or not isinstance(key.get("SK"), str)
+        or not key["SK"].startswith("DOCUMENT#")
+        or not key["SK"].removeprefix("DOCUMENT#")
+        or not isinstance(key.get("GSI5SK"), str)
+        or not key["GSI5SK"].startswith("CREATED#")
+        or not key["GSI5SK"].removeprefix("CREATED#")
+    ):
+        raise ValueError("Invalid document pagination cursor key.")
+
+    return key
+
+
+def _encode_tenant_document_cursor(
+    tenant_id: str,
+    membership: TenantMembership,
+    key: dict[str, Any],
+) -> str:
+    key = _validate_tenant_document_cursor_key(key, tenant_id)
+    payload = {
+        "v": 1,
+        "tenant_id": tenant_id,
+        "user_id": membership.user_id,
+        "role": membership.role.value,
+        "key": key,
+    }
+    return (
+        base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode())
+        .decode()
+        .rstrip("=")
+    )
+
+
+def _decode_tenant_document_cursor(
+    cursor: str | None,
+    tenant_id: str,
+    membership: TenantMembership,
+) -> dict[str, Any] | None:
+    if cursor is None:
+        return None
+
+    if not isinstance(cursor, str) or len(cursor) > 4096:
+        raise ValueError("Invalid document pagination cursor.")
+
+    try:
+        padded = cursor + "=" * (-len(cursor) % 4)
+        payload = json.loads(base64.b64decode(padded, altchars=b"-_", validate=True))
+    except (ValueError, TypeError, binascii.Error, json.JSONDecodeError):
+        raise ValueError("Invalid document pagination cursor.") from None
+
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"v", "tenant_id", "user_id", "role", "key"}
+        or payload["v"] != 1
+        or payload["tenant_id"] != tenant_id
+        or payload["user_id"] != membership.user_id
+        or payload["role"] != membership.role.value
+    ):
+        raise ValueError("Document pagination cursor does not match this request.")
+
+    return _validate_tenant_document_cursor_key(
+        payload["key"],
+        tenant_id,
+    )
+
+
+async def list_tenant_documents(
+    tenant_id: str,
+    membership: TenantMembership,
+    submission_repository: SubmissionRepository,
+    document_repository: DocumentRepository,
+    limit: int = 20,
+    cursor: str | None = None,
+) -> DocumentListResponse:
+    """List documents across a tenant with server-side role enforcement."""
+    from fastapi import HTTPException
+    from starlette.concurrency import run_in_threadpool
+
+    if membership.tenant_id != tenant_id:
+        raise HTTPException(status_code=403, detail="Tenant access denied.")
+
+    if membership.role == TenantRole.TENANT_ADMIN:
+        raise HTTPException(
+            status_code=403,
+            detail="Tenant administrators cannot access document records.",
+        )
+
+    if membership.role not in {TenantRole.SUBMITTER, TenantRole.REVIEWER}:
+        raise HTTPException(status_code=403, detail="Document access denied.")
+
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+        raise HTTPException(status_code=422, detail="Invalid document page size.")
+
+    try:
+        exclusive_key = _decode_tenant_document_cursor(cursor, tenant_id, membership)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    items: list[dict[str, Any]] = []
+    last_evaluated_key = exclusive_key
+    query_pages = 0
+
+    # Bound DynamoDB work even when role-based filtering excludes most records.
+    while len(items) < limit and query_pages < TENANT_DOCUMENT_QUERY_PAGE_BUDGET:
+        remaining = limit - len(items)
+        response = await run_in_threadpool(
+            document_repository.list_tenant_documents,
+            tenant_id,
+            min(remaining, 100),
+            last_evaluated_key,
+        )
+        query_pages += 1
+
+        if not isinstance(response, dict):
+            raise HTTPException(
+                status_code=500,
+                detail="Invalid document repository response.",
+            )
+
+        page = response.get("Items", [])
+        next_key = response.get("LastEvaluatedKey")
+
+        if not isinstance(page, list):
+            raise HTTPException(
+                status_code=500,
+                detail="Invalid document repository page.",
+            )
+
+        if next_key is not None:
+            try:
+                next_key = _validate_tenant_document_cursor_key(
+                    next_key,
+                    tenant_id,
+                )
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=500,
+                    detail="Invalid document repository pagination key.",
+                ) from exc
+
+            if next_key == last_evaluated_key:
+                raise HTTPException(
+                    status_code=500,
+                    detail="Document repository pagination did not advance.",
+                )
+
+        valid_documents = []
+        for document in page:
+            if not isinstance(document, dict):
+                continue
+
+            if (
+                document.get("entity_type") != "DOCUMENT"
+                or document.get("tenant_id") != tenant_id
+                or document.get("GSI5PK") != f"TENANT#{tenant_id}"
+                or not isinstance(document.get("submission_id"), str)
+                or not isinstance(document.get("document_id"), str)
+                or document.get("PK")
+                != f"TENANT#{tenant_id}#SUBMISSION#{document['submission_id']}"
+                or document.get("SK") != f"DOCUMENT#{document['document_id']}"
+            ):
+                continue
+
+            try:
+                validate_document_record(document)
+            except (ValueError, TypeError, KeyError):
+                continue
+
+            valid_documents.append(document)
+
+        if membership.role == TenantRole.SUBMITTER:
+            authorized = [
+                document
+                for document in valid_documents
+                if document.get("owner_id") == membership.user_id
+            ]
+        else:
+            submission_ids = list(
+                dict.fromkeys(document["submission_id"] for document in valid_documents)
+            )
+
+            parent_records = await run_in_threadpool(
+                submission_repository.get_submissions_batch,
+                tenant_id,
+                submission_ids,
+            )
+
+            if not isinstance(parent_records, dict):
+                raise HTTPException(
+                    status_code=500,
+                    detail="Invalid submission repository response.",
+                )
+
+            authorized = []
+            for document in valid_documents:
+                parent = parent_records.get(document["submission_id"])
+                if (
+                    isinstance(parent, dict)
+                    and parent.get("tenant_id") == tenant_id
+                    and parent.get("status")
+                    in REVIEWER_DOWNLOADABLE_SUBMISSION_STATUSES
+                ):
+                    authorized.append(document)
+
+        items.extend(authorized[:remaining])
+
+        if next_key is None:
+            last_evaluated_key = None
+            break
+
+        last_evaluated_key = next_key
+
+    response_items = [
+        DocumentResponse(
+            document_id=document["document_id"],
+            submission_id=document["submission_id"],
+            filename=document["original_filename"],
+            content_type=document["content_type"],
+            size_bytes=int(document["size_bytes"]),
+            status=document["status"],
+            created_at=document["created_at"],
+        )
+        for document in items
+    ]
+
+    next_cursor = (
+        _encode_tenant_document_cursor(tenant_id, membership, last_evaluated_key)
+        if last_evaluated_key
+        else None
+    )
+
+    return DocumentListResponse(
+        items=response_items,
+        next_cursor=next_cursor,
     )

@@ -1,0 +1,39 @@
+flowchart TD
+    User["User / Browser"]
+    Frontend["React frontend"]
+    Cognito["Amazon Cognito"]
+    WAF["AWS WAF"]
+    API["API Gateway REST API<br/>Cognito authorizer and access scope"]
+    Link["VPC Link V2"]
+    ALB["Internal Application Load Balancer<br/>HTTPS 443"]
+    ECS["ECS document API tasks<br/>HTTPS 8080"]
+    Capacity["ECS capacity provider"]
+    ECR["Amazon ECR"]
+    S3["Private document bucket<br/>Versioning, SSE-KMS, S3 gateway endpoint"]
+    DDB["DynamoDB<br/>Application and audit state, gateway endpoint"]
+    Scheduler["EventBridge Scheduler"]
+    Lambda["Scheduled document lifecycle Lambda<br/>Outside the VPC"]
+    Security["CloudTrail / CloudWatch / SNS"]
+    OptionalHosting["Optional S3 / CloudFront frontend hosting<br/>Disabled by default"]
+
+    User --> Frontend
+    Frontend --> Cognito
+    Frontend -->|HTTPS access token| WAF
+    WAF --> API
+    API -->|Cognito-authenticated request| Link
+    Link -->|Private HTTPS| ALB
+    ALB -->|HTTPS 8080| ECS
+    Capacity -.->|Compute capacity| ECS
+
+    ECS -->|HTTPS via S3 gateway endpoint| S3
+    ECS -->|HTTPS via DynamoDB gateway endpoint| DDB
+
+    Scheduler --> Lambda
+    Lambda --> S3
+    Lambda --> DDB
+    ECR -.->|Container image| ECS
+
+    ECS -.-> Security
+    Lambda -.-> Security
+
+    Frontend -.->|Optional; disabled by default| OptionalHosting

@@ -39,3 +39,34 @@ class MembershipMutationResponse(BaseModel):
     role: MemberRole
     status: Literal["ACTIVE", "INACTIVE"]
     updated_at: str
+
+
+class TenantMembershipListItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tenant_id: str
+    role: Literal["SUBMITTER", "REVIEWER", "TENANT_ADMIN"]
+
+
+class TenantMemberListItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: str
+    tenant_id: str
+    role: Literal["SUBMITTER", "REVIEWER", "TENANT_ADMIN"]
+    status: Literal["ACTIVE", "INACTIVE"]
+    created_at: str | None = None
+
+
+class TenantMembershipListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[TenantMembershipListItem]
+    next_cursor: str | None = None
+
+
+class TenantMemberListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[TenantMemberListItem]
+    next_cursor: str | None = None

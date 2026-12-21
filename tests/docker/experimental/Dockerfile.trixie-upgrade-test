@@ -22,12 +22,11 @@ RUN apt-get update \
 
 RUN chmod u-s /usr/bin/mount /usr/bin/umount
 
-COPY requirements.txt .
-
-RUN python -m pip install --no-cache-dir -r requirements.txt \
-    && python -m pip uninstall -y pip --root-user-action=ignore
-
+COPY pyproject.toml .
 COPY --chown=cloudsec:cloudsec app/ ./app/
+
+RUN python -m pip install --no-cache-dir . \
+    && python -m pip uninstall -y pip --root-user-action=ignore
 
 USER 10001:10001
 

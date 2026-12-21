@@ -14,35 +14,72 @@ from app.repositories.membership import (
     MembershipActorAuthorizationError,
     MembershipStateConflictError,
 )
+from app.services.memberships import (
+    decode_tenant_member_cursor,
+    decode_user_membership_cursor,
+    encode_tenant_member_cursor,
+    encode_user_membership_cursor,
+)
 
 
 class FakeMembershipRepository:
     def __init__(self, membership=None):
         self.membership = membership
         self.calls = []
+        self.list_calls = []
+        self.tenant_member_calls = []
+        self.membership_last_evaluated_key = None
+        self.tenant_members_last_evaluated_key = None
+        self.tenant_members = []
+        self.mutation_calls = []
 
     def get_membership(self, user_id, tenant_id):
         self.calls.append((user_id, tenant_id))
         return self.membership
 
-    def list_memberships(self, user_id):
-        self.list_calls = getattr(self, "list_calls", [])
-        self.list_calls.append(user_id)
-
-        if self.membership is None:
-            return []
-
-        return [self.membership]
-
-    def list_tenant_members(self, tenant_id):
-        self.tenant_member_calls = getattr(
-            self,
-            "tenant_member_calls",
-            [],
+    def list_memberships(
+        self,
+        user_id,
+        limit,
+        exclusive_start_key=None,
+    ):
+        self.list_calls.append(
+            {
+                "user_id": user_id,
+                "limit": limit,
+                "exclusive_start_key": exclusive_start_key,
+            }
         )
-        self.tenant_member_calls.append(tenant_id)
 
-        return getattr(self, "tenant_members", [])
+        result = {
+            "Items": [self.membership] if self.membership is not None else [],
+        }
+
+        if self.membership_last_evaluated_key is not None:
+            result["LastEvaluatedKey"] = self.membership_last_evaluated_key
+
+        return result
+
+    def list_tenant_members(
+        self,
+        tenant_id,
+        limit,
+        exclusive_start_key=None,
+    ):
+        self.tenant_member_calls.append(
+            {
+                "tenant_id": tenant_id,
+                "limit": limit,
+                "exclusive_start_key": exclusive_start_key,
+            }
+        )
+
+        result = {"Items": self.tenant_members}
+
+        if self.tenant_members_last_evaluated_key is not None:
+            result["LastEvaluatedKey"] = self.tenant_members_last_evaluated_key
+
+        return result
 
     def change_member_role(
         self,
@@ -54,7 +91,9 @@ class FakeMembershipRepository:
         updated_at,
         audit_event,
     ):
-        self.mutation_calls = getattr(self, "mutation_calls", [])
+        if actor_id == target_user_id:
+            raise MembershipActorAuthorizationError
+
         self.mutation_calls.append(
             {
                 "operation": "change_role",
@@ -68,10 +107,7 @@ class FakeMembershipRepository:
             }
         )
 
-        if actor_id == target_user_id:
-            raise MembershipActorAuthorizationError
-
-        if getattr(self, "mutation_error", None):
+        if hasattr(self, "mutation_error"):
             raise self.mutation_error
 
     def deactivate_member(
@@ -83,7 +119,9 @@ class FakeMembershipRepository:
         updated_at,
         audit_event,
     ):
-        self.mutation_calls = getattr(self, "mutation_calls", [])
+        if actor_id == target_user_id:
+            raise MembershipActorAuthorizationError
+
         self.mutation_calls.append(
             {
                 "operation": "deactivate",
@@ -96,10 +134,7 @@ class FakeMembershipRepository:
             }
         )
 
-        if actor_id == target_user_id:
-            raise MembershipActorAuthorizationError
-
-        if getattr(self, "mutation_error", None):
+        if hasattr(self, "mutation_error"):
             raise self.mutation_error
 
 
@@ -132,10 +167,15 @@ def fake_repository():
 
 @pytest.fixture
 def override_dependencies(authenticated_user, fake_repository):
-    app.dependency_overrides[get_current_user] = lambda: authenticated_user
-    app.dependency_overrides[get_membership_repository] = lambda: fake_repository
-    yield fake_repository
-    app.dependency_overrides.clear()
+    original_overrides = app.dependency_overrides.copy()
+
+    try:
+        app.dependency_overrides[get_current_user] = lambda: authenticated_user
+        app.dependency_overrides[get_membership_repository] = lambda: fake_repository
+        yield fake_repository
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(original_overrides)
 
 
 @pytest.mark.anyio
@@ -173,6 +213,31 @@ async def test_missing_membership_is_denied(
     fake_repository,
 ):
     fake_repository.membership = None
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        response = await client.get("/api/v1/tenants/tenant-a/context")
+
+    assert response.status_code == 403
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "malformed_membership",
+    [
+        [],
+        "not-a-dictionary",
+        123,
+    ],
+)
+async def test_malformed_membership_repository_response_is_denied(
+    override_dependencies,
+    fake_repository,
+    malformed_membership,
+):
+    fake_repository.membership = malformed_membership
+
     async with AsyncClient(
         transport=ASGITransport(app=app),
         base_url="http://test",
@@ -296,12 +361,15 @@ async def test_user_can_discover_active_tenants(
         response = await client.get("/api/v1/tenants")
 
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "tenant_id": "tenant-a",
-            "role": "SUBMITTER",
-        }
-    ]
+    assert response.json() == {
+        "items": [
+            {
+                "tenant_id": "tenant-a",
+                "role": "SUBMITTER",
+            }
+        ],
+        "next_cursor": None,
+    }
 
 
 @pytest.mark.anyio
@@ -316,7 +384,15 @@ async def test_tenant_discovery_uses_authenticated_identity(
         response = await client.get("/api/v1/tenants")
 
     assert response.status_code == 200
-    assert fake_repository.list_calls == ["user-123"]
+    assert fake_repository.list_calls == [
+        {
+            "user_id": "user-123",
+            "limit": 20,
+            "exclusive_start_key": None,
+        }
+    ]
+    assert fake_repository.list_calls[0]["limit"] == 20
+    assert fake_repository.list_calls[0]["exclusive_start_key"] is None
 
 
 @pytest.mark.anyio
@@ -333,7 +409,10 @@ async def test_tenant_discovery_excludes_inactive_memberships(
         response = await client.get("/api/v1/tenants")
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json() == {
+        "items": [],
+        "next_cursor": None,
+    }
 
 
 @pytest.mark.anyio
@@ -347,10 +426,10 @@ async def test_tenant_discovery_does_not_expose_internal_fields(
     ) as client:
         response = await client.get("/api/v1/tenants")
 
-    assert set(response.json()[0].keys()) == {
-        "tenant_id",
-        "role",
-    }
+    result = response.json()
+
+    assert set(result.keys()) == {"items", "next_cursor"}
+    assert set(result["items"][0].keys()) == {"tenant_id", "role"}
 
 
 @pytest.mark.anyio
@@ -403,12 +482,15 @@ async def test_tenant_admin_can_discover_tenant(
         response = await client.get("/api/v1/tenants")
 
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "tenant_id": "tenant-a",
-            "role": "TENANT_ADMIN",
-        }
-    ]
+    assert response.json() == {
+        "items": [
+            {
+                "tenant_id": "tenant-a",
+                "role": "TENANT_ADMIN",
+            }
+        ],
+        "next_cursor": None,
+    }
 
 
 @pytest.mark.anyio
@@ -449,24 +531,30 @@ async def test_tenant_admin_can_list_tenant_members(
 
     assert response.status_code == 200
 
-    assert response.json() == [
-        {
-            "user_id": "user-123",
-            "tenant_id": "tenant-a",
-            "role": "TENANT_ADMIN",
-            "status": "ACTIVE",
-            "created_at": "2026-11-17T10:00:00Z",
-        },
-        {
-            "user_id": "user-456",
-            "tenant_id": "tenant-a",
-            "role": "REVIEWER",
-            "status": "INACTIVE",
-            "created_at": "2026-11-17T10:05:00Z",
-        },
-    ]
+    assert response.json() == {
+        "items": [
+            {
+                "user_id": "user-123",
+                "tenant_id": "tenant-a",
+                "role": "TENANT_ADMIN",
+                "status": "ACTIVE",
+                "created_at": "2026-11-17T10:00:00Z",
+            },
+            {
+                "user_id": "user-456",
+                "tenant_id": "tenant-a",
+                "role": "REVIEWER",
+                "status": "INACTIVE",
+                "created_at": "2026-11-17T10:05:00Z",
+            },
+        ],
+        "next_cursor": None,
+    }
 
-    assert fake_repository.tenant_member_calls == ["tenant-a"]
+    assert len(fake_repository.tenant_member_calls) == 1
+    assert fake_repository.tenant_member_calls[0]["tenant_id"] == "tenant-a"
+    assert fake_repository.tenant_member_calls[0]["limit"] == 20
+    assert fake_repository.tenant_member_calls[0]["exclusive_start_key"] is None
 
 
 @pytest.mark.anyio
@@ -580,10 +668,10 @@ async def test_tenant_member_listing_filters_invalid_records(
 
     result = response.json()
 
-    assert len(result) == 1
-    assert result[0]["user_id"] == "valid-user"
+    assert len(result["items"]) == 1
+    assert result["items"][0]["user_id"] == "valid-user"
 
-    assert set(result[0]) == {
+    assert set(result["items"][0]) == {
         "user_id",
         "tenant_id",
         "role",
@@ -591,7 +679,8 @@ async def test_tenant_member_listing_filters_invalid_records(
         "created_at",
     }
 
-    assert result[0]["created_at"] is None
+    assert result["items"][0]["created_at"] is None
+    assert result["next_cursor"] is None
 
 
 @pytest.mark.anyio
@@ -908,3 +997,286 @@ async def test_actor_losing_admin_privileges_returns_forbidden(
         )
 
     assert response.status_code == 403
+
+
+@pytest.mark.anyio
+async def test_user_tenant_pagination_returns_and_accepts_cursor(
+    override_dependencies,
+    fake_repository,
+):
+    last_key = {
+        "PK": "USER#user-123",
+        "SK": "TENANT#tenant-a",
+    }
+    fake_repository.membership_last_evaluated_key = last_key
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        first = await client.get("/api/v1/tenants?limit=1")
+
+        assert first.status_code == 200
+        cursor = first.json()["next_cursor"]
+        assert isinstance(cursor, str)
+        assert cursor
+
+        fake_repository.membership_last_evaluated_key = None
+
+        second = await client.get(
+            "/api/v1/tenants",
+            params={"limit": 1, "cursor": cursor},
+        )
+
+    assert second.status_code == 200
+    assert second.json()["next_cursor"] is None
+    assert len(fake_repository.list_calls) == 2
+    assert fake_repository.list_calls[0] == {
+        "user_id": "user-123",
+        "limit": 1,
+        "exclusive_start_key": None,
+    }
+    assert fake_repository.list_calls[1] == {
+        "user_id": "user-123",
+        "limit": 1,
+        "exclusive_start_key": last_key,
+    }
+
+
+@pytest.mark.anyio
+async def test_tenant_member_pagination_returns_and_accepts_cursor(
+    override_dependencies,
+    fake_repository,
+):
+    fake_repository.membership["role"] = "TENANT_ADMIN"
+
+    last_key = {
+        "PK": "USER#user-456",
+        "SK": "TENANT#tenant-a",
+        "GSI1PK": "TENANT#tenant-a",
+        "GSI1SK": "USER#user-456",
+    }
+    fake_repository.tenant_members_last_evaluated_key = last_key
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        first = await client.get(
+            "/api/v1/tenants/tenant-a/members",
+            params={"limit": 1},
+        )
+
+        assert first.status_code == 200
+        cursor = first.json()["next_cursor"]
+        assert isinstance(cursor, str)
+        assert cursor
+
+        fake_repository.tenant_members_last_evaluated_key = None
+
+        second = await client.get(
+            "/api/v1/tenants/tenant-a/members",
+            params={"limit": 1, "cursor": cursor},
+        )
+
+    assert second.status_code == 200
+    assert second.json()["next_cursor"] is None
+    assert len(fake_repository.tenant_member_calls) == 2
+    assert fake_repository.tenant_member_calls[0] == {
+        "tenant_id": "tenant-a",
+        "limit": 1,
+        "exclusive_start_key": None,
+    }
+    assert fake_repository.tenant_member_calls[1] == {
+        "tenant_id": "tenant-a",
+        "limit": 1,
+        "exclusive_start_key": last_key,
+    }
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/tenants?cursor=not-base64",
+        "/api/v1/tenants?cursor=!",
+    ],
+)
+async def test_user_tenant_listing_rejects_malformed_cursor(
+    override_dependencies,
+    fake_repository,
+    path,
+):
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        response = await client.get(path)
+
+    assert response.status_code == 400
+    assert fake_repository.list_calls == []
+
+
+@pytest.mark.anyio
+async def test_tenant_member_listing_rejects_malformed_cursor(
+    override_dependencies,
+    fake_repository,
+):
+    fake_repository.membership["role"] = "TENANT_ADMIN"
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        response = await client.get(
+            "/api/v1/tenants/tenant-a/members?cursor=not-base64"
+        )
+
+    assert response.status_code == 400
+    assert fake_repository.tenant_member_calls == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("limit", [0, 101])
+async def test_user_tenant_listing_rejects_out_of_range_limit(
+    override_dependencies,
+    fake_repository,
+    limit,
+):
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        response = await client.get(
+            "/api/v1/tenants",
+            params={"limit": limit},
+        )
+
+    assert response.status_code == 422
+    assert fake_repository.list_calls == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("limit", [0, 101])
+async def test_tenant_member_listing_rejects_out_of_range_limit(
+    override_dependencies,
+    fake_repository,
+    limit,
+):
+    fake_repository.membership["role"] = "TENANT_ADMIN"
+
+    async with AsyncClient(
+        transport=ASGITransport(app),
+        base_url="http://test",
+    ) as client:
+        response = await client.get(
+            "/api/v1/tenants/tenant-a/members",
+            params={"limit": limit},
+        )
+
+    assert response.status_code == 422
+    assert fake_repository.tenant_member_calls == []
+
+
+@pytest.mark.anyio
+async def test_user_tenant_listing_rejects_invalid_repository_cursor_key(
+    override_dependencies,
+    fake_repository,
+):
+    fake_repository.membership_last_evaluated_key = {
+        "PK": "USER#another-user",
+        "SK": "TENANT#tenant-a",
+    }
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        response = await client.get("/api/v1/tenants")
+
+    assert response.status_code == 500
+
+
+@pytest.mark.anyio
+async def test_tenant_member_listing_rejects_invalid_repository_cursor_key(
+    override_dependencies,
+    fake_repository,
+):
+    fake_repository.membership["role"] = "TENANT_ADMIN"
+    fake_repository.tenant_members_last_evaluated_key = {
+        "PK": "USER#user-456",
+        "SK": "TENANT#tenant-a",
+        "GSI1PK": "TENANT#another-tenant",
+        "GSI1SK": "USER#user-456",
+    }
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        response = await client.get("/api/v1/tenants/tenant-a/members")
+
+    assert response.status_code == 500
+
+
+def test_user_membership_cursor_rejects_different_user():
+    cursor = encode_user_membership_cursor(
+        {
+            "PK": "USER#user-123",
+            "SK": "TENANT#tenant-a",
+        },
+        "user-123",
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        decode_user_membership_cursor(cursor, "another-user")
+
+    assert exc_info.value.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "changed_membership",
+    [
+        TenantMembership(
+            user_id="user-123",
+            tenant_id="tenant-b",
+            role=TenantRole.TENANT_ADMIN,
+            status="ACTIVE",
+        ),
+        TenantMembership(
+            user_id="another-user",
+            tenant_id="tenant-a",
+            role=TenantRole.TENANT_ADMIN,
+            status="ACTIVE",
+        ),
+        TenantMembership(
+            user_id="user-123",
+            tenant_id="tenant-a",
+            role=TenantRole.REVIEWER,
+            status="ACTIVE",
+        ),
+    ],
+    ids=["different-tenant", "different-user", "different-role"],
+)
+def test_tenant_member_cursor_rejects_different_scope(changed_membership):
+    original_membership = TenantMembership(
+        user_id="user-123",
+        tenant_id="tenant-a",
+        role=TenantRole.TENANT_ADMIN,
+        status="ACTIVE",
+    )
+
+    cursor = encode_tenant_member_cursor(
+        {
+            "PK": "USER#user-456",
+            "SK": "TENANT#tenant-a",
+            "GSI1PK": "TENANT#tenant-a",
+            "GSI1SK": "USER#user-456",
+        },
+        original_membership,
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        decode_tenant_member_cursor(cursor, changed_membership)
+
+    assert exc_info.value.status_code == 400

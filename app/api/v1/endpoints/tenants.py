@@ -1,30 +1,88 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
-from starlette.concurrency import run_in_threadpool
+from fastapi import APIRouter, Depends, Header, Query, status
 
 from app.core.authorization import (
     TenantMembership,
-    TenantRole,
     get_membership_repository,
     get_tenant_membership,
     require_tenant_admin,
 )
-from app.core.security import AuthenticatedUser, get_current_user
+from app.core.config import Settings, get_settings
+from app.core.jwks import JWKSProvider
+from app.core.security import (
+    AuthenticatedUser,
+    get_current_user,
+    get_jwks_provider,
+    verify_verified_email_id_token,
+)
 from app.repositories.membership import MembershipRepository
+from app.repositories.tenant import DynamoDBTenantRepository, TenantRepository
 from app.schemas.membership import (
     ChangeMemberRoleRequest,
     DeactivateMemberRequest,
     MembershipMutationResponse,
+    TenantMemberListResponse,
+    TenantMembershipListResponse,
 )
+from app.schemas.tenant import CreateTenantRequest, CreateTenantResponse
 from app.services.memberships import (
     change_member_role as change_member_role_service,
 )
 from app.services.memberships import (
     deactivate_member as deactivate_member_service,
 )
+from app.services.memberships import (
+    list_tenant_members as list_tenant_members_service,
+)
+from app.services.memberships import (
+    list_user_tenants as list_user_tenants_service,
+)
+from app.services.tenants import create_tenant as create_tenant_service
 
 router = APIRouter(prefix="/tenants", tags=["Tenants"])
+
+
+def get_tenant_repository(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> TenantRepository:
+    return DynamoDBTenantRepository(settings)
+
+
+@router.post(
+    "",
+    response_model=CreateTenantResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_tenant_endpoint(
+    request: CreateTenantRequest,
+    current_user: Annotated[
+        AuthenticatedUser,
+        Depends(get_current_user),
+    ],
+    id_token: Annotated[
+        str,
+        Header(alias="X-Cognito-ID-Token", min_length=1, max_length=16384),
+    ],
+    settings: Annotated[Settings, Depends(get_settings)],
+    jwks_provider: Annotated[JWKSProvider, Depends(get_jwks_provider)],
+    repository: Annotated[
+        TenantRepository,
+        Depends(get_tenant_repository),
+    ],
+) -> CreateTenantResponse:
+    await verify_verified_email_id_token(
+        token=id_token,
+        expected_sub=current_user.sub,
+        settings=settings,
+        jwks_provider=jwks_provider,
+    )
+
+    return await create_tenant_service(
+        user_id=current_user.sub,
+        request=request,
+        repository=repository,
+    )
 
 
 @router.get("/{tenant_id}/context")
@@ -41,7 +99,10 @@ async def get_tenant_context(
     }
 
 
-@router.get("/{tenant_id}/members")
+@router.get(
+    "/{tenant_id}/members",
+    response_model=TenantMemberListResponse,
+)
 async def list_tenant_members(
     membership: Annotated[
         TenantMembership,
@@ -51,46 +112,16 @@ async def list_tenant_members(
         MembershipRepository,
         Depends(get_membership_repository),
     ],
-) -> list[dict[str, str | None]]:
-    records = await run_in_threadpool(
-        repository.list_tenant_members,
-        membership.tenant_id,
+    limit: int = Query(default=20, ge=1, le=100),
+    cursor: str | None = Query(default=None, max_length=4096),
+) -> TenantMemberListResponse:
+    return await list_tenant_members_service(
+        tenant_id=membership.tenant_id,
+        membership=membership,
+        repository=repository,
+        limit=limit,
+        cursor=cursor,
     )
-
-    members = []
-
-    valid_roles = {role.value for role in TenantRole}
-    valid_statuses = {"ACTIVE", "INACTIVE"}
-
-    for record in records:
-        user_id = record.get("user_id")
-        tenant_id = record.get("tenant_id")
-        role = record.get("role")
-        status = record.get("status")
-        created_at = record.get("created_at")
-
-        if (
-            not isinstance(user_id, str)
-            or not user_id
-            or tenant_id != membership.tenant_id
-            or not isinstance(role, str)
-            or role not in valid_roles
-            or not isinstance(status, str)
-            or status not in valid_statuses
-        ):
-            continue
-
-        members.append(
-            {
-                "user_id": user_id,
-                "tenant_id": membership.tenant_id,
-                "role": role,
-                "status": status,
-                "created_at": (created_at if isinstance(created_at, str) else None),
-            }
-        )
-
-    return members
 
 
 @router.patch(
@@ -145,7 +176,10 @@ async def deactivate_tenant_member(
     )
 
 
-@router.get("")
+@router.get(
+    "",
+    response_model=TenantMembershipListResponse,
+)
 async def list_user_tenants(
     current_user: Annotated[
         AuthenticatedUser,
@@ -155,38 +189,12 @@ async def list_user_tenants(
         MembershipRepository,
         Depends(get_membership_repository),
     ],
-) -> list[dict[str, str]]:
-
-    memberships = await run_in_threadpool(
-        repository.list_memberships,
-        current_user.sub,
+    limit: int = Query(default=20, ge=1, le=100),
+    cursor: str | None = Query(default=None, max_length=4096),
+) -> TenantMembershipListResponse:
+    return await list_user_tenants_service(
+        user_id=current_user.sub,
+        repository=repository,
+        limit=limit,
+        cursor=cursor,
     )
-
-    tenants = []
-
-    for membership in memberships:
-        if (
-            membership.get("user_id") != current_user.sub
-            or membership.get("status") != "ACTIVE"
-        ):
-            continue
-
-        tenant_id = membership.get("tenant_id")
-        role = membership.get("role")
-
-        if not isinstance(tenant_id, str) or not tenant_id:
-            continue
-
-        if not isinstance(role, str) or role not in {
-            tenant_role.value for tenant_role in TenantRole
-        }:
-            continue
-
-        tenants.append(
-            {
-                "tenant_id": tenant_id,
-                "role": role,
-            }
-        )
-
-    return tenants

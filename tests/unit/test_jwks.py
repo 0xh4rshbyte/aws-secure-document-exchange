@@ -99,6 +99,34 @@ def test_provider_rejects_invalid_object_key():
         )
 
 
+def test_duplicate_json_properties_are_rejected():
+    s3 = MagicMock()
+
+    provider = JWKSProvider(
+        aws_region=REGION,
+        bucket_name=BUCKET,
+        object_key=OBJECT_KEY,
+        s3_client=s3,
+    )
+
+    raw_document = b'{"keys": [], "keys": []}'
+    body = io.BytesIO(raw_document)
+
+    s3.get_object.return_value = {
+        "Body": body,
+        "ContentLength": len(raw_document),
+        "LastModified": datetime.now(UTC),
+    }
+
+    with pytest.raises(
+        JWKSUnavailableError,
+        match="duplicate JSON properties",
+    ):
+        provider._read_snapshot()
+
+    assert body.closed
+
+
 def test_initial_s3_retrieval_and_cache(monkeypatch):
     private_key = create_rsa_key()
     jwks = create_jwks(create_jwk(private_key))
@@ -272,6 +300,80 @@ def test_unknown_kid_refresh_failure_returns_unavailable(
         asyncio.run(provider.get_signing_key("unknown-key"))
 
     assert calls == 2
+
+
+def test_refresh_failure_backoff_prevents_repeated_s3_requests(
+    monkeypatch,
+):
+    private_key = create_rsa_key()
+    jwks = create_jwks(create_jwk(private_key))
+
+    provider, _ = create_provider(monkeypatch, jwks)
+
+    calls = 0
+
+    def read_snapshot():
+        nonlocal calls
+        calls += 1
+
+        if calls == 1:
+            return jwks, datetime.now(UTC)
+
+        raise JWKSUnavailableError("Simulated S3 outage")
+
+    monkeypatch.setattr(provider, "_read_snapshot", read_snapshot)
+
+    original = asyncio.run(provider.get_signing_key("test-key"))
+
+    assert original is not None
+    assert calls == 1
+
+    # Expire the short cache to trigger a refresh.
+    provider._expires_at = 0
+
+    # Refresh fails, but the previously validated key remains usable.
+    cached = asyncio.run(provider.get_signing_key("test-key"))
+
+    assert cached is original
+    assert calls == 2
+
+    # Another request must use the cached key without contacting S3.
+    cached_again = asyncio.run(provider.get_signing_key("test-key"))
+
+    assert cached_again is original
+    assert calls == 2
+
+    # Simulate the retry interval expiring.
+    provider._next_refresh_attempt_at = time.monotonic() - 1
+
+    # A new refresh attempt is now permitted.
+    cached_after_retry = asyncio.run(provider.get_signing_key("test-key"))
+
+    assert cached_after_retry is original
+    assert calls == 3
+
+
+def test_initial_refresh_failure_is_rate_limited(monkeypatch):
+    private_key = create_rsa_key()
+    jwks = create_jwks(create_jwk(private_key))
+
+    provider, _ = create_provider(monkeypatch, jwks)
+
+    calls = 0
+
+    def read_snapshot():
+        nonlocal calls
+        calls += 1
+        raise JWKSUnavailableError("Simulated S3 outage")
+
+    monkeypatch.setattr(provider, "_read_snapshot", read_snapshot)
+
+    for _ in range(3):
+        with pytest.raises(JWKSUnavailableError):
+            asyncio.run(provider.get_signing_key("test-key"))
+
+    # Only the first request should have contacted S3.
+    assert calls == 1
 
 
 def test_fresh_cached_key_remains_usable_during_s3_outage(

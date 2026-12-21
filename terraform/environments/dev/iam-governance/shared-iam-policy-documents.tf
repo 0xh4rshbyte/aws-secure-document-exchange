@@ -1,0 +1,55 @@
+module "shared_iam_policy_documents" {
+  source = "../../../modules/shared-iam-policy-documents"
+
+  inputs = {
+    account_id                                        = data.aws_caller_identity.current.account_id
+    api_gateway_access_log_group_arn                  = var.foundation_api_gateway_access_log_group_arn
+    application_bucket_arn                            = var.foundation_application_bucket_arn
+    application_kms_key_arn                           = var.foundation_application_kms_key_arn
+    application_user_pool_arn                         = var.foundation_application_user_pool_arn
+    audit_events_table_arn                            = var.foundation_audit_events_table_arn
+    audit_events_table_name                           = var.foundation_audit_events_table_name
+    cloudtrail_log_group_arn                          = var.foundation_cloudtrail_log_group_arn
+    document_cleanup_lambda_arn                       = "arn:${data.aws_partition.current.partition}:lambda:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-cleanup"
+    document_cleanup_lambda_failure_queue_arn         = var.foundation_document_cleanup_lambda_failure_queue_arn
+    document_cleanup_log_group_arn                    = var.foundation_document_cleanup_log_group_arn
+    document_cleanup_scheduler_dlq_arn                = var.foundation_document_cleanup_scheduler_dlq_arn
+    document_expiry_lambda_arn                        = "arn:${data.aws_partition.current.partition}:lambda:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-expiry"
+    document_expiry_lambda_failure_queue_arn          = var.foundation_document_expiry_lambda_failure_queue_arn
+    document_expiry_log_group_arn                     = var.foundation_document_expiry_log_group_arn
+    document_expiry_scheduler_dlq_arn                 = var.foundation_document_expiry_scheduler_dlq_arn
+    document_finalization_lambda_arn                  = "arn:${data.aws_partition.current.partition}:lambda:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-finalization"
+    document_finalization_lambda_failure_queue_arn    = var.foundation_document_finalization_lambda_failure_queue_arn
+    document_finalization_log_group_arn               = var.foundation_document_finalization_log_group_arn
+    document_finalization_scheduler_dlq_arn           = var.foundation_document_finalization_scheduler_dlq_arn
+    document_version_hygiene_lambda_arn               = "arn:${data.aws_partition.current.partition}:lambda:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-version-hygiene"
+    document_version_hygiene_lambda_failure_queue_arn = var.foundation_document_version_hygiene_lambda_failure_queue_arn
+    document_version_hygiene_log_group_arn            = var.foundation_document_version_hygiene_log_group_arn
+    document_version_hygiene_scheduler_dlq_arn        = var.foundation_document_version_hygiene_scheduler_dlq_arn
+    ecr_repository_arn                                = var.foundation_ecr_repository_arn
+    ecr_repository_name                               = var.foundation_ecr_repository_name
+    ecs_application_log_group_arn                     = var.foundation_ecs_application_log_group_arn
+    ecs_cluster_name                                  = var.foundation_ecs_cluster_name
+    ecs_tls_kms_key_arn                               = var.foundation_ecs_tls_kms_key_arn
+    ecs_tls_secret_arn                                = var.foundation_ecs_tls_secret_arn
+    identity_metadata_bucket_arn                      = var.foundation_identity_metadata_bucket_arn
+    invitations_table_arn                             = var.foundation_invitations_table_arn
+    invitations_table_name                            = var.foundation_invitations_table_name
+    jwks_scheduler_dlq_arn                            = var.foundation_jwks_scheduler_dlq_arn
+    jwks_sync_lambda_arn                              = "arn:${data.aws_partition.current.partition}:lambda:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-jwks-sync"
+    jwks_sync_lambda_failure_queue_arn                = var.foundation_jwks_sync_lambda_failure_queue_arn
+    jwks_sync_log_group_arn                           = var.foundation_jwks_sync_log_group_arn
+    lambda_signing_artifacts_bucket_arn               = var.enable_lambda_signing ? var.foundation_lambda_signing_artifacts_bucket_arn : null
+    partition                                         = data.aws_partition.current.partition
+    region                                            = data.aws_region.current.region
+    signing_job_arn                                   = "arn:${data.aws_partition.current.partition}:signer:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:/signing-jobs/*"
+    signing_profile_arn                               = var.enable_lambda_signing ? try(regex("^(.*)/[^/]+$", var.foundation_signing_profile_version_arn)[0], null) : null
+    signing_profile_version_id                        = var.enable_lambda_signing ? try(regex("([^/]+)$", var.foundation_signing_profile_version_arn)[0], null) : null
+    submissions_table_arn                             = var.foundation_submissions_table_arn
+    submissions_table_name                            = var.foundation_submissions_table_name
+    tenant_memberships_table_arn                      = var.foundation_tenant_memberships_table_arn
+    tenant_memberships_table_name                     = var.foundation_tenant_memberships_table_name
+    tenants_table_arn                                 = var.foundation_tenants_table_arn
+    tenants_table_name                                = var.foundation_tenants_table_name
+  }
+}

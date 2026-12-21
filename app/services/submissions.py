@@ -9,8 +9,10 @@ from fastapi import HTTPException, status
 from starlette.concurrency import run_in_threadpool
 
 from app.core.authorization import TenantMembership, TenantRole
+from app.core.logging import request_id_context
 from app.repositories.submission import (
     DynamoDBSubmissionRepository,
+    SubmissionActorAuthorizationError,
     SubmissionAlreadyExistsError,
     SubmissionRepository,
 )
@@ -116,10 +118,34 @@ async def create_submission(
         "uploaded_document_bytes": 0,
     }
 
+    event_id = str(uuid4())
+    audit_event = {
+        "PK": f"TENANT#{tenant_id}#SUBMISSION#{submission_id}",
+        "SK": f"EVENT#{timestamp}#{event_id}",
+        "GSI1PK": f"TENANT#{tenant_id}",
+        "GSI1SK": f"EVENT#{timestamp}#{event_id}",
+        "entity_type": "AUDIT_EVENT",
+        "event_id": event_id,
+        "event_type": "SUBMISSION_CREATED",
+        "tenant_id": tenant_id,
+        "submission_id": submission_id,
+        "actor_id": owner_id,
+        "actor_role": membership.role.value,
+        "timestamp": timestamp,
+        "request_id": request_id_context.get(),
+    }
+
     try:
         await run_in_threadpool(
             repository.create_submission,
             submission,
+            membership.user_id,
+            audit_event=audit_event,
+        )
+    except SubmissionActorAuthorizationError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Active submitter membership required",
         )
     except SubmissionAlreadyExistsError:
         raise HTTPException(
@@ -130,10 +156,66 @@ async def create_submission(
     return SubmissionResponse.model_validate(submission)
 
 
+def _validate_submission_cursor_key(
+    last_key: object,
+    membership: TenantMembership,
+) -> dict[str, Any]:
+    if not isinstance(last_key, dict):
+        raise ValueError("Cursor key must be an object")
+
+    if membership.role == TenantRole.SUBMITTER:
+        expected_keys = {"PK", "SK", "GSI1PK", "GSI1SK"}
+    elif membership.role == TenantRole.REVIEWER:
+        expected_keys = {"PK", "SK"}
+    else:
+        raise ValueError("Unsupported membership role")
+
+    if set(last_key) != expected_keys:
+        raise ValueError("Unexpected cursor key attributes")
+
+    if last_key.get("PK") != f"TENANT#{membership.tenant_id}":
+        raise ValueError("Cursor partition does not match tenant")
+
+    sort_key = last_key.get("SK")
+    if (
+        not isinstance(sort_key, str)
+        or not sort_key.startswith("SUBMISSION#")
+        or not sort_key.removeprefix("SUBMISSION#")
+    ):
+        raise ValueError("Invalid submission sort key")
+
+    if membership.role == TenantRole.SUBMITTER:
+        expected_owner_partition = (
+            f"TENANT#{membership.tenant_id}#USER#{membership.user_id}"
+        )
+        if last_key.get("GSI1PK") != expected_owner_partition:
+            raise ValueError("Cursor owner partition does not match user")
+
+        index_sort_key = last_key.get("GSI1SK")
+        if (
+            not isinstance(index_sort_key, str)
+            or not index_sort_key.startswith("CREATED#")
+            or not index_sort_key.removeprefix("CREATED#")
+        ):
+            raise ValueError("Invalid owner index sort key")
+
+    return last_key
+
+
+def _reject_duplicate_json_properties(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON property")
+        result[key] = value
+    return result
+
+
 def encode_submission_cursor(
     last_evaluated_key: dict[str, Any],
     membership: TenantMembership,
 ) -> str:
+    _validate_submission_cursor_key(last_evaluated_key, membership)
 
     payload = {
         "version": 1,
@@ -169,7 +251,10 @@ def decode_submission_cursor(
             validate=True,
         )
 
-        payload = json.loads(decoded)
+        payload = json.loads(
+            decoded,
+            object_pairs_hook=_reject_duplicate_json_properties,
+        )
 
         if not isinstance(payload, dict):
             raise TypeError
@@ -198,57 +283,10 @@ def decode_submission_cursor(
         if payload["role"] != membership.role.value:
             raise ValueError
 
-        last_key = payload["last_evaluated_key"]
-
-        if not isinstance(last_key, dict):
-            raise TypeError
-
-        if membership.role == TenantRole.SUBMITTER:
-            expected_keys = {
-                "PK",
-                "SK",
-                "GSI1PK",
-                "GSI1SK",
-            }
-
-            if set(last_key) != expected_keys:
-                raise ValueError
-
-            if last_key["PK"] != f"TENANT#{membership.tenant_id}":
-                raise ValueError
-
-            if last_key["GSI1PK"] != (
-                f"TENANT#{membership.tenant_id}#USER#{membership.user_id}"
-            ):
-                raise ValueError
-
-            if not isinstance(last_key["SK"], str):
-                raise ValueError
-
-            if not last_key["SK"].startswith("SUBMISSION#"):
-                raise ValueError
-
-            if not isinstance(last_key["GSI1SK"], str):
-                raise ValueError
-
-            if not last_key["GSI1SK"].startswith("CREATED#"):
-                raise ValueError
-
-        elif membership.role == TenantRole.REVIEWER:
-            if set(last_key) != {"PK", "SK"}:
-                raise ValueError
-
-            if last_key["PK"] != f"TENANT#{membership.tenant_id}":
-                raise ValueError
-
-            if not isinstance(last_key["SK"], str):
-                raise ValueError
-
-            if not last_key["SK"].startswith("SUBMISSION#"):
-                raise ValueError
-
-        else:
-            raise ValueError
+        last_key = _validate_submission_cursor_key(
+            payload["last_evaluated_key"],
+            membership,
+        )
 
         return last_key
 
@@ -304,27 +342,87 @@ async def list_submissions(
             detail="Insufficient permissions",
         )
 
-    items = result.get("Items", [])
+    if not isinstance(result, dict):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Invalid submission repository response",
+        )
+
+    if "Items" not in result:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Invalid submission repository response",
+        )
+
+    items = result["Items"]
+    next_key = result.get("LastEvaluatedKey")
+
+    if not isinstance(items, list) or (
+        next_key is not None and not isinstance(next_key, dict)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Invalid submission repository response",
+        )
 
     for item in items:
-        if item.get("tenant_id") != membership.tenant_id:
+        if not isinstance(item, dict):
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Invalid submission data",
             )
 
+        item_tenant_id = item.get("tenant_id")
+        item_submission_id = item.get("submission_id")
+        item_owner_id = item.get("owner_id")
+
         if (
-            membership.role == TenantRole.SUBMITTER
-            and item.get("owner_id") != membership.user_id
+            not isinstance(item_tenant_id, str)
+            or item_tenant_id != membership.tenant_id
+            or not isinstance(item_submission_id, str)
+            or not item_submission_id
+            or not isinstance(item_owner_id, str)
+            or not item_owner_id
+            or item.get("PK") != f"TENANT#{membership.tenant_id}"
+            or item.get("SK") != f"SUBMISSION#{item_submission_id}"
         ):
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Invalid submission data",
             )
 
-    next_key = result.get("LastEvaluatedKey")
+        if membership.role == TenantRole.SUBMITTER:
+            expected_owner_partition = (
+                f"TENANT#{membership.tenant_id}#USER#{membership.user_id}"
+            )
+            expected_owner_sort_key = (
+                f"CREATED#{item.get('created_at')}"
+                f"#TENANT#{membership.tenant_id}"
+                f"#SUBMISSION#{item_submission_id}"
+            )
 
-    next_cursor = encode_submission_cursor(next_key, membership) if next_key else None
+            if (
+                item_owner_id != membership.user_id
+                or item.get("GSI1PK") != expected_owner_partition
+                or item.get("GSI1SK") != expected_owner_sort_key
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="Invalid submission data",
+                )
+
+    if next_key is not None:
+        try:
+            _validate_submission_cursor_key(next_key, membership)
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Invalid submission pagination data",
+            )
+
+    next_cursor = (
+        encode_submission_cursor(next_key, membership) if next_key is not None else None
+    )
 
     return SubmissionListResponse(
         items=items,

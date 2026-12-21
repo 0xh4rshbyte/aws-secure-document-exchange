@@ -1,7 +1,7 @@
 import importlib.util
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from botocore.exceptions import ClientError, EndpointConnectionError
@@ -999,18 +999,90 @@ def test_record_cleanup_error_stores_bounded_error_code():
     dynamodb = MagicMock()
     candidate = validated_candidate()
 
-    cleanup.record_cleanup_error(
-        dynamodb,
-        CONFIG["table_name"],
-        candidate,
-        TIMESTAMP,
-        "AccessDenied",
+    assert (
+        cleanup.record_cleanup_error(
+            dynamodb,
+            CONFIG["table_name"],
+            candidate,
+            TIMESTAMP,
+            "AccessDenied",
+        )
+        is True
     )
 
     arguments = dynamodb.update_item.call_args.kwargs
 
     assert arguments["ExpressionAttributeValues"][":error"] == {"S": "AccessDenied"}
     assert arguments["ExpressionAttributeValues"][":timestamp"] == {"S": TIMESTAMP}
+
+
+def test_record_cleanup_error_returns_false_on_conditional_conflict():
+    dynamodb = MagicMock()
+    candidate = validated_candidate()
+    dynamodb.update_item.side_effect = client_error(
+        "ConditionalCheckFailedException",
+        "UpdateItem",
+    )
+
+    assert (
+        cleanup.record_cleanup_error(
+            dynamodb,
+            CONFIG["table_name"],
+            candidate,
+            TIMESTAMP,
+            "AccessDenied",
+        )
+        is False
+    )
+
+
+def test_record_cleanup_error_propagates_unexpected_client_error():
+    dynamodb = MagicMock()
+    candidate = validated_candidate()
+    dynamodb.update_item.side_effect = client_error(
+        "InternalServerError",
+        "UpdateItem",
+    )
+
+    with pytest.raises(ClientError):
+        cleanup.record_cleanup_error(
+            dynamodb,
+            CONFIG["table_name"],
+            candidate,
+            TIMESTAMP,
+            "AccessDenied",
+        )
+
+
+def test_cleanup_candidate_skips_when_error_recording_loses_race():
+    dynamodb = MagicMock()
+    s3 = MagicMock()
+    candidate = validated_candidate()
+
+    # The cleanup-attempt update succeeds; recording the S3 failure then
+    # loses its conditional update because another worker changed the state.
+    dynamodb.update_item.side_effect = [
+        {},
+        client_error("ConditionalCheckFailedException", "UpdateItem"),
+    ]
+    s3.list_object_versions.side_effect = client_error(
+        "AccessDenied",
+        "ListObjectVersions",
+    )
+
+    assert (
+        cleanup.cleanup_candidate(
+            dynamodb,
+            s3,
+            CONFIG,
+            candidate,
+            NOW,
+        )
+        == "skipped"
+    )
+
+    assert dynamodb.update_item.call_count == 2
+    s3.delete_objects.assert_not_called()
 
 
 # Complete candidate workflow
@@ -1527,3 +1599,453 @@ def test_cleanup_pending_documents_stops_when_time_budget_expires(
     )
 
     assert result["processed"] == 1
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        None,
+        [],
+        "invalid",
+    ],
+)
+def test_get_exact_key_versions_rejects_invalid_page(page):
+    with pytest.raises(cleanup.S3CleanupError):
+        cleanup.get_exact_key_versions(page, OBJECT_KEY)
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        {"Versions": "invalid"},
+        {"DeleteMarkers": "invalid"},
+        {"Versions": [None]},
+        {"DeleteMarkers": ["invalid"]},
+        {
+            "Versions": [
+                {
+                    "Key": OBJECT_KEY,
+                    "VersionId": "",
+                }
+            ]
+        },
+        {
+            "DeleteMarkers": [
+                {
+                    "Key": OBJECT_KEY,
+                    "VersionId": None,
+                }
+            ]
+        },
+    ],
+)
+def test_get_exact_key_versions_rejects_malformed_entries(page):
+    with pytest.raises(cleanup.S3CleanupError):
+        cleanup.get_exact_key_versions(page, OBJECT_KEY)
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        {},
+        {"IsTruncated": None},
+        {"IsTruncated": "false"},
+        {"IsTruncated": 1},
+    ],
+)
+def test_delete_exact_key_versions_rejects_invalid_pagination_flag(page):
+    s3 = MagicMock()
+    s3.list_object_versions.return_value = page
+
+    with pytest.raises(cleanup.S3CleanupError):
+        cleanup.delete_exact_key_versions(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+        )
+
+    s3.delete_objects.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "next_version_marker",
+    [
+        "",
+        123,
+    ],
+)
+def test_delete_exact_key_versions_rejects_invalid_version_marker(
+    next_version_marker,
+):
+    s3 = MagicMock()
+    s3.list_object_versions.return_value = {
+        "Versions": [],
+        "DeleteMarkers": [],
+        "IsTruncated": True,
+        "NextKeyMarker": OBJECT_KEY,
+        "NextVersionIdMarker": next_version_marker,
+    }
+
+    with pytest.raises(cleanup.S3CleanupError):
+        cleanup.delete_exact_key_versions(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+        )
+
+
+def test_delete_exact_key_versions_rejects_non_advancing_markers():
+    s3 = MagicMock()
+    s3.list_object_versions.side_effect = [
+        {
+            "Versions": [],
+            "DeleteMarkers": [],
+            "IsTruncated": True,
+            "NextKeyMarker": OBJECT_KEY,
+            "NextVersionIdMarker": "version-1",
+        },
+        {
+            "Versions": [],
+            "DeleteMarkers": [],
+            "IsTruncated": True,
+            "NextKeyMarker": OBJECT_KEY,
+            "NextVersionIdMarker": "version-1",
+        },
+    ]
+
+    with pytest.raises(
+        cleanup.S3CleanupError,
+        match="non-advancing pagination markers",
+    ):
+        cleanup.delete_exact_key_versions(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+        )
+
+    assert s3.list_object_versions.call_count == 2
+
+
+def test_delete_exact_key_versions_enforces_version_history_limit():
+    s3 = MagicMock()
+    s3.list_object_versions.return_value = {
+        "Versions": [],
+        "DeleteMarkers": [],
+        "IsTruncated": False,
+    }
+
+    excessive_versions = [
+        {
+            "Key": OBJECT_KEY,
+            "VersionId": f"version-{index}",
+        }
+        for index in range(cleanup.MAX_S3_VERSIONS_PER_DOCUMENT + 1)
+    ]
+
+    with (
+        patch.object(
+            cleanup,
+            "get_exact_key_versions",
+            return_value=excessive_versions,
+        ),
+        pytest.raises(
+            cleanup.S3CleanupError,
+            match="processing limit",
+        ),
+    ):
+        cleanup.delete_exact_key_versions(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+        )
+
+    s3.delete_objects.assert_not_called()
+
+
+def test_delete_exact_key_versions_stops_when_time_budget_exhausted_before_listing():
+    s3 = MagicMock()
+    context = LambdaContext(cleanup.MINIMUM_REMAINING_TIME_MS)
+
+    with pytest.raises(cleanup.S3CleanupError, match="time budget"):
+        cleanup.delete_exact_key_versions(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+            context,
+        )
+
+    s3.list_object_versions.assert_not_called()
+    s3.delete_objects.assert_not_called()
+
+
+def test_delete_exact_key_versions_checks_time_before_deleting():
+    s3 = MagicMock()
+    s3.list_object_versions.return_value = {
+        "Versions": [
+            {
+                "Key": OBJECT_KEY,
+                "VersionId": "version-1",
+            }
+        ],
+        "DeleteMarkers": [],
+        "IsTruncated": False,
+    }
+
+    context = MagicMock()
+    context.get_remaining_time_in_millis.side_effect = [
+        cleanup.MINIMUM_REMAINING_TIME_MS + 1000,
+        cleanup.MINIMUM_REMAINING_TIME_MS,
+    ]
+
+    with pytest.raises(cleanup.S3CleanupError, match="time budget"):
+        cleanup.delete_exact_key_versions(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+            context,
+        )
+
+    s3.list_object_versions.assert_called_once()
+    s3.delete_objects.assert_not_called()
+
+
+def test_delete_exact_key_versions_checks_time_before_next_page():
+    s3 = MagicMock()
+    s3.list_object_versions.return_value = {
+        "Versions": [],
+        "DeleteMarkers": [],
+        "IsTruncated": True,
+        "NextKeyMarker": OBJECT_KEY,
+        "NextVersionIdMarker": "version-1",
+    }
+
+    context = MagicMock()
+    context.get_remaining_time_in_millis.side_effect = [
+        cleanup.MINIMUM_REMAINING_TIME_MS + 1000,
+        cleanup.MINIMUM_REMAINING_TIME_MS,
+    ]
+
+    with pytest.raises(cleanup.S3CleanupError, match="time budget"):
+        cleanup.delete_exact_key_versions(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+            context,
+        )
+
+    assert s3.list_object_versions.call_count == 1
+
+
+def test_delete_exact_key_versions_rejects_invalid_errors_collection():
+    s3 = MagicMock()
+    s3.list_object_versions.return_value = {
+        "Versions": [
+            {
+                "Key": OBJECT_KEY,
+                "VersionId": "version-1",
+            }
+        ],
+        "DeleteMarkers": [],
+        "IsTruncated": False,
+    }
+    s3.delete_objects.return_value = {
+        "Errors": "invalid",
+    }
+
+    with pytest.raises(
+        cleanup.S3CleanupError,
+        match="invalid deletion response",
+    ):
+        cleanup.delete_exact_key_versions(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+        )
+
+
+def test_verify_object_key_empty_checks_time_before_listing():
+    s3 = MagicMock()
+    context = LambdaContext(cleanup.MINIMUM_REMAINING_TIME_MS)
+
+    with pytest.raises(cleanup.S3CleanupError, match="time budget"):
+        cleanup.verify_object_key_empty(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+            context,
+        )
+
+    s3.list_object_versions.assert_not_called()
+
+
+def test_verify_object_key_empty_checks_time_before_next_page():
+    s3 = MagicMock()
+    s3.list_object_versions.return_value = {
+        "Versions": [],
+        "DeleteMarkers": [],
+        "IsTruncated": True,
+        "NextKeyMarker": OBJECT_KEY,
+        "NextVersionIdMarker": "version-1",
+    }
+
+    context = MagicMock()
+    context.get_remaining_time_in_millis.side_effect = [
+        cleanup.MINIMUM_REMAINING_TIME_MS + 1000,
+        cleanup.MINIMUM_REMAINING_TIME_MS,
+    ]
+
+    with pytest.raises(cleanup.S3CleanupError, match="time budget"):
+        cleanup.verify_object_key_empty(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+            context,
+        )
+
+    assert s3.list_object_versions.call_count == 1
+
+
+def test_verify_object_key_empty_rejects_non_advancing_markers():
+    s3 = MagicMock()
+    s3.list_object_versions.side_effect = [
+        {
+            "Versions": [],
+            "DeleteMarkers": [],
+            "IsTruncated": True,
+            "NextKeyMarker": OBJECT_KEY,
+            "NextVersionIdMarker": "version-1",
+        },
+        {
+            "Versions": [],
+            "DeleteMarkers": [],
+            "IsTruncated": True,
+            "NextKeyMarker": OBJECT_KEY,
+            "NextVersionIdMarker": "version-1",
+        },
+    ]
+
+    with pytest.raises(
+        cleanup.S3CleanupError,
+        match="non-advancing pagination markers",
+    ):
+        cleanup.verify_object_key_empty(
+            s3,
+            CONFIG["bucket_name"],
+            OBJECT_KEY,
+        )
+
+    assert s3.list_object_versions.call_count == 2
+
+
+# DynamoDB query pagination validation
+
+
+def test_cleanup_query_rejects_malformed_response():
+    dynamodb = MagicMock()
+    dynamodb.query.return_value = None
+
+    with pytest.raises(TypeError, match="invalid query response"):
+        cleanup.query_cleanup_shard(
+            dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+        )
+
+
+def test_cleanup_query_rejects_malformed_continuation_key():
+    dynamodb = MagicMock()
+    dynamodb.query.return_value = {
+        "Items": [],
+        "LastEvaluatedKey": {"PK": {"S": "TENANT#a"}, "SK": {"S": "DOCUMENT#a"}},
+    }
+
+    with pytest.raises(TypeError, match="invalid LastEvaluatedKey"):
+        cleanup.query_cleanup_shard(
+            dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+        )
+
+
+def test_cleanup_query_rejects_cursor_cycle():
+    dynamodb = MagicMock()
+    dynamodb.query.side_effect = [
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI4PK": {"S": "INDEX#00"},
+                "GSI4SK": {"S": "a"},
+            },
+        },
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#b"},
+                "SK": {"S": "DOCUMENT#b"},
+                "GSI4PK": {"S": "INDEX#00"},
+                "GSI4SK": {"S": "b"},
+            },
+        },
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI4PK": {"S": "INDEX#00"},
+                "GSI4SK": {"S": "a"},
+            },
+        },
+    ]
+
+    with pytest.raises(RuntimeError, match="cursor repeated or cycled"):
+        cleanup.query_cleanup_shard(
+            dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+        )
+
+    assert dynamodb.query.call_count == 3
+
+
+def test_cleanup_query_allows_empty_page_with_advancing_cursor():
+    dynamodb = MagicMock()
+    dynamodb.query.side_effect = [
+        {
+            "Items": [],
+            "LastEvaluatedKey": {
+                "PK": {"S": "TENANT#a"},
+                "SK": {"S": "DOCUMENT#a"},
+                "GSI4PK": {"S": "INDEX#00"},
+                "GSI4SK": {"S": "a"},
+            },
+        },
+        {"Items": []},
+    ]
+
+    cleanup.query_cleanup_shard(
+        dynamodb, MagicMock(), CONFIG, shard=0, max_items=10, now=NOW
+    )
+
+    assert dynamodb.query.call_count == 2
+    assert dynamodb.query.call_args_list[1].kwargs["ExclusiveStartKey"] == {
+        "PK": {"S": "TENANT#a"},
+        "SK": {"S": "DOCUMENT#a"},
+        "GSI4PK": {"S": "INDEX#00"},
+        "GSI4SK": {"S": "a"},
+    }
+
+
+def test_delete_exact_key_versions_rejects_multi_page_marker_cycle():
+    s3 = MagicMock()
+    empty_page = {
+        "Versions": [],
+        "DeleteMarkers": [],
+        "IsTruncated": True,
+        "NextVersionIdMarker": None,
+    }
+    s3.list_object_versions.side_effect = [
+        {**empty_page, "NextKeyMarker": "marker-a"},
+        {**empty_page, "NextKeyMarker": "marker-b"},
+        {**empty_page, "NextKeyMarker": "marker-a"},
+    ]
+
+    with pytest.raises(cleanup.S3CleanupError, match="cycle detected"):
+        cleanup.delete_exact_key_versions(s3, CONFIG["bucket_name"], OBJECT_KEY)
+
+    assert s3.list_object_versions.call_count == 3
