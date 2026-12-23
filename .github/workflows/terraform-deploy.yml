@@ -252,7 +252,7 @@ jobs:
             --bucket "$TF_STATE_BUCKET" \
             --commit "$GITHUB_SHA" \
             --run-id "$GITHUB_RUN_ID" \
-            --metadata "$TF_ROOT/plan-metadata.json"
+            --output "$TF_ROOT/plan-metadata.json"
 
           VAR_ARGS=(
             "-var=allow_restructured_root_deployment=true"
