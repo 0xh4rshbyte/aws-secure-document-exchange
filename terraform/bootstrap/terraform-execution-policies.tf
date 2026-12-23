@@ -408,6 +408,7 @@ data "aws_iam_policy_document" "terraform_plan_ec2" {
       "ec2:DescribeTags",
       "ec2:DescribeVpcAttribute",
       "ec2:DescribeVpcEndpoints",
+      "ec2:DescribePrefixLists",
       "ec2:DescribeVpcs",
     ]
 
