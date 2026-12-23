@@ -5,9 +5,10 @@ from fastapi import FastAPI, Query, Response
 from fastapi.exceptions import RequestValidationError
 from httpx import ASGITransport, AsyncClient
 
+from app.core.config import Settings
 from app.core.exceptions import validation_exception_handler
 from app.core.logging import request_id_context
-from app.main import app
+from app.main import create_app
 from app.middleware.request_context import RequestContextMiddleware
 
 
@@ -18,7 +19,8 @@ def anyio_backend():
 
 @pytest.fixture
 def client():
-    transport = ASGITransport(app=app)
+    test_app = create_app(Settings(_env_file=None, environment="test"))
+    transport = ASGITransport(app=test_app)
 
     return AsyncClient(
         transport=transport,

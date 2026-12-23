@@ -42,6 +42,7 @@ def test_ec2_discovery_permissions_are_region_restricted():
             "ec2:DescribeTags",
             "ec2:DescribeVpcAttribute",
             "ec2:DescribeVpcEndpoints",
+            "ec2:DescribePrefixLists",
             "ec2:DescribeVpcs",
         ],
         "ReadVpcEndpointsAndFlowLogs": [

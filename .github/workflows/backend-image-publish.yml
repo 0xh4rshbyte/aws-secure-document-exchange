@@ -85,9 +85,8 @@ jobs:
               if result="$(
                 gh api \
                   --paginate \
-                  --slurp \
                   "repos/${GH_REPO}/actions/workflows/${workflow_file}/runs?head_sha=${HEAD_SHA}&branch=main&event=push&per_page=100" \
-                  --jq "
+                  | jq -s -r "
                     [
                       .[]
                       | .workflow_runs[]?
@@ -104,7 +103,7 @@ jobs:
                         | [.status, (.conclusion // \"pending\")]
                         | @tsv
                       end
-                  " 2>&1
+                  "
               )"; then
                 api_success=true
                 break
