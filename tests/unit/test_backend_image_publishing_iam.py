@@ -19,6 +19,7 @@ EXPECTED_ECR_ACTIONS = {
     "ecr:CompleteLayerUpload",
     "ecr:PutImage",
     "ecr:DescribeImages",
+    "ecr:BatchGetImage",
 }
 
 

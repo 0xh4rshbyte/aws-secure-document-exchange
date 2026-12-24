@@ -669,3 +669,70 @@ resource "aws_iam_role_policy" "terraform_plan_sns" {
   role   = aws_iam_role.terraform_plan.id
   policy = data.aws_iam_policy_document.terraform_plan_sns.json
 }
+
+
+data "aws_iam_policy_document" "terraform_plan_s3" {
+  statement {
+    sid    = "ReadProjectFoundationBucketConfiguration"
+    effect = "Allow"
+
+    actions = [
+      "s3:GetLifecycleConfiguration",
+      "s3:GetBucketOwnershipControls",
+      "s3:GetBucketPublicAccessBlock",
+      "s3:GetBucketVersioning",
+      "s3:GetEncryptionConfiguration",
+    ]
+
+    resources = [
+      "arn:${data.aws_partition.current.partition}:s3:::cloudsec-application-${data.aws_caller_identity.current.account_id}-*",
+      "arn:${data.aws_partition.current.partition}:s3:::cloudsec-vpc-flowlogs-${data.aws_caller_identity.current.account_id}-*",
+      "arn:${data.aws_partition.current.partition}:s3:::cloudsec-s3-access-logs-${data.aws_caller_identity.current.account_id}-*",
+      "arn:${data.aws_partition.current.partition}:s3:::cloudsec-frontend-${data.aws_caller_identity.current.account_id}-*",
+      "arn:${data.aws_partition.current.partition}:s3:::cloudsec-identity-metadata-*",
+      "arn:${data.aws_partition.current.partition}:s3:::cloudsec-lambda-signing-${data.aws_caller_identity.current.account_id}-*",
+      "arn:${data.aws_partition.current.partition}:s3:::cloudsec-cloudtrail-${data.aws_caller_identity.current.account_id}-*",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "s3:ResourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "terraform_plan_s3" {
+  name   = "CloudSec-Terraform-Plan-S3"
+  role   = aws_iam_role.terraform_plan.id
+  policy = data.aws_iam_policy_document.terraform_plan_s3.json
+}
+
+data "aws_iam_policy_document" "terraform_plan_kms" {
+  statement {
+    sid     = "DescribeProjectKMSKeys"
+    effect  = "Allow"
+    actions = ["kms:DescribeKey"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:kms:ap-south-1:${data.aws_caller_identity.current.account_id}:key/*",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Project"
+      values   = ["AWS-Secure-Infrastructure"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Environment"
+      values   = ["dev"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "terraform_plan_kms" {
+  name   = "CloudSec-Terraform-Plan-KMS"
+  role   = aws_iam_role.terraform_plan.id
+  policy = data.aws_iam_policy_document.terraform_plan_kms.json
+}

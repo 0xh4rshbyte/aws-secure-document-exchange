@@ -635,3 +635,17 @@ variable "github_frontend_deploy_role_name" {
     error_message = "github_frontend_deploy_role_name must be provided whenever frontend hosting is enabled."
   }
 }
+
+variable "alb_certificate_arn" {
+  description = "Explicit ACM certificate ARN for the internal application ALB HTTPS listener."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition = can(regex(
+      "^arn:aws:acm:ap-south-1:117088935455:certificate/[0-9a-f-]+$",
+      var.alb_certificate_arn
+    ))
+    error_message = "alb_certificate_arn must be an ACM certificate ARN in ap-south-1 for this AWS account."
+  }
+}

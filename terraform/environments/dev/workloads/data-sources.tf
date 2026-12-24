@@ -2,12 +2,6 @@ data "aws_caller_identity" "current" {}
 
 # Data sources required by workloads.
 
-data "aws_acm_certificate" "internal_alb" {
-  domain      = "alb.cloudsec.internal"
-  statuses    = ["ISSUED"]
-  most_recent = true
-}
-
 data "aws_region" "current" {}
 
 data "aws_s3_object" "lambda_release_artifacts" {

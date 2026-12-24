@@ -111,7 +111,7 @@ resource "aws_cognito_user_pool_client" "browser_oidc" {
   )
 
   default_redirect_uri = (
-    var.enable_frontend_hosting
+    var.enable_frontend_hosting && var.frontend_origin != null
     ? "${var.frontend_origin}/auth/callback"
     : "http://localhost:5173/auth/callback"
   )

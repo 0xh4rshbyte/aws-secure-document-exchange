@@ -221,7 +221,8 @@ run "backend_image_publishing_enabled" {
         "ecr:UploadLayerPart",
         "ecr:CompleteLayerUpload",
         "ecr:PutImage",
-        "ecr:DescribeImages"
+        "ecr:DescribeImages",
+        "ecr:BatchGetImage"
       ])
     )
 

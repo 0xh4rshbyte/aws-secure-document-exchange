@@ -157,10 +157,19 @@ def test_application_document_cors_is_post_only_and_origin_scoped():
 
     source = _source(FOUNDATION, "frontend-hosting.tf")
     assert 'allowed_methods = ["POST"]' in source
-    assert "allowed_origins = distinct([" in source
+    assert "allowed_origins = compact(distinct([" in source
     assert "var.frontend_origin" in source
     assert "var.api_gateway_cors_origin" in source
     assert "max_age_seconds = 300" in source
+
+
+
+def test_cognito_default_redirect_requires_a_resolved_frontend_origin():
+    source = _source(FOUNDATION, "cognito.tf")
+
+    assert "var.enable_frontend_hosting && var.frontend_origin != null" in source
+    assert '"${var.frontend_origin}/auth/callback"' in source
+    assert '"http://localhost:5173/auth/callback"' in source
 
 
 def test_frontend_bucket_access_logs_use_dedicated_prefix():
@@ -543,6 +552,8 @@ def test_lambda_signing_inline_policy_uses_shared_least_privilege_policy():
         'Sid      = "ReadSigningArtifactsBucketLocation"',
         'Action   = ["s3:GetBucketLocation"]',
         "Resource = var.inputs.lambda_signing_artifacts_bucket_arn",
+        'Sid      = "CheckSigningArtifactsBucket"',
+        'Action   = ["s3:ListBucket"]',
     ):
         assert expected in module_source
 

@@ -24,10 +24,10 @@ resource "aws_s3_bucket_cors_configuration" "application_documents" {
 
   cors_rule {
     allowed_methods = ["POST"]
-    allowed_origins = distinct([
+    allowed_origins = compact(distinct([
       var.frontend_origin,
       var.api_gateway_cors_origin
-    ])
+    ]))
     max_age_seconds = 300
   }
 }

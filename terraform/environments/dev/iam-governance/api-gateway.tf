@@ -17,15 +17,6 @@ resource "aws_iam_role" "api_gateway_cloudwatch" {
         }
         Action = "sts:AssumeRole"
 
-        Condition = {
-          StringEquals = {
-            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
-          }
-
-          ArnLike = {
-            "aws:SourceArn" = "arn:${data.aws_partition.current.partition}:execute-api:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/*"
-          }
-        }
       }
     ]
   })

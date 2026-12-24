@@ -4,9 +4,9 @@ run "github_lambda_signing_policy" {
   assert {
     condition = (
       output.github_lambda_signing_permissions.Version == "2012-10-17" &&
-      length(output.github_lambda_signing_permissions.Statement) == 8
+      length(output.github_lambda_signing_permissions.Statement) == 9
     )
-    error_message = "The signing policy must contain seven statements using IAM policy version 2012-10-17."
+    error_message = "The signing policy must contain nine statements using IAM policy version 2012-10-17."
   }
 
   assert {
@@ -61,5 +61,14 @@ run "github_lambda_signing_policy" {
       output.github_lambda_signing_permissions.Statement[7].Resource == "arn:aws:s3:::cloudsec-test-signing"
     )
     error_message = "Bucket location access must be restricted to s3:GetBucketLocation on the exact signing bucket ARN."
+  }
+
+  assert {
+    condition = (
+      output.github_lambda_signing_permissions.Statement[8].Sid == "CheckSigningArtifactsBucket" &&
+      output.github_lambda_signing_permissions.Statement[8].Action == ["s3:ListBucket"] &&
+      output.github_lambda_signing_permissions.Statement[8].Resource == "arn:aws:s3:::cloudsec-test-signing"
+    )
+    error_message = "Bucket-level access must be restricted to s3:ListBucket on the exact signing bucket ARN."
   }
 }

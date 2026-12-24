@@ -73,7 +73,11 @@ class HandoffTests(unittest.TestCase):
             "jwks_scheduler_dlq_arn",
         }
 
-        self.assertEqual(len(mapping), 34)
+        self.assertEqual(len(mapping), 35)
+        self.assertEqual(
+            mapping.get("frontend_bucket_arn"),
+            "frontend_bucket_arn",
+        )
         self.assertTrue(scheduler_dlqs.isdisjoint(mapping))
 
     def test_scheduler_dlq_foundation_outputs_preserve_other_consumers(self):

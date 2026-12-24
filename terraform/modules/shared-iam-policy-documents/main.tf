@@ -335,7 +335,8 @@ locals {
           "ecr:UploadLayerPart",
           "ecr:CompleteLayerUpload",
           "ecr:PutImage",
-          "ecr:DescribeImages"
+          "ecr:DescribeImages",
+          "ecr:BatchGetImage"
         ]
         Resource = var.inputs.ecr_repository_arn
       }
@@ -401,6 +402,12 @@ locals {
         Sid      = "ReadSigningArtifactsBucketLocation"
         Effect   = "Allow"
         Action   = ["s3:GetBucketLocation"]
+        Resource = var.inputs.lambda_signing_artifacts_bucket_arn
+      },
+      {
+        Sid      = "CheckSigningArtifactsBucket"
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
         Resource = var.inputs.lambda_signing_artifacts_bucket_arn
       }
     ]

@@ -520,3 +520,106 @@ run "terraform_deployment_attestation_policy_contract" {
     error_message = "CloudFront log destination bucket policy management must remain restricted to the account-scoped access-log bucket prefix and required Project/Environment tags."
   }
 }
+
+
+run "terraform_plan_read_policy_contract" {
+  command = apply
+
+  assert {
+    condition = contains(
+      flatten([
+        for statement in data.aws_iam_policy_document.terraform_plan_ec2.statement :
+        statement.actions
+      ]),
+      "ec2:DescribePrefixLists"
+    )
+    error_message = "The Terraform Plan EC2 policy must allow DescribePrefixLists."
+  }
+
+  assert {
+    condition = (
+      aws_iam_role_policy.terraform_plan_s3.role == aws_iam_role.terraform_plan.id &&
+      aws_iam_role_policy.terraform_plan_s3.name == "CloudSec-Terraform-Plan-S3" &&
+      aws_iam_role_policy.terraform_plan_s3.policy == data.aws_iam_policy_document.terraform_plan_s3.json
+    )
+    error_message = "The scoped S3 read policy must be attached to the Terraform Plan role."
+  }
+
+  assert {
+    condition = (
+      toset(data.aws_iam_policy_document.terraform_plan_s3.statement[0].actions) == toset([
+        "s3:GetLifecycleConfiguration",
+        "s3:GetBucketOwnershipControls",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetBucketVersioning",
+        "s3:GetEncryptionConfiguration",
+      ])
+    )
+    error_message = "The Plan S3 policy must contain exactly the five required bucket-configuration read actions."
+  }
+
+  assert {
+    condition = (
+      toset(data.aws_iam_policy_document.terraform_plan_s3.statement[0].resources) == toset([
+        "arn:${data.aws_partition.current.partition}:s3:::cloudsec-application-${data.aws_caller_identity.current.account_id}-*",
+        "arn:${data.aws_partition.current.partition}:s3:::cloudsec-vpc-flowlogs-${data.aws_caller_identity.current.account_id}-*",
+        "arn:${data.aws_partition.current.partition}:s3:::cloudsec-s3-access-logs-${data.aws_caller_identity.current.account_id}-*",
+        "arn:${data.aws_partition.current.partition}:s3:::cloudsec-frontend-${data.aws_caller_identity.current.account_id}-*",
+        "arn:${data.aws_partition.current.partition}:s3:::cloudsec-identity-metadata-*",
+        "arn:${data.aws_partition.current.partition}:s3:::cloudsec-lambda-signing-${data.aws_caller_identity.current.account_id}-*",
+        "arn:${data.aws_partition.current.partition}:s3:::cloudsec-cloudtrail-${data.aws_caller_identity.current.account_id}-*",
+      ]) &&
+      length(data.aws_iam_policy_document.terraform_plan_s3.statement[0].resources) == 7
+    )
+    error_message = "The Plan S3 policy must be restricted to exactly the seven Foundation bucket prefixes."
+  }
+
+  assert {
+    condition = (
+      length(data.aws_iam_policy_document.terraform_plan_s3.statement[0].condition) == 1 &&
+      alltrue([
+        for condition in data.aws_iam_policy_document.terraform_plan_s3.statement[0].condition :
+        condition.test == "StringEquals" &&
+        condition.variable == "s3:ResourceAccount" &&
+        toset(condition.values) == toset([data.aws_caller_identity.current.account_id])
+      ])
+    )
+    error_message = "The Plan S3 policy must restrict bucket access to resources owned by the current AWS account."
+  }
+
+  assert {
+    condition = (
+      aws_iam_role_policy.terraform_plan_kms.role == aws_iam_role.terraform_plan.id &&
+      aws_iam_role_policy.terraform_plan_kms.name == "CloudSec-Terraform-Plan-KMS" &&
+      aws_iam_role_policy.terraform_plan_kms.policy == data.aws_iam_policy_document.terraform_plan_kms.json
+    )
+    error_message = "The KMS DescribeKey policy must be attached to the Terraform Plan role."
+  }
+
+  assert {
+    condition = (
+      toset(data.aws_iam_policy_document.terraform_plan_kms.statement[0].actions) == toset(["kms:DescribeKey"]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_kms.statement[0].resources) == toset([
+        "arn:${data.aws_partition.current.partition}:kms:ap-south-1:${data.aws_caller_identity.current.account_id}:key/*",
+      ])
+    )
+    error_message = "The Plan KMS policy must grant only DescribeKey on keys in the configured account and region."
+  }
+
+  assert {
+    condition = (
+      length(data.aws_iam_policy_document.terraform_plan_kms.statement[0].condition) == 2 &&
+      alltrue([
+        for condition in data.aws_iam_policy_document.terraform_plan_kms.statement[0].condition :
+        condition.test == "StringEquals" &&
+        (
+          (condition.variable == "aws:ResourceTag/Project" &&
+          toset(condition.values) == toset(["AWS-Secure-Infrastructure"])) ||
+          (condition.variable == "aws:ResourceTag/Environment" &&
+          toset(condition.values) == toset(["dev"]))
+        )
+      ])
+    )
+    error_message = "The Plan KMS policy must require both the project and development environment resource tags."
+  }
+}

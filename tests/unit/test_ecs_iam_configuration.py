@@ -329,7 +329,7 @@ def test_ecs_container_enforces_runtime_hardening():
     assert tmpfs[0]["size"] == 64
     assert set(tmpfs[0]["mountOptions"]) == {"noexec", "nosuid", "nodev"}
 
-    assert container["dockerSecurityOptions"] == ["no-new-privileges:true"]
+    assert container["dockerSecurityOptions"] == ["no-new-privileges"]
 
     assert container["secrets"] == [
         {
@@ -706,7 +706,8 @@ def test_ecs_bootstrap_enforces_task_metadata_and_iam_controls():
     assert "set -Eeuo pipefail" in template
     assert "trap " in template
     assert "chmod 0644 /etc/ecs/ecs.config" in template
-    assert "systemctl enable --now ecs" in template
+    assert "systemctl enable ecs" in template
+    assert "systemctl enable --now ecs" not in template
     assert "base64encode(templatefile(" in compute
     assert "scripts/ecs-bootstrap.sh.tftpl" in compute
     assert "ecs_cluster_name" in compute

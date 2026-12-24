@@ -446,6 +446,16 @@
             "name"
           ]
         }
+      },
+      "frontend_bucket_arn": {
+        "resource": "aws_s3_bucket.frontend",
+        "attribute": "arn",
+        "conditional": true,
+        "consumers": {
+          "boundary-administration": [
+            "arn"
+          ]
+        }
       }
     },
     "iam_governance": {
@@ -2156,6 +2166,9 @@
           "id",
           "arn",
           "bucket_regional_domain_name"
+        ],
+        "boundary-administration": [
+          "arn"
         ]
       },
       "resource": "aws_s3_bucket.frontend"

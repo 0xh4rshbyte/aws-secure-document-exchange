@@ -183,7 +183,7 @@ resource "aws_api_gateway_integration" "proxy" {
 
   # The URI hostname supplies the Host header and certificate hostname.
   # The integration target continues to route through the internal ALB.
-  uri = "https://alb.cloudsec.internal:443/{proxy}"
+  uri = "https://${aws_lb.application.dns_name}:443/{proxy}"
 
   tls_config {
     # Private CA trust is not configured in API Gateway for this integration.
@@ -221,7 +221,7 @@ resource "aws_api_gateway_integration" "root" {
   connection_id           = aws_apigatewayv2_vpc_link.application.id
   integration_target      = aws_lb.application.arn
 
-  uri = "https://alb.cloudsec.internal:443"
+  uri = "https://${aws_lb.application.dns_name}:443"
 
   tls_config {
     insecure_skip_verification = true

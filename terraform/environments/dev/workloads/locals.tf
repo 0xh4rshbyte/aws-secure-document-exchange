@@ -155,11 +155,11 @@ locals {
 
     linuxParameters = {
       capabilities = {
+        add  = []
         drop = ["ALL"]
       }
 
       initProcessEnabled = true
-      maxSwap            = 0
       sharedMemorySize   = 64
 
       tmpfs = [
@@ -171,9 +171,11 @@ locals {
       ]
     }
 
-    dockerSecurityOptions = ["no-new-privileges:true"]
+    dockerSecurityOptions = ["no-new-privileges"]
 
-    mountPoints = []
+    mountPoints    = []
+    systemControls = []
+    volumesFrom    = []
 
     secrets = [
       {
