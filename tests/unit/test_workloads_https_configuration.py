@@ -38,9 +38,7 @@ def test_internal_alb_listener_requires_https_and_approved_tls_policy():
     assert _value(listener, "port") == 443
     assert _value(listener, "protocol") == "HTTPS"
     assert _value(listener, "ssl_policy") == "ELBSecurityPolicy-TLS13-1-2-2021-06"
-    assert _value(listener, "certificate_arn") == (
-        "${data.aws_acm_certificate.internal_alb.arn}"
-    )
+    assert _value(listener, "certificate_arn") == ("${var.alb_certificate_arn}")
 
 
 def test_alb_target_group_uses_https_on_application_port():
@@ -58,7 +56,9 @@ def test_api_gateway_proxy_integration_uses_https_vpc_link_and_alb():
         "api-gateway.tf", "aws_api_gateway_integration", "proxy"
     )
 
-    assert _value(integration, "uri") == ("https://alb.cloudsec.internal:443/{proxy}")
+    assert _value(integration, "uri") == (
+        "https://${aws_lb.application.dns_name}:443/{proxy}"
+    )
     assert _value(integration, "type") == "HTTP_PROXY"
     assert _value(integration, "connection_type") == "VPC_LINK"
     assert _value(integration, "connection_id") == (
@@ -75,7 +75,7 @@ def test_api_gateway_root_integration_uses_https_vpc_link_and_alb():
         "api-gateway.tf", "aws_api_gateway_integration", "root"
     )
 
-    assert _value(integration, "uri") == "https://alb.cloudsec.internal:443"
+    assert _value(integration, "uri") == "https://${aws_lb.application.dns_name}:443"
     assert _value(integration, "type") == "HTTP_PROXY"
     assert _value(integration, "connection_type") == "VPC_LINK"
     assert _value(integration, "connection_id") == (

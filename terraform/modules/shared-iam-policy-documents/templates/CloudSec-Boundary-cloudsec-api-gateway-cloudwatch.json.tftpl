@@ -2,16 +2,46 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "AllowApiGatewayCloudWatchLogging",
+      "Sid": "AllowApiGatewayCreateLogGroups",
       "Effect": "Allow",
       "Action": [
-        "logs:CreateLogGroup",
+        "logs:CreateLogGroup"
+      ],
+      "Resource": [
+        "${execution_log_group_arn}",
+        "${access_log_group_arn}"
+      ]
+    },
+    {
+      "Sid": "AllowApiGatewayLogStreamOperations",
+      "Effect": "Allow",
+      "Action": [
         "logs:CreateLogStream",
-        "logs:DescribeLogGroups",
-        "logs:DescribeLogStreams",
         "logs:PutLogEvents",
-        "logs:GetLogEvents",
+        "logs:GetLogEvents"
+      ],
+      "Resource": [
+        "${execution_log_group_arn}:log-stream:*",
+        "${access_log_group_arn}:log-stream:*"
+      ]
+    },
+    {
+      "Sid": "AllowApiGatewayLogGroupReadOperations",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogStreams",
         "logs:FilterLogEvents"
+      ],
+      "Resource": [
+        "${execution_log_group_arn}",
+        "${access_log_group_arn}"
+      ]
+    },
+    {
+      "Sid": "AllowApiGatewayLogGroupDiscovery",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogGroups"
       ],
       "Resource": "*"
     }

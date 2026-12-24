@@ -11,26 +11,64 @@ run "api_gateway_cloudwatch_policy" {
   assert {
     condition = (
       jsondecode(output.api_gateway_cloudwatch_permissions_json).Version == "2012-10-17" &&
-      length(jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement) == 1
+      length(jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement) == 4
     )
-    error_message = "The API Gateway CloudWatch boundary must use the expected IAM version and contain exactly one statement."
+    error_message = "The API Gateway CloudWatch boundary must use the expected IAM version and contain four scoped statements."
   }
 
   assert {
     condition = (
-      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[0].Sid == "AllowApiGatewayCloudWatchLogging" &&
-      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[0].Effect == "Allow" &&
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[0].Sid == "AllowApiGatewayCreateLogGroups" &&
       jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[0].Action == [
-        "logs:CreateLogGroup",
+        "logs:CreateLogGroup"
+      ] &&
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[0].Resource == [
+        "arn:aws:logs:ap-south-1:117088935455:log-group:API-Gateway-Execution-Logs_*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/apigateway/cloudsec-document-api"
+      ]
+    )
+    error_message = "CreateLogGroup must be restricted to the execution and access log groups."
+  }
+
+  assert {
+    condition = (
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[1].Sid == "AllowApiGatewayLogStreamOperations" &&
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[1].Action == [
         "logs:CreateLogStream",
-        "logs:DescribeLogGroups",
-        "logs:DescribeLogStreams",
         "logs:PutLogEvents",
-        "logs:GetLogEvents",
+        "logs:GetLogEvents"
+      ] &&
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[1].Resource == [
+        "arn:aws:logs:ap-south-1:117088935455:log-group:API-Gateway-Execution-Logs_*:log-stream:*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/apigateway/cloudsec-document-api:log-stream:*"
+      ]
+    )
+    error_message = "Log stream operations must be restricted to the execution and access log streams."
+  }
+
+  assert {
+    condition = (
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[2].Sid == "AllowApiGatewayLogGroupReadOperations" &&
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[2].Action == [
+        "logs:DescribeLogStreams",
         "logs:FilterLogEvents"
       ] &&
-      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[0].Resource == "*"
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[2].Resource == [
+        "arn:aws:logs:ap-south-1:117088935455:log-group:API-Gateway-Execution-Logs_*",
+        "arn:aws:logs:ap-south-1:117088935455:log-group:/aws/apigateway/cloudsec-document-api"
+      ]
     )
-    error_message = "The API Gateway CloudWatch boundary must match the seven actions and wildcard resource scope of the AWS-managed logging policy."
+    error_message = "Log group read operations must be restricted to the execution and access log groups."
+  }
+
+  assert {
+    condition = (
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[3].Sid == "AllowApiGatewayLogGroupDiscovery" &&
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[3].Action == [
+        "logs:DescribeLogGroups"
+      ] &&
+      jsondecode(output.api_gateway_cloudwatch_permissions_json).Statement[3].Resource == "*"
+    )
+    error_message = "DescribeLogGroups must retain its required wildcard resource scope."
   }
 }

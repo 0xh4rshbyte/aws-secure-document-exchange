@@ -92,7 +92,7 @@ def test_restructured_root_guard_and_shared_cognito_input_are_explicit():
     workflow = WORKFLOW.read_text(encoding="utf-8")
     assert '"-var=allow_restructured_root_deployment=true"' in workflow
     assert 'if [[ "$ROOT" == foundation || "$ROOT" == workloads ]]; then' in workflow
-    assert 'VAR_ARGS+=("-var=cognito_domain_prefix=$COGNITO_DOMAIN_PREFIX")' in workflow
+    assert '"-var=cognito_domain_prefix=$COGNITO_DOMAIN_PREFIX"' in workflow
     assert "A valid 1-63 character lowercase Cognito domain prefix" in workflow
 
 

@@ -16,7 +16,6 @@ resource "aws_iam_role" "api_gateway_cloudwatch" {
           Service = "apigateway.amazonaws.com"
         }
         Action = "sts:AssumeRole"
-
       }
     ]
   })
