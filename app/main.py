@@ -66,6 +66,7 @@ def create_app(app_settings: Settings) -> FastAPI:
             "Authorization",
             "Content-Type",
             "Accept",
+            "X-Cognito-ID-Token",
         ],
         expose_headers=["X-Request-ID"],
         max_age=600,

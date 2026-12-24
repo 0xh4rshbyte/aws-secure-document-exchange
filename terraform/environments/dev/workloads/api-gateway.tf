@@ -147,7 +147,7 @@ resource "aws_api_gateway_gateway_response" "default_4xx" {
   response_parameters = {
     "gatewayresponse.header.Access-Control-Allow-Origin"  = "'${local.frontend_origin}'"
     "gatewayresponse.header.Access-Control-Allow-Methods" = "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
-    "gatewayresponse.header.Access-Control-Allow-Headers" = "'Authorization,Content-Type,Accept'"
+    "gatewayresponse.header.Access-Control-Allow-Headers" = "'Authorization,Content-Type,Accept,X-Cognito-ID-Token'"
   }
 
   response_templates = {
@@ -162,7 +162,7 @@ resource "aws_api_gateway_gateway_response" "default_5xx" {
   response_parameters = {
     "gatewayresponse.header.Access-Control-Allow-Origin"  = "'${local.frontend_origin}'"
     "gatewayresponse.header.Access-Control-Allow-Methods" = "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
-    "gatewayresponse.header.Access-Control-Allow-Headers" = "'Authorization,Content-Type,Accept'"
+    "gatewayresponse.header.Access-Control-Allow-Headers" = "'Authorization,Content-Type,Accept,X-Cognito-ID-Token'"
   }
 
   response_templates = {
@@ -249,7 +249,7 @@ resource "aws_api_gateway_integration_response" "proxy_options_200" {
   status_code = aws_api_gateway_method_response.proxy_options_200.status_code
 
   response_parameters = {
-    "method.response.header.Access-Control-Allow-Headers" = "'Authorization,Content-Type,Accept'"
+    "method.response.header.Access-Control-Allow-Headers" = "'Authorization,Content-Type,Accept,X-Cognito-ID-Token'"
     "method.response.header.Access-Control-Allow-Methods" = "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
     "method.response.header.Access-Control-Allow-Origin"  = "'${local.frontend_origin}'"
   }
@@ -262,7 +262,7 @@ resource "aws_api_gateway_integration_response" "root_options_200" {
   status_code = aws_api_gateway_method_response.root_options_200.status_code
 
   response_parameters = {
-    "method.response.header.Access-Control-Allow-Headers" = "'Authorization,Content-Type,Accept'"
+    "method.response.header.Access-Control-Allow-Headers" = "'Authorization,Content-Type,Accept,X-Cognito-ID-Token'"
     "method.response.header.Access-Control-Allow-Methods" = "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
     "method.response.header.Access-Control-Allow-Origin"  = "'${local.frontend_origin}'"
   }
