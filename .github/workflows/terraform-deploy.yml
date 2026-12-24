@@ -63,6 +63,7 @@ jobs:
           ROOT: ${{ inputs.root }}
           COGNITO_DOMAIN_PREFIX: ${{ inputs.cognito_domain_prefix }}
           SECURITY_ALERT_EMAIL: ${{ vars.SECURITY_ALERT_EMAIL }}
+          FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           TF_PLAN_ROLE_ARN: ${{ vars.TF_PLAN_ROLE_ARN }}
         run: |
@@ -80,6 +81,14 @@ jobs:
             echo "::error::Unexpected Terraform plan role ARN."
             exit 1
           }
+
+          if [[ "$ROOT" == foundation || "$ROOT" == workloads ]]; then
+            test -n "$FRONTEND_ORIGIN" &&
+              [[ "$FRONTEND_ORIGIN" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]] || {
+              echo "::error::FRONTEND_ORIGIN must be an HTTPS origin without a path or trailing slash."
+              exit 1
+            }
+          fi
 
           if [[ "$ROOT" == foundation ]]; then
             test -n "$SECURITY_ALERT_EMAIL" &&
@@ -185,6 +194,7 @@ jobs:
           ROOT: ${{ inputs.root }}
           COGNITO_DOMAIN_PREFIX: ${{ inputs.cognito_domain_prefix }}
           SECURITY_ALERT_EMAIL: ${{ vars.SECURITY_ALERT_EMAIL }}
+          FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
         run: |
           set -euo pipefail
@@ -259,7 +269,21 @@ jobs:
           )
 
           if [[ "$ROOT" == foundation || "$ROOT" == workloads ]]; then
-            VAR_ARGS+=("-var=cognito_domain_prefix=$COGNITO_DOMAIN_PREFIX")
+            VAR_ARGS+=(
+              "-var=cognito_domain_prefix=$COGNITO_DOMAIN_PREFIX"
+              "-var=enable_frontend_hosting=true"
+            )
+          fi
+
+          if [[ "$ROOT" == foundation ]]; then
+            VAR_ARGS+=(
+              "-var=frontend_origin=$FRONTEND_ORIGIN"
+              "-var=api_gateway_cors_origin=$FRONTEND_ORIGIN"
+            )
+          fi
+
+          if [[ "$ROOT" == workloads ]]; then
+            VAR_ARGS+=("-var=api_gateway_cors_origin=$FRONTEND_ORIGIN")
           fi
 
           if [[ "$ROOT" == foundation ]]; then
