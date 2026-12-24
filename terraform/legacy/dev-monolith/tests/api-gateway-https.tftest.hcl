@@ -135,7 +135,7 @@ override_data {
     policy = jsonencode({
       Version = "2012-10-17"
       Statement = [{
-        Sid = "AllowApiGatewayCloudWatchLogging"
+        Sid    = "AllowApiGatewayCloudWatchLogging"
         Effect = "Allow"
         Action = [
           "logs:CreateLogGroup",

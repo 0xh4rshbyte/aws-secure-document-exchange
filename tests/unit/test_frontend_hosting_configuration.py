@@ -163,7 +163,6 @@ def test_application_document_cors_is_post_only_and_origin_scoped():
     assert "max_age_seconds = 300" in source
 
 
-
 def test_cognito_default_redirect_requires_a_resolved_frontend_origin():
     source = _source(FOUNDATION, "cognito.tf")
 
