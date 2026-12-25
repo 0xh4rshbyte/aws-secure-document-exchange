@@ -24,6 +24,11 @@ data "aws_iam_policy_document" "terraform_plan_boundary" {
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-Apply",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Terraform-Plan-Boundary",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Terraform-Apply-Boundary",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Boundary-CloudTrailCloudWatchLogsRole",
+
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Plan",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Apply",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-TF-Apply-IAMGov-*",
     ]
   }
 
@@ -95,6 +100,11 @@ data "aws_iam_policy_document" "terraform_apply_boundary" {
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-Apply",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Terraform-Plan-Boundary",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Terraform-Apply-Boundary",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Boundary-CloudTrailCloudWatchLogsRole",
+
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Plan",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Apply",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-TF-Apply-IAMGov-*",
     ]
   }
 
@@ -682,6 +692,7 @@ data "aws_iam_policy_document" "terraform_plan_s3" {
       "s3:GetBucketPublicAccessBlock",
       "s3:GetBucketVersioning",
       "s3:GetEncryptionConfiguration",
+      "s3:GetBucketPolicy",
     ]
 
     resources = [
@@ -710,9 +721,12 @@ resource "aws_iam_role_policy" "terraform_plan_s3" {
 
 data "aws_iam_policy_document" "terraform_plan_kms" {
   statement {
-    sid     = "DescribeProjectKMSKeys"
-    effect  = "Allow"
-    actions = ["kms:DescribeKey"]
+    sid    = "ReadProjectKMSKeyConfiguration"
+    effect = "Allow"
+    actions = [
+      "kms:DescribeKey",
+      "kms:GetKeyPolicy",
+    ]
     resources = [
       "arn:${data.aws_partition.current.partition}:kms:ap-south-1:${data.aws_caller_identity.current.account_id}:key/*",
     ]
@@ -735,4 +749,35 @@ resource "aws_iam_role_policy" "terraform_plan_kms" {
   name   = "CloudSec-Terraform-Plan-KMS"
   role   = aws_iam_role.terraform_plan.id
   policy = data.aws_iam_policy_document.terraform_plan_kms.json
+}
+
+
+data "aws_iam_policy_document" "terraform_plan_signer" {
+  statement {
+    sid     = "ReadProjectLambdaSigningProfile"
+    effect  = "Allow"
+    actions = ["signer:GetSigningProfile"]
+
+    resources = [
+      "arn:${data.aws_partition.current.partition}:signer:ap-south-1:${data.aws_caller_identity.current.account_id}:/signing-profiles/cloudsec_lambda_*",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Project"
+      values   = ["AWS-Secure-Infrastructure"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Environment"
+      values   = ["dev"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "terraform_plan_signer" {
+  name   = "CloudSec-Terraform-Plan-Signer"
+  role   = aws_iam_role.terraform_plan.id
+  policy = data.aws_iam_policy_document.terraform_plan_signer.json
 }

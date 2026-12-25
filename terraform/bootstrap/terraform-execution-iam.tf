@@ -40,6 +40,42 @@ locals {
     for key in local.terraform_state_lock_keys :
     "${aws_s3_bucket.terraform_state.arn}/${key}"
   ]
+
+  terraform_iam_governance_upstream_roots = [
+    "foundation",
+    "boundary_administration",
+    "oidc_administration",
+  ]
+
+  terraform_iam_governance_state_keys = [
+    for root in concat(
+      local.terraform_iam_governance_upstream_roots,
+      ["iam_governance"]
+    ) : local.terraform_state_keys[root]
+  ]
+
+  terraform_iam_governance_state_object_arns = [
+    for key in local.terraform_iam_governance_state_keys :
+    "${aws_s3_bucket.terraform_state.arn}/${key}"
+  ]
+
+  terraform_iam_governance_state_listing_prefixes = concat(
+    local.terraform_iam_governance_state_keys,
+    ["${local.terraform_state_keys.iam_governance}.tflock"]
+  )
+
+  terraform_iam_governance_state_lockfile_arns = [
+    "${aws_s3_bucket.terraform_state.arn}/${local.terraform_state_keys.iam_governance}.tflock"
+  ]
+
+  terraform_iam_governance_upstream_attestation_object_arns = [
+    for root in local.terraform_iam_governance_upstream_roots :
+    "${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/${root}/*"
+  ]
+
+  terraform_iam_governance_own_attestation_object_arns = [
+    "${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/iam_governance/*"
+  ]
 }
 
 data "aws_iam_policy_document" "terraform_plan_trust" {
@@ -120,4 +156,263 @@ resource "aws_iam_role" "terraform_apply" {
     Purpose     = "TerraformApply"
     ManagedBy   = "Terraform"
   }
+}
+
+
+data "aws_iam_policy_document" "terraform_iam_governance_plan_trust" {
+  statement {
+    sid     = "AllowTerraformPlanExecutorOnly"
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "AWS"
+      identifiers = [aws_iam_role.terraform_plan.arn]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "terraform_iam_governance_apply_trust" {
+  statement {
+    sid     = "AllowTerraformApplyExecutorOnly"
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "AWS"
+      identifiers = [aws_iam_role.terraform_apply.arn]
+    }
+  }
+}
+
+resource "aws_iam_role" "terraform_iam_governance_plan" {
+  name                 = "CloudSec-Terraform-IAMGov-Plan"
+  description          = "Restricted state-read role for Terraform IAM governance planning."
+  assume_role_policy   = data.aws_iam_policy_document.terraform_iam_governance_plan_trust.json
+  permissions_boundary = aws_iam_policy.terraform_plan_boundary.arn
+  max_session_duration = 3600
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    Purpose     = "TerraformIAMGovernancePlan"
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_iam_role" "terraform_iam_governance_apply" {
+  name                 = "CloudSec-Terraform-IAMGov-Apply"
+  description          = "Restricted IAM governance mutation role for the approved project role allowlist."
+  assume_role_policy   = data.aws_iam_policy_document.terraform_iam_governance_apply_trust.json
+  permissions_boundary = aws_iam_policy.terraform_apply_boundary.arn
+  max_session_duration = 3600
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    Purpose     = "TerraformIAMGovernanceApply"
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_iam_role_policy" "terraform_plan_assume_iam_governance" {
+  name = "AssumeTerraformIAMGovernancePlan"
+  role = aws_iam_role.terraform_plan.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "AssumeOnlyIAMGovernancePlanRole"
+      Effect   = "Allow"
+      Action   = ["sts:AssumeRole"]
+      Resource = aws_iam_role.terraform_iam_governance_plan.arn
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "terraform_apply_assume_iam_governance" {
+  name = "AssumeTerraformIAMGovernanceApply"
+  role = aws_iam_role.terraform_apply.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "AssumeOnlyIAMGovernanceApplyRole"
+      Effect   = "Allow"
+      Action   = ["sts:AssumeRole"]
+      Resource = aws_iam_role.terraform_iam_governance_apply.arn
+    }]
+  })
+}
+
+data "aws_iam_policy_document" "terraform_iam_governance_plan_state" {
+  statement {
+    sid       = "AllowStateBucketLocation"
+    effect    = "Allow"
+    actions   = ["s3:GetBucketLocation"]
+    resources = [aws_s3_bucket.terraform_state.arn]
+  }
+
+  statement {
+    sid       = "AllowScopedStateBucketListing"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.terraform_state.arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = local.terraform_iam_governance_state_listing_prefixes
+    }
+  }
+
+  statement {
+    sid       = "AllowUpstreamAndGovernanceStateRead"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = local.terraform_iam_governance_state_object_arns
+  }
+
+  statement {
+    sid       = "AllowGovernanceLockfileOperations"
+    effect    = "Allow"
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = local.terraform_iam_governance_state_lockfile_arns
+  }
+
+  statement {
+    sid       = "AllowUpstreamDeploymentAttestationRead"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = local.terraform_iam_governance_upstream_attestation_object_arns
+  }
+}
+
+data "aws_iam_policy_document" "terraform_iam_governance_apply_state" {
+  statement {
+    sid       = "AllowStateBucketLocation"
+    effect    = "Allow"
+    actions   = ["s3:GetBucketLocation"]
+    resources = [aws_s3_bucket.terraform_state.arn]
+  }
+
+  statement {
+    sid       = "AllowScopedStateBucketListing"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.terraform_state.arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = local.terraform_iam_governance_state_listing_prefixes
+    }
+  }
+
+  statement {
+    sid       = "AllowUpstreamAndGovernanceStateRead"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = local.terraform_iam_governance_state_object_arns
+  }
+
+  statement {
+    sid     = "AllowGovernanceStateWrite"
+    effect  = "Allow"
+    actions = ["s3:PutObject"]
+    resources = [
+      "${aws_s3_bucket.terraform_state.arn}/${local.terraform_state_keys.iam_governance}"
+    ]
+  }
+
+  statement {
+    sid       = "AllowGovernanceLockfileOperations"
+    effect    = "Allow"
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = local.terraform_iam_governance_state_lockfile_arns
+  }
+
+  statement {
+    sid       = "AllowUpstreamDeploymentAttestationRead"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = local.terraform_iam_governance_upstream_attestation_object_arns
+  }
+
+  statement {
+    sid       = "AllowGovernanceDeploymentAttestationRead"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = local.terraform_iam_governance_own_attestation_object_arns
+  }
+
+  statement {
+    sid       = "AllowCreateGovernanceDeploymentAttestation"
+    effect    = "Allow"
+    actions   = ["s3:PutObject"]
+    resources = local.terraform_iam_governance_own_attestation_object_arns
+
+    condition {
+      test     = "StringEquals"
+      variable = "s3:if-none-match"
+      values   = ["*"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "terraform_iam_governance_plan_state" {
+  name   = "TerraformIAMGovernancePlanStateRead"
+  role   = aws_iam_role.terraform_iam_governance_plan.id
+  policy = data.aws_iam_policy_document.terraform_iam_governance_plan_state.json
+}
+
+
+resource "aws_iam_role_policy" "terraform_iam_governance_plan_iam_read" {
+  name = "TerraformIAMGovernancePlanIAMRead"
+  role = aws_iam_role.terraform_iam_governance_plan.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ReadProjectIAMRoles"
+        Effect = "Allow"
+        Action = [
+          "iam:GetRole",
+          "iam:ListRolePolicies",
+          "iam:GetRolePolicy",
+          "iam:ListAttachedRolePolicies",
+          "iam:ListRoleTags",
+          "iam:ListInstanceProfilesForRole",
+        ]
+        Resource = concat(
+          local.terraform_apply_iam_role_arns,
+          [
+            "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudTrailCloudWatchLogsRole",
+          ]
+        )
+      },
+      {
+        Sid    = "ReadProjectEC2InstanceProfiles"
+        Effect = "Allow"
+        Action = ["iam:GetInstanceProfile"]
+        Resource = [
+          "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:instance-profile/cloudsec-ec2-ssm-profile",
+        ]
+      },
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "terraform_iam_governance_apply_state" {
+  name   = "TerraformIAMGovernanceApplyStateAccess"
+  role   = aws_iam_role.terraform_iam_governance_apply.id
+  policy = data.aws_iam_policy_document.terraform_iam_governance_apply_state.json
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_iam_governance_apply_shards" {
+  for_each = aws_iam_policy.terraform_apply_iam_governance_shard
+
+  role       = aws_iam_role.terraform_iam_governance_apply.name
+  policy_arn = each.value.arn
 }

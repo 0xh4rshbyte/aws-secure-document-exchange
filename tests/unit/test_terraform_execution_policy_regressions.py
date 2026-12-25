@@ -716,13 +716,13 @@ def test_apply_managed_policy_split_preserves_all_original_statements():
         for document in generated_apply.values()
         for statement in document.get("statement", [])
     ]
-    assert len(statements) == 162
+    assert len(statements) == 163
 
     sids = [
         sid for statement in statements for sid in _flatten(statement.get("sid", []))
     ]
-    assert len(sids) == 162
-    assert len(set(sids)) == 162
+    assert len(sids) == 163
+    assert len(set(sids)) == 163
 
 
 def test_apply_managed_policy_resources_reference_matching_documents():
@@ -743,17 +743,31 @@ def test_apply_managed_policy_resources_reference_matching_documents():
     for block in config.get("resource", []):
         policies.update(block.get("aws_iam_policy", {}))
 
-    expected_names = {
+    expected_documents = {
         name for name in documents if name.startswith("terraform_apply_managed_")
     }
+    assert len(expected_documents) == 19
 
-    assert len(expected_names) == 19
-    assert set(policies) == expected_names
+    expected_static_policies = (
+        expected_documents - {"terraform_apply_managed_iam_governance"}
+    )
+    actual_static_policies = {
+        name for name in policies if name.startswith("terraform_apply_managed_")
+    }
 
-    for name in sorted(expected_names):
+    assert actual_static_policies == expected_static_policies
+
+    for name in sorted(expected_static_policies):
         assert policies[name].get("policy") == [
             f"${{data.aws_iam_policy_document.{name}.json}}"
         ], f"Managed policy {name} references the wrong policy document."
+
+    shard = policies["terraform_apply_iam_governance_shard"]
+    assert shard.get("for_each") == [
+        "${local.terraform_apply_iam_governance_shards}"
+    ]
+    assert shard.get("policy") == ["${each.value}"]
+    assert shard.get("name") == ["CloudSec-TF-Apply-IAMGov-${each.key}"]
 
 
 def test_apply_managed_policy_attachments_target_correct_role_and_policy():
@@ -777,19 +791,41 @@ def test_apply_managed_policy_attachments_target_correct_role_and_policy():
         name for name in policies if name.startswith("terraform_apply_managed_")
     }
 
-    assert len(expected_names) == 19
+    assert len(expected_names) == 18
     assert set(attachments) == expected_names
 
     for name in sorted(expected_names):
         attachment = attachments[name]
 
-        assert attachment.get("role") == ["${aws_iam_role.terraform_apply.name}"], (
-            f"Attachment {name} targets the wrong IAM role."
+        assert attachment.get("role") == [
+            "${aws_iam_role.terraform_apply.name}"
+        ], f"Attachment {name} targets the wrong IAM role."
+
+        assert attachment.get("policy_arn") == [
+            f"${{aws_iam_policy.{name}.arn}}"
+        ], f"Attachment {name} references the wrong managed policy."
+
+    role_file = POLICY_FILE.parent / "terraform-execution-iam.tf"
+    with role_file.open() as stream:
+        role_config = hcl2.load(stream)
+
+    role_attachments = {}
+    for block in role_config.get("resource", []):
+        role_attachments.update(
+            block.get("aws_iam_role_policy_attachment", {})
         )
 
-        assert attachment.get("policy_arn") == [f"${{aws_iam_policy.{name}.arn}}"], (
-            f"Attachment {name} references the wrong managed policy."
-        )
+    governance_attachment = role_attachments[
+        "terraform_iam_governance_apply_shards"
+    ]
+
+    assert governance_attachment.get("for_each") == [
+        "${aws_iam_policy.terraform_apply_iam_governance_shard}"
+    ]
+    assert governance_attachment.get("role") == [
+        "${aws_iam_role.terraform_iam_governance_apply.name}"
+    ]
+    assert governance_attachment.get("policy_arn") == ["${each.value.arn}"]
 
 
 def test_apply_iam_governance_policy_scopes_role_boundaries_and_resources():
@@ -911,3 +947,401 @@ def test_apply_iam_governance_policy_restricts_mutation_surface():
     assert 'variable = "aws:RequestTag/Purpose"' in block
     assert 'values   = ["TenantAdminBootstrap"]' in block
     assert 'test     = "StringEqualsIfExists"' in block
+
+
+def test_iam_governance_plan_role_is_read_only_and_separate():
+    source = Path(
+        "terraform/bootstrap/terraform-execution-iam.tf"
+    ).read_text()
+
+    assert 'resource "aws_iam_role_policy" "terraform_iam_governance_plan_iam_read"' in source
+
+    start = source.index(
+        'resource "aws_iam_role_policy" "terraform_iam_governance_plan_iam_read"'
+    )
+    end = source.index(
+        '\nresource ',
+        start + 1,
+    )
+    policy = source[start:end]
+
+    expected_actions = {
+        "iam:GetRole",
+        "iam:ListRolePolicies",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRoleTags",
+        "iam:ListInstanceProfilesForRole",
+        "iam:GetInstanceProfile",
+    }
+    for action in expected_actions:
+        assert f'"{action}"' in policy
+
+    for forbidden in (
+        "iam:Create",
+        "iam:Put",
+        "iam:Delete",
+        "iam:Attach",
+        "iam:Detach",
+        "iam:Update",
+        "iam:Tag",
+        "iam:Untag",
+    ):
+        assert forbidden not in policy
+
+    assert 'role = aws_iam_role.terraform_iam_governance_plan.id' in policy
+
+    assert "local.terraform_apply_iam_role_arns" in policy
+    assert ':role/CloudTrailCloudWatchLogsRole' in policy
+    assert ':instance-profile/cloudsec-ec2-ssm-profile' in policy
+
+    for forbidden_scope in (
+        ":role/CloudSec-*",
+        ":role/cloudsec-*",
+        ":instance-profile/CloudSec-*",
+        ":instance-profile/cloudsec-*",
+    ):
+        assert forbidden_scope not in policy
+
+    assert 'resource "aws_iam_role_policy_attachment" "terraform_iam_governance_apply_shards"' in source
+    assert 'role       = aws_iam_role.terraform_iam_governance_apply.name' in source
+
+def test_iam_governance_sharding_respects_policy_and_attachment_limits():
+    source = Path(
+        "terraform/bootstrap/terraform-execution-apply-managed-policies.tf"
+    ).read_text()
+
+    assert "chunklist(local.terraform_apply_iam_governance_fixed_statements, 2)" in source
+    assert "chunklist(local.terraform_apply_iam_governance_role_statement_bundles, 3)" in source
+
+    assert 'for prefix in [' in source
+    assert '"CreateApprovedRole"' in source
+    assert '"SetMatchingBoundary"' in source
+    assert '"TagApprovedRole"' in source
+
+    assert "length(each.value) <= 6144" in source
+    assert "length(local.terraform_apply_iam_governance_shards) + 1 <= 20" in source
+
+    assert 'terraform_apply_iam_governance_statements = jsondecode(' in source
+    assert 'Statement = flatten([for bundle in bundles : jsondecode(bundle)])' in source
+
+def test_executor_boundaries_protect_cloudtrail_boundary_and_governance_controls():
+    with POLICY_FILE.open() as stream:
+        config = hcl2.load(stream)
+
+    matching_statements = []
+
+    for block in config.get("data", []):
+        for document in block.get("aws_iam_policy_document", {}).values():
+            for statement in document.get("statement", []):
+                if _flatten(statement.get("sid", [])) == [
+                    "DenyChangesToExecutorControls"
+                ]:
+                    matching_statements.append(statement)
+
+    assert len(matching_statements) == 2
+
+    required_resources = {
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Boundary-CloudTrailCloudWatchLogsRole",
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-Plan",
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-Apply",
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Plan",
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Apply",
+    }
+
+    required_actions = {
+        "iam:Create*",
+        "iam:Update*",
+        "iam:Delete*",
+        "iam:Put*",
+        "iam:Attach*",
+        "iam:Detach*",
+        "iam:Set*",
+        "iam:Tag*",
+        "iam:Untag*",
+    }
+
+    for statement in matching_statements:
+        assert _flatten(statement.get("effect", [])) == ["Deny"]
+        assert required_actions.issubset(
+            set(_flatten(statement.get("actions", [])))
+        )
+
+        resources = set(_flatten(statement.get("resources", [])))
+        assert required_resources.issubset(resources)
+        assert any(
+            "policy/CloudSec-TF-Apply-IAMGov-*" in resource
+            for resource in resources
+        )
+
+
+IAM_EXECUTION_FILE = (
+    POLICY_FILE.parent / "terraform-execution-iam.tf"
+)
+
+
+def _load_iam_execution_documents():
+    with IAM_EXECUTION_FILE.open() as stream:
+        config = hcl2.load(stream)
+
+    documents = {}
+    for block in config.get("data", []):
+        documents.update(block.get("aws_iam_policy_document", {}))
+
+    return documents
+
+
+def _governance_state_policy_statement(documents, policy_name, sid):
+    assert policy_name in documents, (
+        f"Production IAM policy document missing: {policy_name}"
+    )
+
+    return _statement(documents[policy_name], sid)
+
+
+def test_iam_governance_state_policies_are_least_privilege():
+    documents = _load_iam_execution_documents()
+
+    plan_name = "terraform_iam_governance_plan_state"
+    apply_name = "terraform_iam_governance_apply_state"
+
+    assert plan_name in documents
+    assert apply_name in documents
+
+    plan = documents[plan_name]
+    apply = documents[apply_name]
+
+    plan_statements = plan.get("statement", [])
+    apply_statements = apply.get("statement", [])
+
+    assert len(plan_statements) == 5
+    assert len(apply_statements) == 8
+
+    expected_upstream_roots = {
+        "foundation",
+        "boundary_administration",
+        "oidc_administration",
+    }
+
+    iam_source = IAM_EXECUTION_FILE.read_text()
+
+    assert 'terraform_iam_governance_upstream_roots = [' in iam_source
+    for root in expected_upstream_roots:
+        assert f'"{root}"' in iam_source
+
+    assert '["iam_governance"]' in iam_source
+    assert 'local.terraform_iam_governance_upstream_roots' in iam_source
+    assert 'local.terraform_iam_governance_state_keys' in iam_source
+    assert 'local.terraform_iam_governance_state_lockfile_arns' in iam_source
+    assert 'local.terraform_iam_governance_upstream_attestation_object_arns' in iam_source
+    assert 'local.terraform_iam_governance_own_attestation_object_arns' in iam_source
+
+    for policy in (plan, apply):
+        for statement in policy.get("statement", []):
+            assert _flatten(statement.get("effect", [])) == ["Allow"]
+
+            resources = _flatten(statement.get("resources", []))
+            assert resources
+            assert "*" not in resources
+
+        location = _statement(policy, "AllowStateBucketLocation")
+
+        assert _flatten(location["actions"]) == ["s3:GetBucketLocation"]
+        assert _flatten(location["resources"]) == [
+            "${aws_s3_bucket.terraform_state.arn}"
+        ]
+        assert not location.get("condition")
+
+        listing = _statement(policy, "AllowScopedStateBucketListing")
+
+        assert _flatten(listing["actions"]) == ["s3:ListBucket"]
+        assert _flatten(listing["resources"]) == [
+            "${aws_s3_bucket.terraform_state.arn}"
+        ]
+        assert _condition(listing, "s3:prefix") == (
+            ["StringLike"],
+            {"${local.terraform_iam_governance_state_listing_prefixes}"},
+        )
+
+        state_read = _statement(
+            policy,
+            "AllowUpstreamAndGovernanceStateRead",
+        )
+
+        assert _flatten(state_read["actions"]) == ["s3:GetObject"]
+        assert _flatten(state_read["resources"]) == [
+            "${local.terraform_iam_governance_state_object_arns}"
+        ]
+
+        lockfile = _statement(
+            policy,
+            "AllowGovernanceLockfileOperations",
+        )
+
+        assert set(_flatten(lockfile["actions"])) == {
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject",
+        }
+        assert _flatten(lockfile["resources"]) == [
+            "${local.terraform_iam_governance_state_lockfile_arns}"
+        ]
+
+        upstream_attestations = _statement(
+            policy,
+            "AllowUpstreamDeploymentAttestationRead",
+        )
+
+        assert _flatten(upstream_attestations["actions"]) == [
+            "s3:GetObject"
+        ]
+        assert _flatten(upstream_attestations["resources"]) == [
+            "${local.terraform_iam_governance_upstream_attestation_object_arns}"
+        ]
+
+        assert "s3:GetObjectVersion" not in _flatten(
+            [
+                statement.get("actions", [])
+                for statement in policy.get("statement", [])
+            ]
+        )
+
+    plan_actions = {
+        action
+        for statement in plan_statements
+        for action in _flatten(statement.get("actions", []))
+    }
+
+    plan_sids = {
+        sid
+        for statement in plan_statements
+        for sid in _flatten(statement.get("sid", []))
+    }
+
+    assert "AllowGovernanceStateWrite" not in plan_sids
+    assert "AllowGovernanceDeploymentAttestationRead" not in plan_sids
+    assert "AllowCreateGovernanceDeploymentAttestation" not in plan_sids
+
+    plan_lockfile = _governance_state_policy_statement(
+        documents,
+        plan_name,
+        "AllowGovernanceLockfileOperations",
+    )
+    assert set(_flatten(plan_lockfile["actions"])) == {
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+    }
+
+    apply_state_write = _governance_state_policy_statement(
+        documents,
+        apply_name,
+        "AllowGovernanceStateWrite",
+    )
+
+    assert _flatten(apply_state_write["effect"]) == ["Allow"]
+    assert _flatten(apply_state_write["actions"]) == ["s3:PutObject"]
+    assert _flatten(apply_state_write["resources"]) == [
+        "${aws_s3_bucket.terraform_state.arn}/${local.terraform_state_keys.iam_governance}"
+    ]
+
+    own_attestation_read = _governance_state_policy_statement(
+        documents,
+        apply_name,
+        "AllowGovernanceDeploymentAttestationRead",
+    )
+
+    assert _flatten(own_attestation_read["actions"]) == ["s3:GetObject"]
+    assert _flatten(own_attestation_read["resources"]) == [
+        "${local.terraform_iam_governance_own_attestation_object_arns}"
+    ]
+
+    own_attestation_create = _governance_state_policy_statement(
+        documents,
+        apply_name,
+        "AllowCreateGovernanceDeploymentAttestation",
+    )
+
+    assert _flatten(own_attestation_create["effect"]) == ["Allow"]
+    assert _flatten(own_attestation_create["actions"]) == ["s3:PutObject"]
+    assert _flatten(own_attestation_create["resources"]) == [
+        "${local.terraform_iam_governance_own_attestation_object_arns}"
+    ]
+    assert _condition(own_attestation_create, "s3:if-none-match") == (
+        ["StringEquals"],
+        {"*"},
+    )
+
+    apply_actions = {
+        action
+        for statement in apply_statements
+        for action in _flatten(statement.get("actions", []))
+    }
+
+    assert "s3:DeleteObject" in apply_actions
+    assert "s3:PutObject" in apply_actions
+
+    assert IAM_EXECUTION_FILE.exists()
+
+
+def test_iam_governance_state_locals_exclude_unrelated_roots_and_lockfiles():
+    iam_source = IAM_EXECUTION_FILE.read_text()
+
+    assert (
+        'for root in concat(\n'
+        '      local.terraform_iam_governance_upstream_roots,\n'
+        '      ["iam_governance"]\n'
+        '    ) : local.terraform_state_keys[root]'
+    ) in iam_source
+
+    assert (
+        '["${local.terraform_state_keys.iam_governance}.tflock"]'
+    ) in iam_source
+
+    assert (
+        '"${aws_s3_bucket.terraform_state.arn}/${local.terraform_state_keys.iam_governance}.tflock"'
+    ) in iam_source
+
+    assert (
+        '"${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/${root}/*"'
+    ) in iam_source
+
+    assert (
+        '"${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/iam_governance/*"'
+    ) in iam_source
+
+    assert "terraform_state_lockfile_arns" not in iam_source[
+        iam_source.index(
+            'data "aws_iam_policy_document" "terraform_iam_governance_plan_state"'
+        ):
+        iam_source.index(
+            'resource "aws_iam_role_policy" "terraform_iam_governance_plan_state"'
+        )
+    ]
+
+
+def test_pass_approved_ec2_ssm_role_to_ec2_is_strictly_scoped():
+    policy = _load_policy("terraform_apply_iam_governance")
+    statement = _statement(policy, "PassApprovedEC2SSMRoleToEC2")
+
+    assert _flatten(statement["effect"]) == ["Allow"]
+    assert _flatten(statement["actions"]) == ["iam:PassRole"]
+
+    assert _flatten(statement["resources"]) == [
+        "arn:${data.aws_partition.current.partition}:iam::"
+        "${data.aws_caller_identity.current.account_id}:"
+        "role/cloudsec-ec2-ssm-role"
+    ]
+
+    assert _condition(statement, "iam:PassedToService") == (
+        ["StringEquals"],
+        {"ec2.amazonaws.com"},
+    )
+
+    assert _condition(statement, "iam:AssociatedResourceArn") == (
+        ["ArnLike"],
+        {
+            "arn:${data.aws_partition.current.partition}:ec2:*:"
+            "${data.aws_caller_identity.current.account_id}:instance/*"
+        },
+    )

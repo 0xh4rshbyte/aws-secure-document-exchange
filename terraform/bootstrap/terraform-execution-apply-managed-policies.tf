@@ -4114,6 +4114,25 @@ data "aws_iam_policy_document" "terraform_apply_managed_iam_governance" {
   }
 
   statement {
+    sid       = "PassApprovedEC2SSMRoleToEC2"
+    effect    = "Allow"
+    actions   = ["iam:PassRole"]
+    resources = ["arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/cloudsec-ec2-ssm-role"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ec2.amazonaws.com"]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "iam:AssociatedResourceArn"
+      values   = ["arn:${data.aws_partition.current.partition}:ec2:*:${data.aws_caller_identity.current.account_id}:instance/*"]
+    }
+  }
+
+  statement {
     sid       = "RemoveRoleFromEC2SSMInstanceProfile"
     effect    = "Allow"
     actions   = ["iam:RemoveRoleFromInstanceProfile"]
@@ -4164,6 +4183,142 @@ data "aws_iam_policy_document" "terraform_apply_managed_iam_governance" {
     }
   }
 }
+
+
+locals {
+  terraform_apply_iam_governance_fixed_sids = toset([
+    "CreateApprovedBoundaryPolicies",
+    "ManageApprovedBoundaryPolicyVersions",
+    "TagApprovedBoundaryPolicies",
+    "ReadApprovedGovernanceRoles",
+    "ManageApprovedGovernanceRoles",
+    "AttachOnlyApprovedAWSManagedPolicies",
+    "CreateApprovedEC2SSMInstanceProfile",
+    "AddApprovedRoleToEC2SSMInstanceProfile",
+    "PassApprovedEC2SSMRoleToEC2",
+    "RemoveRoleFromEC2SSMInstanceProfile",
+    "ReadAndDeleteApprovedEC2SSMInstanceProfile",
+    "TagApprovedEC2SSMInstanceProfile",
+  ])
+
+  terraform_apply_iam_governance_statements = jsondecode(
+    data.aws_iam_policy_document.terraform_apply_managed_iam_governance.json
+  ).Statement
+
+  terraform_apply_iam_governance_fixed_statements = [
+    for statement in local.terraform_apply_iam_governance_statements :
+    jsonencode(statement)
+    if contains(local.terraform_apply_iam_governance_fixed_sids, lookup(statement, "Sid", ""))
+  ]
+
+  terraform_apply_iam_governance_role_names = [
+    for statement in local.terraform_apply_iam_governance_statements :
+    trimprefix(lookup(statement, "Sid", ""), "CreateApprovedRole")
+    if startswith(lookup(statement, "Sid", ""), "CreateApprovedRole")
+  ]
+
+  terraform_apply_iam_governance_role_statement_bundles = [
+    for role_name in local.terraform_apply_iam_governance_role_names :
+    jsonencode([
+      for prefix in [
+        "CreateApprovedRole",
+        "SetMatchingBoundary",
+        "TagApprovedRole",
+      ] :
+      one([
+        for statement in local.terraform_apply_iam_governance_statements :
+        statement
+        if lookup(statement, "Sid", "") == "${prefix}${role_name}"
+      ])
+    ])
+  ]
+
+  terraform_apply_iam_governance_shards = merge(
+    {
+      for index, statements in chunklist(local.terraform_apply_iam_governance_fixed_statements, 2) :
+      "fixed-${index + 1}" => jsonencode({
+        Version   = "2012-10-17"
+        Statement = [for statement in statements : jsondecode(statement)]
+      })
+    },
+    {
+      for index, bundles in chunklist(local.terraform_apply_iam_governance_role_statement_bundles, 3) :
+      "roles-${index + 1}" => jsonencode({
+        Version   = "2012-10-17"
+        Statement = flatten([for bundle in bundles : jsondecode(bundle)])
+      })
+    }
+  )
+
+  terraform_apply_iam_governance_sharded_statements = flatten([
+    for policy in values(local.terraform_apply_iam_governance_shards) :
+    jsondecode(policy).Statement
+  ])
+
+  terraform_apply_iam_governance_source_sids = [
+    for statement in local.terraform_apply_iam_governance_statements :
+    lookup(statement, "Sid", "")
+  ]
+
+  terraform_apply_iam_governance_sharded_sids = [
+    for statement in local.terraform_apply_iam_governance_sharded_statements :
+    lookup(statement, "Sid", "")
+  ]
+}
+
+resource "aws_iam_policy" "terraform_apply_iam_governance_shard" {
+  for_each = local.terraform_apply_iam_governance_shards
+
+  name        = "CloudSec-TF-Apply-IAMGov-${each.key}"
+  description = "Scoped IAM governance permissions (${each.key})."
+  policy      = each.value
+
+  lifecycle {
+    precondition {
+      condition = (
+        length(local.terraform_apply_iam_governance_source_sids) ==
+        length(toset(local.terraform_apply_iam_governance_source_sids)) &&
+        length(local.terraform_apply_iam_governance_sharded_sids) ==
+        length(toset(local.terraform_apply_iam_governance_sharded_sids)) &&
+        length(local.terraform_apply_iam_governance_source_sids) ==
+        length(local.terraform_apply_iam_governance_sharded_sids) &&
+        toset(local.terraform_apply_iam_governance_source_sids) ==
+        toset(local.terraform_apply_iam_governance_sharded_sids)
+      )
+      error_message = "IAM governance sharding must preserve every source statement SID exactly once."
+    }
+
+    precondition {
+      condition = (
+        length(local.terraform_apply_iam_governance_role_statement_bundles) ==
+        length(local.terraform_apply_iam_governance_role_names) &&
+        alltrue([
+          for bundle in local.terraform_apply_iam_governance_role_statement_bundles :
+          length(jsondecode(bundle)) == 3
+        ])
+      )
+      error_message = "Every IAM governance role must have exactly one complete three-statement permission bundle."
+    }
+
+    precondition {
+      condition     = length(each.value) <= 6144
+      error_message = "IAM governance policy ${each.key} exceeds the AWS managed policy size limit."
+    }
+
+    precondition {
+      condition     = length(local.terraform_apply_iam_governance_shards) + 1 <= 20
+      error_message = "The IAM governance shards and Apply state policy exceed the default 20 managed-policy attachments per role."
+    }
+  }
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    ManagedBy   = "Terraform"
+  }
+}
+
+
 
 resource "aws_iam_policy" "terraform_apply_managed_state" {
   name        = "CloudSec-Terraform-Apply-StateAccess"
@@ -4361,15 +4516,4 @@ resource "aws_iam_policy" "terraform_apply_managed_sns" {
 resource "aws_iam_role_policy_attachment" "terraform_apply_managed_sns" {
   role       = aws_iam_role.terraform_apply.name
   policy_arn = aws_iam_policy.terraform_apply_managed_sns.arn
-}
-
-resource "aws_iam_policy" "terraform_apply_managed_iam_governance" {
-  name        = "CloudSec-Terraform-Apply-IAMGovernance"
-  description = "Scoped IAM governance permissions for approved project roles and boundaries."
-  policy      = data.aws_iam_policy_document.terraform_apply_managed_iam_governance.json
-}
-
-resource "aws_iam_role_policy_attachment" "terraform_apply_managed_iam_governance" {
-  role       = aws_iam_role.terraform_apply.name
-  policy_arn = aws_iam_policy.terraform_apply_managed_iam_governance.arn
 }
