@@ -1180,7 +1180,7 @@ run "iam_governance_role_separation" {
           data.aws_iam_policy_document.terraform_iam_governance_plan_state.json
         ).Statement :
         statement if statement.Sid == "AllowUpstreamAttestationPrefixListing"
-      ]).Condition) == jsonencode({
+        ]).Condition) == jsonencode({
         StringLike = {
           "s3:prefix" = local.terraform_iam_governance_upstream_attestation_listing_prefixes
         }
@@ -1255,7 +1255,7 @@ run "iam_governance_role_separation" {
           data.aws_iam_policy_document.terraform_iam_governance_apply_state.json
         ).Statement :
         statement if statement.Sid == "AllowUpstreamAttestationPrefixListing"
-      ]).Condition) == jsonencode({
+        ]).Condition) == jsonencode({
         StringLike = {
           "s3:prefix" = concat(
             local.terraform_iam_governance_upstream_attestation_listing_prefixes,
