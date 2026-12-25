@@ -477,8 +477,23 @@ def test_read_attestation_rejects_invalid_object(
     tmp_path, monkeypatch, body, version, message
 ):
     def fake_aws_json(*command):
-        Path(command[-1]).write_bytes(body)
-        return {"VersionId": version}
+        if command[0] == "list-objects-v2":
+            return {
+                "Contents": [
+                    {
+                        "Key": provenance.attestation_key(
+                            "foundation",
+                            "state-v1",
+                        )
+                    }
+                ]
+            }
+
+        if command[0] == "get-object":
+            Path(command[-1]).write_bytes(body)
+            return {"VersionId": version}
+
+        pytest.fail(f"Unexpected S3 operation: {command[0]}")
 
     monkeypatch.setattr(provenance, "aws_json", fake_aws_json)
 
@@ -644,3 +659,90 @@ def test_capture_fails_without_metadata_when_later_prerequisite_fails(
 
     assert calls == ["foundation", "boundary-administration"]
     assert not output.exists()
+
+
+def test_read_attestation_checks_exact_key_before_get_object(tmp_path, monkeypatch):
+    root = "foundation"
+    state_version = "state-v1"
+    key = provenance.attestation_key(root, state_version)
+    calls = []
+
+    def fake_aws_json(*command):
+        calls.append(command)
+
+        if command[0] == "list-objects-v2":
+            assert command[command.index("--bucket") + 1] == "test-bucket"
+            assert command[command.index("--prefix") + 1] == key
+            assert command[command.index("--max-keys") + 1] == "2"
+            return {"Contents": [{"Key": key}]}
+
+        if command[0] == "get-object":
+            body_path = Path(command[-1])
+            body_path.write_text(
+                json.dumps(valid_attestation(root, state_version)),
+                encoding="utf-8",
+            )
+            return {"VersionId": "attestation-v1"}
+
+        pytest.fail(f"Unexpected S3 operation: {command[0]}")
+
+    monkeypatch.setattr(provenance, "aws_json", fake_aws_json)
+
+    document, attestation_version, observed_key = provenance.read_attestation(
+        "test-bucket",
+        root,
+        state_version,
+    )
+
+    assert document == valid_attestation(root, state_version)
+    assert attestation_version == "attestation-v1"
+    assert observed_key == key
+    assert [call[0] for call in calls] == ["list-objects-v2", "get-object"]
+
+
+def test_read_attestation_rejects_similarly_prefixed_key(
+    monkeypatch,
+):
+    root = "foundation"
+    state_version = "state-v1"
+    key = provenance.attestation_key(root, state_version)
+
+    monkeypatch.setattr(
+        provenance,
+        "aws_json",
+        lambda *command: {"Contents": [{"Key": f"{key}.unrelated"}]},
+    )
+
+    with pytest.raises(provenance.ProvenanceError, match="Missing attestation"):
+        provenance.read_attestation("test-bucket", root, state_version)
+
+
+def test_read_attestation_rejects_missing_attestation(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        provenance,
+        "aws_json",
+        lambda *command: {"Contents": []},
+    )
+
+    with pytest.raises(
+        provenance.ProvenanceError,
+        match="Historical state provenance has not been established",
+    ):
+        provenance.read_attestation("test-bucket", "foundation", "state-v1")
+
+
+def test_read_attestation_propagates_listing_access_denied(
+    monkeypatch,
+):
+    def fail_listing(*command):
+        assert command[0] == "list-objects-v2"
+        raise provenance.ProvenanceError(
+            "AWS S3 operation failed: An error occurred (AccessDenied)"
+        )
+
+    monkeypatch.setattr(provenance, "aws_json", fail_listing)
+
+    with pytest.raises(provenance.ProvenanceError, match="AccessDenied"):
+        provenance.read_attestation("test-bucket", "foundation", "state-v1")

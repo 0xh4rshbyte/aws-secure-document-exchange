@@ -1114,8 +1114,8 @@ def test_iam_governance_state_policies_are_least_privilege():
     plan_statements = plan.get("statement", [])
     apply_statements = apply.get("statement", [])
 
-    assert len(plan_statements) == 5
-    assert len(apply_statements) == 8
+    assert len(plan_statements) == 6
+    assert len(apply_statements) == 9
 
     expected_upstream_roots = {
         "foundation",
@@ -1128,6 +1128,20 @@ def test_iam_governance_state_policies_are_least_privilege():
     assert "terraform_iam_governance_upstream_roots = [" in iam_source
     for root in expected_upstream_roots:
         assert f'"{root}"' in iam_source
+
+    assert "terraform_iam_governance_upstream_attestation_roots = [" in iam_source
+    for root in (
+        "foundation",
+        "boundary-administration",
+        "oidc-administration",
+    ):
+        assert f'"{root}"' in iam_source
+
+    assert (
+        "terraform_iam_governance_upstream_attestation_listing_prefixes = ["
+        in iam_source
+    )
+    assert "terraform_iam_governance_own_attestation_listing_prefixes = [" in iam_source
 
     assert '["iam_governance"]' in iam_source
     assert "local.terraform_iam_governance_upstream_roots" in iam_source
@@ -1198,6 +1212,31 @@ def test_iam_governance_state_policies_are_least_privilege():
         assert _flatten(upstream_attestations["resources"]) == [
             "${local.terraform_iam_governance_upstream_attestation_object_arns}"
         ]
+
+        attestation_listing = _statement(
+            policy,
+            "AllowUpstreamAttestationPrefixListing",
+        )
+
+        assert _flatten(attestation_listing["actions"]) == ["s3:ListBucket"]
+        assert _flatten(attestation_listing["resources"]) == [
+            "${aws_s3_bucket.terraform_state.arn}"
+        ]
+
+        expected_attestation_prefixes = (
+            {
+                "${concat(local.terraform_iam_governance_upstream_attestation_listing_prefixes,local.terraform_iam_governance_own_attestation_listing_prefixes)}"
+            }
+            if policy is apply
+            else {
+                "${local.terraform_iam_governance_upstream_attestation_listing_prefixes}"
+            }
+        )
+
+        assert _condition(attestation_listing, "s3:prefix") == (
+            ["StringLike"],
+            expected_attestation_prefixes,
+        )
 
         assert "s3:GetObjectVersion" not in _flatten(
             [statement.get("actions", []) for statement in policy.get("statement", [])]
@@ -1296,7 +1335,7 @@ def test_iam_governance_state_locals_exclude_unrelated_roots_and_lockfiles():
     ) in iam_source
 
     assert (
-        '"${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/iam_governance/*"'
+        '"${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/iam-governance/*"'
     ) in iam_source
 
     assert (
@@ -1336,3 +1375,26 @@ def test_pass_approved_ec2_ssm_role_to_ec2_is_strictly_scoped():
             "${data.aws_caller_identity.current.account_id}:instance/*"
         },
     )
+
+
+def test_executor_boundaries_protect_plan_iam_governance_assumption_policy():
+    expected_resource = (
+        "arn:${data.aws_partition.current.partition}:iam::"
+        "${data.aws_caller_identity.current.account_id}:policy/"
+        "CloudSec-Terraform-Plan-Assume-IAMGov"
+    )
+
+    for policy_name in (
+        "terraform_plan_boundary",
+        "terraform_apply_boundary",
+    ):
+        policy = _load_policy(policy_name)
+        statement = _statement(
+            policy,
+            "DenyChangesToExecutorControls",
+        )
+
+        assert _flatten(statement["effect"]) == ["Deny"]
+        assert expected_resource in _flatten(statement["resources"]), (
+            f"{policy_name} does not protect the Plan IAM governance assumption policy."
+        )

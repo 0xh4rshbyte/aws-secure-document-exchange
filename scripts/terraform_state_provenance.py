@@ -103,6 +103,26 @@ def read_attestation(
     bucket: str, root: str, state_version: str
 ) -> tuple[dict[str, Any], str, str]:
     key = attestation_key(root, state_version)
+
+    listing = aws_json(
+        "list-objects-v2",
+        "--bucket",
+        bucket,
+        "--prefix",
+        key,
+        "--max-keys",
+        "2",
+    )
+    contents = listing.get("Contents", [])
+    if not isinstance(contents, list):
+        raise ProvenanceError(f"S3 returned an invalid attestation listing for {root}.")
+
+    if not any(isinstance(item, dict) and item.get("Key") == key for item in contents):
+        raise ProvenanceError(
+            f"Missing attestation for {root} state version {state_version}. "
+            "Historical state provenance has not been established."
+        )
+
     with tempfile.TemporaryDirectory(prefix="tf-provenance-") as directory:
         body_path = Path(directory) / "attestation.json"
         response = aws_json(

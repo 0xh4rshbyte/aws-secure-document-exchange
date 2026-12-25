@@ -36,7 +36,9 @@ def test_plan_and_apply_use_separate_scoped_roles_and_environments():
     workflow = WORKFLOW.read_text(encoding="utf-8")
     assert EXPECTED_PLAN_ROLE_ARN in workflow
     assert EXPECTED_APPLY_ROLE_ARN in workflow
-    assert workflow.count('allowed-account-ids: "117088935455"') == 2
+    # Initial Plan/Apply roles and chained IAM Governance roles
+    # must all enforce the expected AWS account.
+    assert workflow.count('allowed-account-ids: "117088935455"') == 4
     assert "environment: terraform-plan" in workflow
     assert "environment: terraform-dev-apply" in workflow
     assert "id-token: write" in workflow

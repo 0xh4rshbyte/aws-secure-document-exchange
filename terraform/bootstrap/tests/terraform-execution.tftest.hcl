@@ -104,6 +104,36 @@ run "terraform_executor_role_trust_and_boundaries" {
   }
 }
 
+run "terraform_plan_iam_governance_assumption_policy" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_iam_policy.terraform_plan_assume_iam_governance.name ==
+      "CloudSec-Terraform-Plan-Assume-IAMGov" &&
+      aws_iam_role_policy_attachment.terraform_plan_assume_iam_governance.role ==
+      aws_iam_role.terraform_plan.name
+    )
+    error_message = "The dedicated IAM governance assumption policy must attach to the Terraform Plan executor."
+  }
+
+  assert {
+    condition = (
+      one(jsondecode(
+        aws_iam_policy.terraform_plan_assume_iam_governance.policy
+      ).Statement).Effect == "Allow" &&
+      one(jsondecode(
+        aws_iam_policy.terraform_plan_assume_iam_governance.policy
+      ).Statement).Action == ["sts:AssumeRole"] &&
+      one(jsondecode(
+        aws_iam_policy.terraform_plan_assume_iam_governance.policy
+      ).Statement).Resource == aws_iam_role.terraform_iam_governance_plan.arn
+    )
+    error_message = "The Plan assumption policy must allow only sts:AssumeRole on the exact IAM governance Plan role."
+  }
+
+}
+
 run "terraform_state_policy_attachment" {
   command = apply
 
@@ -554,9 +584,11 @@ run "terraform_plan_read_policy_contract" {
         "s3:GetBucketVersioning",
         "s3:GetEncryptionConfiguration",
         "s3:GetBucketPolicy",
+        "s3:GetBucketCORS",
+        "s3:GetBucketLogging",
       ])
     )
-    error_message = "The Plan S3 policy must contain exactly the six required bucket-configuration read actions."
+    error_message = "The Plan S3 policy must contain exactly the eight required bucket-configuration read actions."
   }
 
   assert {
@@ -602,12 +634,13 @@ run "terraform_plan_read_policy_contract" {
       toset(data.aws_iam_policy_document.terraform_plan_kms.statement[0].actions) == toset([
         "kms:DescribeKey",
         "kms:GetKeyPolicy",
+        "kms:GetKeyRotationStatus",
       ]) &&
       toset(data.aws_iam_policy_document.terraform_plan_kms.statement[0].resources) == toset([
         "arn:${data.aws_partition.current.partition}:kms:ap-south-1:${data.aws_caller_identity.current.account_id}:key/*",
       ])
     )
-    error_message = "The Plan KMS policy must grant only DescribeKey and GetKeyPolicy on project-owned keys in the configured account and region."
+    error_message = "The Plan KMS policy must grant only DescribeKey, GetKeyPolicy, and GetKeyRotationStatus on project-owned keys in the configured account and region."
   }
 
   assert {
@@ -625,6 +658,37 @@ run "terraform_plan_read_policy_contract" {
       ])
     )
     error_message = "The Plan KMS policy must require both the project and development environment resource tags."
+  }
+
+  assert {
+    condition = (
+      aws_iam_role_policy.terraform_plan_ecs.role == aws_iam_role.terraform_plan.id &&
+      aws_iam_role_policy.terraform_plan_ecs.name == "CloudSec-Terraform-Plan-ECS" &&
+      aws_iam_role_policy.terraform_plan_ecs.policy == data.aws_iam_policy_document.terraform_plan_ecs.json &&
+      toset(data.aws_iam_policy_document.terraform_plan_ecs.statement[0].actions) ==
+      toset(["ecs:DescribeClusters"]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_ecs.statement[0].resources) ==
+      toset([
+        "arn:${data.aws_partition.current.partition}:ecs:ap-south-1:${data.aws_caller_identity.current.account_id}:cluster/cloudsec-application-cluster",
+      ])
+    )
+    error_message = "The Plan ECS policy must grant only DescribeClusters on the application cluster and attach to the Terraform Plan role."
+  }
+
+  assert {
+    condition = (
+      aws_iam_role_policy.terraform_plan_sqs.role == aws_iam_role.terraform_plan.id &&
+      aws_iam_role_policy.terraform_plan_sqs.name == "CloudSec-Terraform-Plan-SQS" &&
+      aws_iam_role_policy.terraform_plan_sqs.policy == data.aws_iam_policy_document.terraform_plan_sqs.json &&
+      toset(data.aws_iam_policy_document.terraform_plan_sqs.statement[0].actions) ==
+      toset(["sqs:GetQueueAttributes"]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_sqs.statement[0].resources) ==
+      toset([
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-scheduler-failures",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-sync-failures",
+      ])
+    )
+    error_message = "The Plan SQS policy must grant only GetQueueAttributes on the two JWKS failure queues and attach to the Terraform Plan role."
   }
 
   assert {
@@ -802,9 +866,24 @@ run "iam_governance_role_separation" {
             Action = ["s3:GetObject"]
             Resource = [
               "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/foundation/*",
-              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/boundary_administration/*",
-              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/oidc_administration/*",
+              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/boundary-administration/*",
+              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/oidc-administration/*",
             ]
+          },
+          {
+            Sid      = "AllowUpstreamAttestationPrefixListing"
+            Effect   = "Allow"
+            Action   = ["s3:ListBucket"]
+            Resource = ["arn:aws:s3:::cloudsec-tfstate-117088935455-test"]
+            Condition = {
+              StringLike = {
+                "s3:prefix" = [
+                  "deployment-attestations/dev/foundation/*",
+                  "deployment-attestations/dev/boundary-administration/*",
+                  "deployment-attestations/dev/oidc-administration/*",
+                ]
+              }
+            }
           },
         ]
       })
@@ -873,16 +952,32 @@ run "iam_governance_role_separation" {
             Action = ["s3:GetObject"]
             Resource = [
               "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/foundation/*",
-              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/boundary_administration/*",
-              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/oidc_administration/*",
+              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/boundary-administration/*",
+              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/oidc-administration/*",
             ]
+          },
+          {
+            Sid      = "AllowUpstreamAttestationPrefixListing"
+            Effect   = "Allow"
+            Action   = ["s3:ListBucket"]
+            Resource = ["arn:aws:s3:::cloudsec-tfstate-117088935455-test"]
+            Condition = {
+              StringLike = {
+                "s3:prefix" = [
+                  "deployment-attestations/dev/foundation/*",
+                  "deployment-attestations/dev/boundary-administration/*",
+                  "deployment-attestations/dev/oidc-administration/*",
+                  "deployment-attestations/dev/iam-governance/*",
+                ]
+              }
+            }
           },
           {
             Sid    = "AllowGovernanceDeploymentAttestationRead"
             Effect = "Allow"
             Action = ["s3:GetObject"]
             Resource = [
-              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/iam_governance/*"
+              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/iam-governance/*"
             ]
           },
           {
@@ -890,7 +985,7 @@ run "iam_governance_role_separation" {
             Effect = "Allow"
             Action = ["s3:PutObject"]
             Resource = [
-              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/iam_governance/*"
+              "arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/iam-governance/*"
             ]
             Condition = {
               StringEquals = {
@@ -1022,7 +1117,15 @@ run "iam_governance_role_separation" {
         "environments/dev/iam-governance/terraform.tfstate.tflock",
       ] &&
       length(local.terraform_iam_governance_upstream_attestation_object_arns) == 3 &&
-      length(local.terraform_iam_governance_own_attestation_object_arns) == 1
+      length(local.terraform_iam_governance_own_attestation_object_arns) == 1 &&
+      local.terraform_iam_governance_upstream_attestation_listing_prefixes == [
+        "deployment-attestations/dev/foundation/*",
+        "deployment-attestations/dev/boundary-administration/*",
+        "deployment-attestations/dev/oidc-administration/*",
+      ] &&
+      local.terraform_iam_governance_own_attestation_listing_prefixes == [
+        "deployment-attestations/dev/iam-governance/*",
+      ]
     )
     error_message = "Governance state access must cover exactly its own state, three upstream states, its own lockfile, and the intended attestation prefixes."
   }
@@ -1060,6 +1163,28 @@ run "iam_governance_role_separation" {
         ).Statement :
         statement if statement.Sid == "AllowUpstreamDeploymentAttestationRead"
       ]).Resource == local.terraform_iam_governance_upstream_attestation_object_arns &&
+      one([
+        for statement in jsondecode(
+          data.aws_iam_policy_document.terraform_iam_governance_plan_state.json
+        ).Statement :
+        statement if statement.Sid == "AllowUpstreamAttestationPrefixListing"
+      ]).Action == ["s3:ListBucket"] &&
+      one([
+        for statement in jsondecode(
+          data.aws_iam_policy_document.terraform_iam_governance_plan_state.json
+        ).Statement :
+        statement if statement.Sid == "AllowUpstreamAttestationPrefixListing"
+      ]).Resource == [aws_s3_bucket.terraform_state.arn] &&
+      jsonencode(one([
+        for statement in jsondecode(
+          data.aws_iam_policy_document.terraform_iam_governance_plan_state.json
+        ).Statement :
+        statement if statement.Sid == "AllowUpstreamAttestationPrefixListing"
+      ]).Condition) == jsonencode({
+        StringLike = {
+          "s3:prefix" = local.terraform_iam_governance_upstream_attestation_listing_prefixes
+        }
+      }) &&
       !strcontains(
         data.aws_iam_policy_document.terraform_iam_governance_plan_state.json,
         "s3:PutObjectVersion"
@@ -1113,6 +1238,31 @@ run "iam_governance_role_separation" {
         ).Statement :
         statement if statement.Sid == "AllowUpstreamDeploymentAttestationRead"
       ]).Resource == local.terraform_iam_governance_upstream_attestation_object_arns &&
+      one([
+        for statement in jsondecode(
+          data.aws_iam_policy_document.terraform_iam_governance_apply_state.json
+        ).Statement :
+        statement if statement.Sid == "AllowUpstreamAttestationPrefixListing"
+      ]).Action == ["s3:ListBucket"] &&
+      one([
+        for statement in jsondecode(
+          data.aws_iam_policy_document.terraform_iam_governance_apply_state.json
+        ).Statement :
+        statement if statement.Sid == "AllowUpstreamAttestationPrefixListing"
+      ]).Resource == [aws_s3_bucket.terraform_state.arn] &&
+      jsonencode(one([
+        for statement in jsondecode(
+          data.aws_iam_policy_document.terraform_iam_governance_apply_state.json
+        ).Statement :
+        statement if statement.Sid == "AllowUpstreamAttestationPrefixListing"
+      ]).Condition) == jsonencode({
+        StringLike = {
+          "s3:prefix" = concat(
+            local.terraform_iam_governance_upstream_attestation_listing_prefixes,
+            local.terraform_iam_governance_own_attestation_listing_prefixes
+          )
+        }
+      }) &&
       one([
         for statement in jsondecode(
           data.aws_iam_policy_document.terraform_iam_governance_apply_state.json

@@ -28,6 +28,7 @@ data "aws_iam_policy_document" "terraform_plan_boundary" {
 
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Plan",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Apply",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Terraform-Plan-Assume-IAMGov",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-TF-Apply-IAMGov-*",
     ]
   }
@@ -104,6 +105,7 @@ data "aws_iam_policy_document" "terraform_apply_boundary" {
 
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Plan",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-Terraform-IAMGov-Apply",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Terraform-Plan-Assume-IAMGov",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-TF-Apply-IAMGov-*",
     ]
   }
@@ -693,6 +695,8 @@ data "aws_iam_policy_document" "terraform_plan_s3" {
       "s3:GetBucketVersioning",
       "s3:GetEncryptionConfiguration",
       "s3:GetBucketPolicy",
+      "s3:GetBucketCORS",
+      "s3:GetBucketLogging",
     ]
 
     resources = [
@@ -726,6 +730,7 @@ data "aws_iam_policy_document" "terraform_plan_kms" {
     actions = [
       "kms:DescribeKey",
       "kms:GetKeyPolicy",
+      "kms:GetKeyRotationStatus",
     ]
     resources = [
       "arn:${data.aws_partition.current.partition}:kms:ap-south-1:${data.aws_caller_identity.current.account_id}:key/*",
@@ -780,4 +785,42 @@ resource "aws_iam_role_policy" "terraform_plan_signer" {
   name   = "CloudSec-Terraform-Plan-Signer"
   role   = aws_iam_role.terraform_plan.id
   policy = data.aws_iam_policy_document.terraform_plan_signer.json
+}
+
+
+# Read-only ECS access required for Terraform Plan refresh.
+data "aws_iam_policy_document" "terraform_plan_ecs" {
+  statement {
+    sid     = "ReadApplicationECSCluster"
+    effect  = "Allow"
+    actions = ["ecs:DescribeClusters"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cluster/cloudsec-application-cluster",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "terraform_plan_ecs" {
+  name   = "CloudSec-Terraform-Plan-ECS"
+  role   = aws_iam_role.terraform_plan.id
+  policy = data.aws_iam_policy_document.terraform_plan_ecs.json
+}
+
+# Read-only SQS access required for Terraform Plan refresh.
+data "aws_iam_policy_document" "terraform_plan_sqs" {
+  statement {
+    sid     = "ReadJWKSFailureQueueAttributes"
+    effect  = "Allow"
+    actions = ["sqs:GetQueueAttributes"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-scheduler-failures",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-sync-failures",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "terraform_plan_sqs" {
+  name   = "CloudSec-Terraform-Plan-SQS"
+  role   = aws_iam_role.terraform_plan.id
+  policy = data.aws_iam_policy_document.terraform_plan_sqs.json
 }

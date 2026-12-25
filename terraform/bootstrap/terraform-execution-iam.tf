@@ -47,6 +47,12 @@ locals {
     "oidc_administration",
   ]
 
+  terraform_iam_governance_upstream_attestation_roots = [
+    "foundation",
+    "boundary-administration",
+    "oidc-administration",
+  ]
+
   terraform_iam_governance_state_keys = [
     for root in concat(
       local.terraform_iam_governance_upstream_roots,
@@ -69,12 +75,21 @@ locals {
   ]
 
   terraform_iam_governance_upstream_attestation_object_arns = [
-    for root in local.terraform_iam_governance_upstream_roots :
+    for root in local.terraform_iam_governance_upstream_attestation_roots :
     "${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/${root}/*"
   ]
 
   terraform_iam_governance_own_attestation_object_arns = [
-    "${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/iam_governance/*"
+    "${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/iam-governance/*"
+  ]
+
+  terraform_iam_governance_upstream_attestation_listing_prefixes = [
+    for root in local.terraform_iam_governance_upstream_attestation_roots :
+    "deployment-attestations/dev/${root}/*"
+  ]
+
+  terraform_iam_governance_own_attestation_listing_prefixes = [
+    "deployment-attestations/dev/iam-governance/*"
   ]
 }
 
@@ -215,9 +230,9 @@ resource "aws_iam_role" "terraform_iam_governance_apply" {
   }
 }
 
-resource "aws_iam_role_policy" "terraform_plan_assume_iam_governance" {
-  name = "AssumeTerraformIAMGovernancePlan"
-  role = aws_iam_role.terraform_plan.id
+resource "aws_iam_policy" "terraform_plan_assume_iam_governance" {
+  name        = "CloudSec-Terraform-Plan-Assume-IAMGov"
+  description = "Allows the Terraform Plan executor to assume only the IAM governance Plan role."
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -228,6 +243,18 @@ resource "aws_iam_role_policy" "terraform_plan_assume_iam_governance" {
       Resource = aws_iam_role.terraform_iam_governance_plan.arn
     }]
   })
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    Purpose     = "TerraformIAMGovernancePlanAssumption"
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_plan_assume_iam_governance" {
+  role       = aws_iam_role.terraform_plan.name
+  policy_arn = aws_iam_policy.terraform_plan_assume_iam_governance.arn
 }
 
 resource "aws_iam_role_policy" "terraform_apply_assume_iam_governance" {
@@ -263,6 +290,19 @@ data "aws_iam_policy_document" "terraform_iam_governance_plan_state" {
       test     = "StringLike"
       variable = "s3:prefix"
       values   = local.terraform_iam_governance_state_listing_prefixes
+    }
+  }
+
+  statement {
+    sid       = "AllowUpstreamAttestationPrefixListing"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.terraform_state.arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = local.terraform_iam_governance_upstream_attestation_listing_prefixes
     }
   }
 
@@ -306,6 +346,22 @@ data "aws_iam_policy_document" "terraform_iam_governance_apply_state" {
       test     = "StringLike"
       variable = "s3:prefix"
       values   = local.terraform_iam_governance_state_listing_prefixes
+    }
+  }
+
+  statement {
+    sid       = "AllowUpstreamAttestationPrefixListing"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.terraform_state.arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values = concat(
+        local.terraform_iam_governance_upstream_attestation_listing_prefixes,
+        local.terraform_iam_governance_own_attestation_listing_prefixes
+      )
     }
   }
 
