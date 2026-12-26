@@ -82,6 +82,9 @@ data "aws_iam_policy_document" "terraform_plan_iam_read" {
     actions = ["iam:GetPolicy", "iam:GetPolicyVersion"]
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Boundary-*",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-GitHubBackendImagePublishBoundary",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-GitHubFrontendDeployBoundary",
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-GitHubLambdaSigningBoundary",
     ]
   }
 

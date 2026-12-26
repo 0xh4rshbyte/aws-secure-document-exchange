@@ -1606,7 +1606,10 @@ run "terraform_plan_iam_read_policy_contract" {
         for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
         statement if statement.sid == "ReadProjectBoundaryPolicies"
         ]).resources) == toset([
-        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Boundary-*"
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Boundary-*",
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-GitHubBackendImagePublishBoundary",
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-GitHubFrontendDeployBoundary",
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-GitHubLambdaSigningBoundary",
       ])
     )
     error_message = "GetPolicy must be restricted to project boundary managed policies."
