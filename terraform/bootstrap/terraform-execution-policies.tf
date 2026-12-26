@@ -628,6 +628,7 @@ data "aws_iam_policy_document" "terraform_plan_s3" {
       "s3:GetBucketAcl",
       "s3:GetBucketWebsite",
       "s3:GetAccelerateConfiguration",
+      "s3:GetBucketRequestPayment",
     ]
 
     resources = [
@@ -761,6 +762,7 @@ data "aws_iam_policy_document" "terraform_plan_cognito" {
       "cognito-idp:DescribeUserPoolClient",
       "cognito-idp:DescribeResourceServer",
       "cognito-idp:DescribeManagedLoginBranding",
+      "cognito-idp:ListUserPoolClients",
     ]
     resources = ["arn:aws:cognito-idp:ap-south-1:117088935455:userpool/ap-south-1_eynQPsZjE"]
   }
