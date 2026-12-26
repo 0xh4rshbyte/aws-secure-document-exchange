@@ -581,6 +581,7 @@ run "terraform_plan_read_policy_contract" {
         "s3:GetBucketPolicy",
         "s3:GetBucketCORS",
         "s3:GetBucketLogging",
+        "s3:GetBucketAcl",
       ])
     )
     error_message = "The Plan S3 policy must contain exactly the eight required bucket-configuration read actions."
@@ -699,16 +700,29 @@ run "terraform_plan_read_policy_contract" {
   assert {
     condition = (
       toset(data.aws_iam_policy_document.terraform_plan_cognito.statement[0].actions) ==
-      toset(["cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig"]) &&
+      toset([
+        "cognito-idp:DescribeUserPool",
+        "cognito-idp:GetUserPoolMfaConfig",
+        "cognito-idp:DescribeUserPoolClient",
+      ]) &&
       toset(data.aws_iam_policy_document.terraform_plan_cognito.statement[0].resources) ==
       toset(["arn:aws:cognito-idp:ap-south-1:117088935455:userpool/ap-south-1_eynQPsZjE"])
     )
-    error_message = "The Plan Cognito policy must grant only DescribeUserPool on the application user pool."
+    error_message = "User-pool read permissions must remain scoped to the application user pool."
+  }
+  assert {
+    condition = (
+      toset(data.aws_iam_policy_document.terraform_plan_cognito.statement[1].actions) ==
+      toset(["cognito-idp:DescribeUserPoolDomain"]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_cognito.statement[1].resources) ==
+      toset(["*"])
+    )
+    error_message = "Cognito domain discovery must use its required wildcard resource scope and no other action."
   }
   assert {
     condition = (
       toset(data.aws_iam_policy_document.terraform_plan_ecr.statement[0].actions) ==
-      toset(["ecr:DescribeRepositories", "ecr:ListTagsForResource"]) &&
+      toset(["ecr:DescribeRepositories", "ecr:ListTagsForResource", "ecr:GetLifecyclePolicy"]) &&
       toset(data.aws_iam_policy_document.terraform_plan_ecr.statement[0].resources) ==
       toset(["arn:${data.aws_partition.current.partition}:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/cloudsec-document-api"])
     )
@@ -718,7 +732,7 @@ run "terraform_plan_read_policy_contract" {
   assert {
     condition = (
       toset(data.aws_iam_policy_document.terraform_plan_dynamodb.statement[0].actions) ==
-      toset(["dynamodb:DescribeTable"]) &&
+      toset(["dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups"]) &&
       toset(data.aws_iam_policy_document.terraform_plan_dynamodb.statement[0].resources) ==
       toset([
         "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-audit-events-dev",
@@ -728,7 +742,7 @@ run "terraform_plan_read_policy_contract" {
         "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-invitations-dev",
       ]) &&
       toset(data.aws_iam_policy_document.terraform_plan_secretsmanager.statement[0].actions) ==
-      toset(["secretsmanager:DescribeSecret"]) &&
+      toset(["secretsmanager:DescribeSecret", "secretsmanager:GetResourcePolicy"]) &&
       toset(data.aws_iam_policy_document.terraform_plan_secretsmanager.statement[0].resources) ==
       toset([
         "arn:${data.aws_partition.current.partition}:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:cloudsec/ecs/backend-tls-7samIF"

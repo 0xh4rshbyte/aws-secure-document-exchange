@@ -625,6 +625,7 @@ data "aws_iam_policy_document" "terraform_plan_s3" {
       "s3:GetBucketPolicy",
       "s3:GetBucketCORS",
       "s3:GetBucketLogging",
+      "s3:GetBucketAcl",
     ]
 
     resources = [
@@ -750,10 +751,21 @@ data "aws_iam_policy_document" "terraform_plan_sqs" {
 # Read-only Cognito access required for Terraform Plan refresh.
 data "aws_iam_policy_document" "terraform_plan_cognito" {
   statement {
-    sid       = "DescribeApplicationUserPool"
-    effect    = "Allow"
-    actions   = ["cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig"]
+    sid    = "DescribeApplicationUserPool"
+    effect = "Allow"
+    actions = [
+      "cognito-idp:DescribeUserPool",
+      "cognito-idp:GetUserPoolMfaConfig",
+      "cognito-idp:DescribeUserPoolClient",
+    ]
     resources = ["arn:aws:cognito-idp:ap-south-1:117088935455:userpool/ap-south-1_eynQPsZjE"]
+  }
+
+  statement {
+    sid       = "DescribeApplicationUserPoolDomain"
+    effect    = "Allow"
+    actions   = ["cognito-idp:DescribeUserPoolDomain"]
+    resources = ["*"]
   }
 }
 
@@ -762,7 +774,7 @@ data "aws_iam_policy_document" "terraform_plan_ecr" {
   statement {
     sid       = "DescribeDocumentAPIRepository"
     effect    = "Allow"
-    actions   = ["ecr:DescribeRepositories", "ecr:ListTagsForResource"]
+    actions   = ["ecr:DescribeRepositories", "ecr:ListTagsForResource", "ecr:GetLifecyclePolicy"]
     resources = ["arn:${data.aws_partition.current.partition}:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/cloudsec-document-api"]
   }
 }
@@ -772,7 +784,7 @@ data "aws_iam_policy_document" "terraform_plan_dynamodb" {
   statement {
     sid     = "DescribeProjectApplicationTables"
     effect  = "Allow"
-    actions = ["dynamodb:DescribeTable"]
+    actions = ["dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups"]
     resources = [
       "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-audit-events-dev",
       "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-submissions-dev",
@@ -788,7 +800,7 @@ data "aws_iam_policy_document" "terraform_plan_secretsmanager" {
   statement {
     sid       = "DescribeApplicationTLSSecret"
     effect    = "Allow"
-    actions   = ["secretsmanager:DescribeSecret"]
+    actions   = ["secretsmanager:DescribeSecret", "secretsmanager:GetResourcePolicy"]
     resources = ["arn:${data.aws_partition.current.partition}:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:cloudsec/ecs/backend-tls-7samIF"]
   }
 }
