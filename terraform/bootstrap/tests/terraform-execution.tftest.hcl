@@ -585,6 +585,7 @@ run "terraform_plan_read_policy_contract" {
         "s3:GetBucketWebsite",
         "s3:GetAccelerateConfiguration",
         "s3:GetBucketRequestPayment",
+        "s3:GetReplicationConfiguration",
       ])
     )
     error_message = "The Plan S3 policy must contain exactly the required bucket-configuration read actions."
@@ -710,6 +711,7 @@ run "terraform_plan_read_policy_contract" {
         "cognito-idp:DescribeResourceServer",
         "cognito-idp:DescribeManagedLoginBranding",
         "cognito-idp:ListUserPoolClients",
+        "cognito-idp:DescribeManagedLoginBrandingByClient",
       ]) &&
       toset(data.aws_iam_policy_document.terraform_plan_cognito.statement[0].resources) ==
       toset(["arn:aws:cognito-idp:ap-south-1:117088935455:userpool/ap-south-1_eynQPsZjE"])
