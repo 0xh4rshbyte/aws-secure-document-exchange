@@ -582,9 +582,10 @@ run "terraform_plan_read_policy_contract" {
         "s3:GetBucketCORS",
         "s3:GetBucketLogging",
         "s3:GetBucketAcl",
+        "s3:GetBucketWebsite",
       ])
     )
-    error_message = "The Plan S3 policy must contain exactly the eight required bucket-configuration read actions."
+    error_message = "The Plan S3 policy must contain exactly the required bucket-configuration read actions."
   }
 
   assert {
@@ -679,7 +680,7 @@ run "terraform_plan_read_policy_contract" {
         "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-sync-failures",
       ]) &&
       toset(data.aws_iam_policy_document.terraform_plan_sqs.statement[1].actions) ==
-      toset(["sqs:ListQueueTags"]) &&
+      toset(["sqs:ListQueueTags", "sqs:GetQueueAttributes"]) &&
       length(data.aws_iam_policy_document.terraform_plan_sqs.statement[1].resources) == 10 &&
       toset(data.aws_iam_policy_document.terraform_plan_sqs.statement[1].resources) ==
       toset([
@@ -704,6 +705,7 @@ run "terraform_plan_read_policy_contract" {
         "cognito-idp:DescribeUserPool",
         "cognito-idp:GetUserPoolMfaConfig",
         "cognito-idp:DescribeUserPoolClient",
+        "cognito-idp:DescribeResourceServer",
       ]) &&
       toset(data.aws_iam_policy_document.terraform_plan_cognito.statement[0].resources) ==
       toset(["arn:aws:cognito-idp:ap-south-1:117088935455:userpool/ap-south-1_eynQPsZjE"])
@@ -732,7 +734,11 @@ run "terraform_plan_read_policy_contract" {
   assert {
     condition = (
       toset(data.aws_iam_policy_document.terraform_plan_dynamodb.statement[0].actions) ==
-      toset(["dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups"]) &&
+      toset([
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeTimeToLive",
+      ]) &&
       toset(data.aws_iam_policy_document.terraform_plan_dynamodb.statement[0].resources) ==
       toset([
         "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-audit-events-dev",

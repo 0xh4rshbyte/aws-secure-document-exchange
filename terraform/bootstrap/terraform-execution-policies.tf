@@ -626,6 +626,7 @@ data "aws_iam_policy_document" "terraform_plan_s3" {
       "s3:GetBucketCORS",
       "s3:GetBucketLogging",
       "s3:GetBucketAcl",
+      "s3:GetBucketWebsite",
     ]
 
     resources = [
@@ -732,7 +733,7 @@ data "aws_iam_policy_document" "terraform_plan_sqs" {
   statement {
     sid     = "ReadProjectQueueTags"
     effect  = "Allow"
-    actions = ["sqs:ListQueueTags"]
+    actions = ["sqs:ListQueueTags", "sqs:GetQueueAttributes"]
     resources = [
       "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-cleanup-lambda-failures",
       "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-cleanup-scheduler-dlq",
@@ -757,6 +758,7 @@ data "aws_iam_policy_document" "terraform_plan_cognito" {
       "cognito-idp:DescribeUserPool",
       "cognito-idp:GetUserPoolMfaConfig",
       "cognito-idp:DescribeUserPoolClient",
+      "cognito-idp:DescribeResourceServer",
     ]
     resources = ["arn:aws:cognito-idp:ap-south-1:117088935455:userpool/ap-south-1_eynQPsZjE"]
   }
@@ -782,9 +784,13 @@ data "aws_iam_policy_document" "terraform_plan_ecr" {
 # Read-only DynamoDB access required for Terraform Plan refresh.
 data "aws_iam_policy_document" "terraform_plan_dynamodb" {
   statement {
-    sid     = "DescribeProjectApplicationTables"
-    effect  = "Allow"
-    actions = ["dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups"]
+    sid    = "DescribeProjectApplicationTables"
+    effect = "Allow"
+    actions = [
+      "dynamodb:DescribeTable",
+      "dynamodb:DescribeContinuousBackups",
+      "dynamodb:DescribeTimeToLive",
+    ]
     resources = [
       "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-audit-events-dev",
       "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-submissions-dev",
