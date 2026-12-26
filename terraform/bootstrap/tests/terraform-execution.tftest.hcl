@@ -586,6 +586,7 @@ run "terraform_plan_read_policy_contract" {
         "s3:GetAccelerateConfiguration",
         "s3:GetBucketRequestPayment",
         "s3:GetReplicationConfiguration",
+        "s3:GetBucketObjectLockConfiguration",
       ])
     )
     error_message = "The Plan S3 policy must contain exactly the required bucket-configuration read actions."

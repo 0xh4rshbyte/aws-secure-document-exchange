@@ -630,6 +630,7 @@ data "aws_iam_policy_document" "terraform_plan_s3" {
       "s3:GetAccelerateConfiguration",
       "s3:GetBucketRequestPayment",
       "s3:GetReplicationConfiguration",
+      "s3:GetBucketObjectLockConfiguration",
     ]
 
     resources = [
