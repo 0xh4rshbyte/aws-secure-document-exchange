@@ -139,7 +139,8 @@ run "terraform_state_policy_attachment" {
 
   assert {
     condition = (
-      aws_iam_role_policy.terraform_plan_state.role == aws_iam_role.terraform_plan.id &&
+      aws_iam_role_policy_attachment.terraform_plan_state_managed.role == aws_iam_role.terraform_plan.name &&
+      aws_iam_role_policy_attachment.terraform_plan_state_managed.policy_arn == aws_iam_policy.terraform_plan_state_managed.arn &&
       aws_iam_role_policy_attachment.terraform_apply_managed_state.role == aws_iam_role.terraform_apply.name
     )
     error_message = "State policies must attach to their respective executor roles."
@@ -147,7 +148,7 @@ run "terraform_state_policy_attachment" {
 
   assert {
     condition = (
-      aws_iam_role_policy.terraform_plan_state.policy == data.aws_iam_policy_document.terraform_plan_state.json &&
+      aws_iam_policy.terraform_plan_state_managed.policy == data.aws_iam_policy_document.terraform_plan_state.json &&
       aws_iam_policy.terraform_apply_managed_state.policy == data.aws_iam_policy_document.terraform_apply_managed_state.json
     )
     error_message = "Executor state policies must use their dedicated policy documents."
@@ -566,18 +567,12 @@ run "terraform_plan_read_policy_contract" {
     error_message = "The Terraform Plan EC2 policy must allow DescribePrefixLists."
   }
 
-  assert {
-    condition = (
-      aws_iam_role_policy.terraform_plan_s3.role == aws_iam_role.terraform_plan.id &&
-      aws_iam_role_policy.terraform_plan_s3.name == "CloudSec-Terraform-Plan-S3" &&
-      aws_iam_role_policy.terraform_plan_s3.policy == data.aws_iam_policy_document.terraform_plan_s3.json
-    )
-    error_message = "The scoped S3 read policy must be attached to the Terraform Plan role."
-  }
 
   assert {
     condition = (
       toset(data.aws_iam_policy_document.terraform_plan_s3.statement[0].actions) == toset([
+        "s3:ListBucket",
+        "s3:GetBucketLocation",
         "s3:GetLifecycleConfiguration",
         "s3:GetBucketOwnershipControls",
         "s3:GetBucketPublicAccessBlock",
@@ -620,14 +615,6 @@ run "terraform_plan_read_policy_contract" {
     error_message = "The Plan S3 policy must restrict bucket access to resources owned by the current AWS account."
   }
 
-  assert {
-    condition = (
-      aws_iam_role_policy.terraform_plan_kms.role == aws_iam_role.terraform_plan.id &&
-      aws_iam_role_policy.terraform_plan_kms.name == "CloudSec-Terraform-Plan-KMS" &&
-      aws_iam_role_policy.terraform_plan_kms.policy == data.aws_iam_policy_document.terraform_plan_kms.json
-    )
-    error_message = "The KMS DescribeKey policy must be attached to the Terraform Plan role."
-  }
 
   assert {
     condition = (
@@ -635,12 +622,23 @@ run "terraform_plan_read_policy_contract" {
         "kms:DescribeKey",
         "kms:GetKeyPolicy",
         "kms:GetKeyRotationStatus",
+        "kms:ListResourceTags",
       ]) &&
       toset(data.aws_iam_policy_document.terraform_plan_kms.statement[0].resources) == toset([
         "arn:${data.aws_partition.current.partition}:kms:ap-south-1:${data.aws_caller_identity.current.account_id}:key/*",
       ])
     )
     error_message = "The Plan KMS policy must grant only DescribeKey, GetKeyPolicy, and GetKeyRotationStatus on project-owned keys in the configured account and region."
+  }
+
+  assert {
+    condition = (
+      toset(data.aws_iam_policy_document.terraform_plan_kms.statement[1].actions) ==
+      toset(["kms:ListAliases"]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_kms.statement[1].resources) ==
+      toset(["*"])
+    )
+    error_message = "KMS ListAliases must use a separate wildcard-resource statement."
   }
 
   assert {
@@ -659,12 +657,8 @@ run "terraform_plan_read_policy_contract" {
     )
     error_message = "The Plan KMS policy must require both the project and development environment resource tags."
   }
-
   assert {
     condition = (
-      aws_iam_role_policy.terraform_plan_ecs.role == aws_iam_role.terraform_plan.id &&
-      aws_iam_role_policy.terraform_plan_ecs.name == "CloudSec-Terraform-Plan-ECS" &&
-      aws_iam_role_policy.terraform_plan_ecs.policy == data.aws_iam_policy_document.terraform_plan_ecs.json &&
       toset(data.aws_iam_policy_document.terraform_plan_ecs.statement[0].actions) ==
       toset(["ecs:DescribeClusters"]) &&
       toset(data.aws_iam_policy_document.terraform_plan_ecs.statement[0].resources) ==
@@ -672,33 +666,77 @@ run "terraform_plan_read_policy_contract" {
         "arn:${data.aws_partition.current.partition}:ecs:ap-south-1:${data.aws_caller_identity.current.account_id}:cluster/cloudsec-application-cluster",
       ])
     )
-    error_message = "The Plan ECS policy must grant only DescribeClusters on the application cluster and attach to the Terraform Plan role."
+    error_message = "The Plan ECS policy must grant only DescribeClusters on the application cluster."
   }
-
   assert {
     condition = (
-      aws_iam_role_policy.terraform_plan_sqs.role == aws_iam_role.terraform_plan.id &&
-      aws_iam_role_policy.terraform_plan_sqs.name == "CloudSec-Terraform-Plan-SQS" &&
-      aws_iam_role_policy.terraform_plan_sqs.policy == data.aws_iam_policy_document.terraform_plan_sqs.json &&
       toset(data.aws_iam_policy_document.terraform_plan_sqs.statement[0].actions) ==
       toset(["sqs:GetQueueAttributes"]) &&
       toset(data.aws_iam_policy_document.terraform_plan_sqs.statement[0].resources) ==
       toset([
         "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-scheduler-failures",
         "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-sync-failures",
+      ]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_sqs.statement[1].actions) ==
+      toset(["sqs:ListQueueTags"]) &&
+      length(data.aws_iam_policy_document.terraform_plan_sqs.statement[1].resources) == 10 &&
+      toset(data.aws_iam_policy_document.terraform_plan_sqs.statement[1].resources) ==
+      toset([
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-document-cleanup-lambda-failures",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-document-cleanup-scheduler-dlq",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-document-expiry-lambda-failures",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-document-expiry-scheduler-dlq",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-document-finalization-lambda-failures",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-document-finalization-scheduler-dlq",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-document-version-hygiene-lambda-failures",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-document-version-hygiene-scheduler-dlq",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-scheduler-failures",
+        "arn:${data.aws_partition.current.partition}:sqs:ap-south-1:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-sync-failures",
       ])
     )
-    error_message = "The Plan SQS policy must grant only GetQueueAttributes on the two JWKS failure queues and attach to the Terraform Plan role."
+    error_message = "The Plan SQS policy must grant GetQueueAttributes only on the two JWKS queues and ListQueueTags on the ten approved project queues."
+  }
+  assert {
+    condition = (
+      toset(data.aws_iam_policy_document.terraform_plan_cognito.statement[0].actions) ==
+      toset(["cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig"]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_cognito.statement[0].resources) ==
+      toset(["arn:aws:cognito-idp:ap-south-1:117088935455:userpool/ap-south-1_eynQPsZjE"])
+    )
+    error_message = "The Plan Cognito policy must grant only DescribeUserPool on the application user pool."
+  }
+  assert {
+    condition = (
+      toset(data.aws_iam_policy_document.terraform_plan_ecr.statement[0].actions) ==
+      toset(["ecr:DescribeRepositories", "ecr:ListTagsForResource"]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_ecr.statement[0].resources) ==
+      toset(["arn:${data.aws_partition.current.partition}:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/cloudsec-document-api"])
+    )
+    error_message = "The Plan ECR policy must grant only DescribeRepositories on the document API repository."
   }
 
   assert {
     condition = (
-      aws_iam_role_policy.terraform_plan_signer.role == aws_iam_role.terraform_plan.id &&
-      aws_iam_role_policy.terraform_plan_signer.name == "CloudSec-Terraform-Plan-Signer" &&
-      aws_iam_role_policy.terraform_plan_signer.policy == data.aws_iam_policy_document.terraform_plan_signer.json
+      toset(data.aws_iam_policy_document.terraform_plan_dynamodb.statement[0].actions) ==
+      toset(["dynamodb:DescribeTable"]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_dynamodb.statement[0].resources) ==
+      toset([
+        "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-audit-events-dev",
+        "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-submissions-dev",
+        "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-tenant-memberships-dev",
+        "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-tenants-dev",
+        "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-invitations-dev",
+      ]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_secretsmanager.statement[0].actions) ==
+      toset(["secretsmanager:DescribeSecret"]) &&
+      toset(data.aws_iam_policy_document.terraform_plan_secretsmanager.statement[0].resources) ==
+      toset([
+        "arn:${data.aws_partition.current.partition}:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:cloudsec/ecs/backend-tls-7samIF"
+      ])
     )
-    error_message = "The scoped Signer read policy must be attached to the Terraform Plan role."
+    error_message = "DynamoDB and Secrets Manager Plan permissions must remain restricted to the five approved tables and exact ECS TLS secret."
   }
+
 
   assert {
     condition = (
@@ -1332,4 +1370,91 @@ run "iam_governance_role_separation" {
     ])
     error_message = "Every generated IAM governance managed policy must remain within the 6144-character limit."
   }
+}
+
+
+run "terraform_plan_managed_policy_migration_contract" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_iam_policy.terraform_plan_compute.policy == jsonencode({
+        Version = "2012-10-17"
+        Statement = concat(
+          jsondecode(data.aws_iam_policy_document.terraform_plan_apigateway.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_elbv2.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_autoscaling.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_ssm.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_ec2.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_ecs.json).Statement
+        )
+      }) &&
+      aws_iam_policy.terraform_plan_observability.policy == jsonencode({
+        Version = "2012-10-17"
+        Statement = concat(
+          jsondecode(data.aws_iam_policy_document.terraform_plan_cloudwatch_delivery.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_cloudtrail.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_cloudwatch.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_sns.json).Statement
+        )
+      }) &&
+      aws_iam_policy.terraform_plan_application.policy == jsonencode({
+        Version = "2012-10-17"
+        Statement = concat(
+          jsondecode(data.aws_iam_policy_document.terraform_plan_kms.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_signer.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_sqs.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_cognito.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_ecr.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_dynamodb.json).Statement,
+          jsondecode(data.aws_iam_policy_document.terraform_plan_secretsmanager.json).Statement
+        )
+      }) &&
+      aws_iam_policy.terraform_plan_storage.policy == data.aws_iam_policy_document.terraform_plan_s3.json &&
+      aws_iam_policy.terraform_plan_state_managed.policy == data.aws_iam_policy_document.terraform_plan_state.json
+    )
+    error_message = "The five managed Plan policies must preserve their exact source policy statements."
+  }
+
+  assert {
+    condition = (
+      aws_iam_policy.terraform_plan_compute.name == "CloudSec-Terraform-Plan-Compute" &&
+      aws_iam_policy.terraform_plan_observability.name == "CloudSec-Terraform-Plan-Observability" &&
+      aws_iam_policy.terraform_plan_application.name == "CloudSec-Terraform-Plan-Application" &&
+      aws_iam_policy.terraform_plan_storage.name == "CloudSec-Terraform-Plan-Storage" &&
+      aws_iam_policy.terraform_plan_state_managed.name == "CloudSec-Terraform-Plan-State"
+    )
+    error_message = "The five managed Plan policies must retain their approved names."
+  }
+
+  assert {
+    condition = (
+      aws_iam_role_policy_attachment.terraform_plan_compute.role == aws_iam_role.terraform_plan.name &&
+      aws_iam_role_policy_attachment.terraform_plan_compute.policy_arn == aws_iam_policy.terraform_plan_compute.arn &&
+      aws_iam_role_policy_attachment.terraform_plan_observability.role == aws_iam_role.terraform_plan.name &&
+      aws_iam_role_policy_attachment.terraform_plan_observability.policy_arn == aws_iam_policy.terraform_plan_observability.arn &&
+      aws_iam_role_policy_attachment.terraform_plan_application.role == aws_iam_role.terraform_plan.name &&
+      aws_iam_role_policy_attachment.terraform_plan_application.policy_arn == aws_iam_policy.terraform_plan_application.arn &&
+      aws_iam_role_policy_attachment.terraform_plan_storage.role == aws_iam_role.terraform_plan.name &&
+      aws_iam_role_policy_attachment.terraform_plan_storage.policy_arn == aws_iam_policy.terraform_plan_storage.arn &&
+      aws_iam_role_policy_attachment.terraform_plan_state_managed.role == aws_iam_role.terraform_plan.name &&
+      aws_iam_role_policy_attachment.terraform_plan_state_managed.policy_arn == aws_iam_policy.terraform_plan_state_managed.arn
+    )
+    error_message = "All five managed policies must attach to the Terraform Plan role."
+  }
+
+  assert {
+    condition = alltrue([
+      for policy in [
+        aws_iam_policy.terraform_plan_compute,
+        aws_iam_policy.terraform_plan_observability,
+        aws_iam_policy.terraform_plan_application,
+        aws_iam_policy.terraform_plan_storage,
+        aws_iam_policy.terraform_plan_state_managed,
+      ] :
+      length(policy.policy) <= 6144
+    ])
+    error_message = "Every managed Plan policy must remain within the 6144-character IAM policy limit."
+  }
+
 }

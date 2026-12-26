@@ -212,6 +212,7 @@ jobs:
           COGNITO_DOMAIN_PREFIX: ${{ inputs.cognito_domain_prefix }}
           SECURITY_ALERT_EMAIL: ${{ vars.SECURITY_ALERT_EMAIL }}
           FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN }}
+          ALB_CERTIFICATE_ARN: ${{ vars.ALB_CERTIFICATE_ARN }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
         run: |
           set -euo pipefail
@@ -300,7 +301,15 @@ jobs:
           fi
 
           if [[ "$ROOT" == workloads ]]; then
-            VAR_ARGS+=("-var=api_gateway_cors_origin=$FRONTEND_ORIGIN")
+            test -n "$ALB_CERTIFICATE_ARN" &&
+              [[ "$ALB_CERTIFICATE_ARN" =~ ^arn:aws:acm:ap-south-1:117088935455:certificate/[0-9a-f-]+$ ]] || {
+              echo "::error::A valid ALB_CERTIFICATE_ARN is required for workloads."
+              exit 1
+            }
+            VAR_ARGS+=(
+              "-var=api_gateway_cors_origin=$FRONTEND_ORIGIN"
+              "-var=alb_certificate_arn=$ALB_CERTIFICATE_ARN"
+            )
           fi
 
           if [[ "$ROOT" == foundation ]]; then

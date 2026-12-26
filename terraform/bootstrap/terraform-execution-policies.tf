@@ -224,14 +224,6 @@ resource "aws_iam_policy" "terraform_apply_boundary" {
   }
 }
 
-resource "aws_iam_role_policy" "terraform_plan_state" {
-  name   = "CloudSec-Terraform-Plan-StateAccess"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_state.json
-}
-
-
-
 # Terraform apply may pass only the explicitly approved application roles
 # to the AWS services that consume them.
 
@@ -309,12 +301,6 @@ data "aws_iam_policy_document" "terraform_plan_apigateway" {
 }
 
 
-resource "aws_iam_role_policy" "terraform_plan_apigateway" {
-  name   = "CloudSec-Terraform-Plan-APIGateway"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_apigateway.json
-}
-
 # ELBv2 permissions are separated from API Gateway permissions so the
 # Terraform Plan role receives read-only access and Apply receives only
 # the operations required by the canonical dev ALB configuration.
@@ -341,14 +327,6 @@ data "aws_iam_policy_document" "terraform_plan_elbv2" {
     }
   }
 }
-
-
-resource "aws_iam_role_policy" "terraform_plan_elbv2" {
-  name   = "CloudSec-Terraform-Plan-ELBv2"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_elbv2.json
-}
-
 
 
 # Terraform execution permissions for the application Auto Scaling group.
@@ -384,21 +362,6 @@ data "aws_iam_policy_document" "terraform_plan_ssm" {
 }
 
 
-resource "aws_iam_role_policy" "terraform_plan_autoscaling" {
-  name   = "CloudSec-Terraform-Plan-AutoScaling"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_autoscaling.json
-}
-
-
-resource "aws_iam_role_policy" "terraform_plan_ssm" {
-  name   = "CloudSec-Terraform-Plan-SSM"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_ssm.json
-}
-
-
-
 # EC2 read-only permissions required for Terraform Plan and refresh.
 data "aws_iam_policy_document" "terraform_plan_ec2" {
   #checkov:skip=CKV_AWS_356:EC2 Describe APIs used for read-only Terraform refresh require wildcard resource scope.
@@ -432,13 +395,6 @@ data "aws_iam_policy_document" "terraform_plan_ec2" {
       values   = [var.aws_region]
     }
   }
-}
-
-
-resource "aws_iam_role_policy" "terraform_plan_ec2" {
-  name   = "CloudSec-Terraform-Plan-EC2"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_ec2.json
 }
 
 
@@ -500,15 +456,6 @@ data "aws_iam_policy_document" "terraform_plan_cloudwatch_delivery" {
 # ==========================================
 # TERRAFORM APPLY - CLOUDFRONT LOG DELIVERY V2
 # ==========================================
-
-
-
-
-resource "aws_iam_role_policy" "terraform_plan_cloudwatch_delivery" {
-  name   = "CloudSec-Terraform-Plan-CloudWatchDelivery"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_cloudwatch_delivery.json
-}
 
 
 
@@ -662,33 +609,14 @@ data "aws_iam_policy_document" "terraform_plan_sns" {
 # INLINE POLICY ATTACHMENTS
 # ==========================================
 
-resource "aws_iam_role_policy" "terraform_plan_cloudtrail" {
-  name   = "CloudSec-Terraform-Plan-CloudTrail"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_cloudtrail.json
-}
-
-
-resource "aws_iam_role_policy" "terraform_plan_cloudwatch" {
-  name   = "CloudSec-Terraform-Plan-CloudWatch"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_cloudwatch.json
-}
-
-
-resource "aws_iam_role_policy" "terraform_plan_sns" {
-  name   = "CloudSec-Terraform-Plan-SNS"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_sns.json
-}
-
-
 data "aws_iam_policy_document" "terraform_plan_s3" {
   statement {
     sid    = "ReadProjectFoundationBucketConfiguration"
     effect = "Allow"
 
     actions = [
+      "s3:ListBucket",
+      "s3:GetBucketLocation",
       "s3:GetLifecycleConfiguration",
       "s3:GetBucketOwnershipControls",
       "s3:GetBucketPublicAccessBlock",
@@ -717,12 +645,6 @@ data "aws_iam_policy_document" "terraform_plan_s3" {
   }
 }
 
-resource "aws_iam_role_policy" "terraform_plan_s3" {
-  name   = "CloudSec-Terraform-Plan-S3"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_s3.json
-}
-
 data "aws_iam_policy_document" "terraform_plan_kms" {
   statement {
     sid    = "ReadProjectKMSKeyConfiguration"
@@ -731,6 +653,7 @@ data "aws_iam_policy_document" "terraform_plan_kms" {
       "kms:DescribeKey",
       "kms:GetKeyPolicy",
       "kms:GetKeyRotationStatus",
+      "kms:ListResourceTags",
     ]
     resources = [
       "arn:${data.aws_partition.current.partition}:kms:ap-south-1:${data.aws_caller_identity.current.account_id}:key/*",
@@ -748,14 +671,14 @@ data "aws_iam_policy_document" "terraform_plan_kms" {
       values   = ["dev"]
     }
   }
-}
 
-resource "aws_iam_role_policy" "terraform_plan_kms" {
-  name   = "CloudSec-Terraform-Plan-KMS"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_kms.json
+  statement {
+    sid       = "ListKMSAliases"
+    effect    = "Allow"
+    actions   = ["kms:ListAliases"]
+    resources = ["*"]
+  }
 }
-
 
 data "aws_iam_policy_document" "terraform_plan_signer" {
   statement {
@@ -781,13 +704,6 @@ data "aws_iam_policy_document" "terraform_plan_signer" {
   }
 }
 
-resource "aws_iam_role_policy" "terraform_plan_signer" {
-  name   = "CloudSec-Terraform-Plan-Signer"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_signer.json
-}
-
-
 # Read-only ECS access required for Terraform Plan refresh.
 data "aws_iam_policy_document" "terraform_plan_ecs" {
   statement {
@@ -798,12 +714,6 @@ data "aws_iam_policy_document" "terraform_plan_ecs" {
       "arn:${data.aws_partition.current.partition}:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cluster/cloudsec-application-cluster",
     ]
   }
-}
-
-resource "aws_iam_role_policy" "terraform_plan_ecs" {
-  name   = "CloudSec-Terraform-Plan-ECS"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_ecs.json
 }
 
 # Read-only SQS access required for Terraform Plan refresh.
@@ -817,10 +727,189 @@ data "aws_iam_policy_document" "terraform_plan_sqs" {
       "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-sync-failures",
     ]
   }
+
+  statement {
+    sid     = "ReadProjectQueueTags"
+    effect  = "Allow"
+    actions = ["sqs:ListQueueTags"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-cleanup-lambda-failures",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-cleanup-scheduler-dlq",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-expiry-lambda-failures",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-expiry-scheduler-dlq",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-finalization-lambda-failures",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-finalization-scheduler-dlq",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-version-hygiene-lambda-failures",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-document-version-hygiene-scheduler-dlq",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-scheduler-failures",
+      "arn:${data.aws_partition.current.partition}:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cloudsec-jwks-sync-failures",
+    ]
+  }
 }
 
-resource "aws_iam_role_policy" "terraform_plan_sqs" {
-  name   = "CloudSec-Terraform-Plan-SQS"
-  role   = aws_iam_role.terraform_plan.id
-  policy = data.aws_iam_policy_document.terraform_plan_sqs.json
+# Read-only Cognito access required for Terraform Plan refresh.
+data "aws_iam_policy_document" "terraform_plan_cognito" {
+  statement {
+    sid       = "DescribeApplicationUserPool"
+    effect    = "Allow"
+    actions   = ["cognito-idp:DescribeUserPool", "cognito-idp:GetUserPoolMfaConfig"]
+    resources = ["arn:aws:cognito-idp:ap-south-1:117088935455:userpool/ap-south-1_eynQPsZjE"]
+  }
+}
+
+# Read-only ECR access required for Terraform Plan refresh.
+data "aws_iam_policy_document" "terraform_plan_ecr" {
+  statement {
+    sid       = "DescribeDocumentAPIRepository"
+    effect    = "Allow"
+    actions   = ["ecr:DescribeRepositories", "ecr:ListTagsForResource"]
+    resources = ["arn:${data.aws_partition.current.partition}:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/cloudsec-document-api"]
+  }
+}
+
+# Read-only DynamoDB access required for Terraform Plan refresh.
+data "aws_iam_policy_document" "terraform_plan_dynamodb" {
+  statement {
+    sid     = "DescribeProjectApplicationTables"
+    effect  = "Allow"
+    actions = ["dynamodb:DescribeTable"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-audit-events-dev",
+      "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-submissions-dev",
+      "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-tenant-memberships-dev",
+      "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-tenants-dev",
+      "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/cloudsec-invitations-dev",
+    ]
+  }
+}
+
+# Read-only Secrets Manager access required for Terraform Plan refresh.
+data "aws_iam_policy_document" "terraform_plan_secretsmanager" {
+  statement {
+    sid       = "DescribeApplicationTLSSecret"
+    effect    = "Allow"
+    actions   = ["secretsmanager:DescribeSecret"]
+    resources = ["arn:${data.aws_partition.current.partition}:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:cloudsec/ecs/backend-tls-7samIF"]
+  }
+}
+
+# Customer-managed policies attached to the Terraform Plan executor.
+
+resource "aws_iam_policy" "terraform_plan_compute" {
+  name        = "CloudSec-Terraform-Plan-Compute"
+  description = "Read-only compute and API discovery for Terraform planning."
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      jsondecode(data.aws_iam_policy_document.terraform_plan_apigateway.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_elbv2.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_autoscaling.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_ssm.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_ec2.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_ecs.json).Statement
+    )
+  })
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_iam_policy" "terraform_plan_observability" {
+  name        = "CloudSec-Terraform-Plan-Observability"
+  description = "Read-only observability, logging, CloudTrail and notification discovery."
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      jsondecode(data.aws_iam_policy_document.terraform_plan_cloudwatch_delivery.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_cloudtrail.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_cloudwatch.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_sns.json).Statement
+    )
+  })
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_iam_policy" "terraform_plan_application" {
+  name        = "CloudSec-Terraform-Plan-Application"
+  description = "Read-only application, encryption, signing and queue discovery."
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      jsondecode(data.aws_iam_policy_document.terraform_plan_kms.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_signer.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_sqs.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_cognito.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_ecr.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_dynamodb.json).Statement,
+      jsondecode(data.aws_iam_policy_document.terraform_plan_secretsmanager.json).Statement
+    )
+  })
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_iam_policy" "terraform_plan_storage" {
+  name        = "CloudSec-Terraform-Plan-Storage"
+  description = "Read-only discovery of approved project storage configuration."
+
+  policy = data.aws_iam_policy_document.terraform_plan_s3.json
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_iam_policy" "terraform_plan_state_managed" {
+  name        = "CloudSec-Terraform-Plan-State"
+  description = "Scoped Terraform state, lockfile and deployment attestation access."
+
+  policy = data.aws_iam_policy_document.terraform_plan_state.json
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_plan_compute" {
+  role       = aws_iam_role.terraform_plan.name
+  policy_arn = aws_iam_policy.terraform_plan_compute.arn
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_plan_observability" {
+  role       = aws_iam_role.terraform_plan.name
+  policy_arn = aws_iam_policy.terraform_plan_observability.arn
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_plan_application" {
+  role       = aws_iam_role.terraform_plan.name
+  policy_arn = aws_iam_policy.terraform_plan_application.arn
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_plan_storage" {
+  role       = aws_iam_role.terraform_plan.name
+  policy_arn = aws_iam_policy.terraform_plan_storage.arn
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_plan_state_managed" {
+  role       = aws_iam_role.terraform_plan.name
+  policy_arn = aws_iam_policy.terraform_plan_state_managed.arn
 }
