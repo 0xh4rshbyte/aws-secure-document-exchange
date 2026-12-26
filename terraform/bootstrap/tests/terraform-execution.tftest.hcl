@@ -210,6 +210,21 @@ run "terraform_state_policy_scope_contract" {
 
   assert {
     condition = (
+      toset(local.terraform_deployment_attestation_listing_prefixes) == toset([
+        "deployment-attestations/dev/foundation/*",
+        "deployment-attestations/dev/boundary-administration/*",
+        "deployment-attestations/dev/oidc-administration/*",
+        "deployment-attestations/dev/iam-governance/*",
+        "deployment-attestations/dev/workloads/*",
+      ]) &&
+      length(local.terraform_deployment_attestation_listing_prefixes) == 5 &&
+      length(toset(local.terraform_deployment_attestation_listing_prefixes)) == 5
+    )
+    error_message = "Attestation listing prefixes must cover exactly the five independent development roots."
+  }
+
+  assert {
+    condition = (
       length(local.terraform_state_object_arns) == 5 &&
       alltrue([
         for key in values(local.terraform_state_keys) :
@@ -275,12 +290,31 @@ run "terraform_deployment_attestation_policy_contract" {
     values = {
       json = jsonencode({
         Version = "2012-10-17"
-        Statement = [{
-          Sid      = "AllowDeploymentAttestationRead"
-          Effect   = "Allow"
-          Action   = ["s3:GetObject"]
-          Resource = ["arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/*"]
-        }]
+        Statement = [
+          {
+            Sid      = "AllowDeploymentAttestationRead"
+            Effect   = "Allow"
+            Action   = ["s3:GetObject"]
+            Resource = ["arn:aws:s3:::cloudsec-tfstate-117088935455-test/deployment-attestations/dev/*"]
+          },
+          {
+            Sid      = "AllowDeploymentAttestationPrefixListing"
+            Effect   = "Allow"
+            Action   = ["s3:ListBucket"]
+            Resource = ["arn:aws:s3:::cloudsec-tfstate-117088935455-test"]
+            Condition = {
+              StringLike = {
+                "s3:prefix" = [
+                  "deployment-attestations/dev/foundation/*",
+                  "deployment-attestations/dev/boundary-administration/*",
+                  "deployment-attestations/dev/oidc-administration/*",
+                  "deployment-attestations/dev/iam-governance/*",
+                  "deployment-attestations/dev/workloads/*",
+                ]
+              }
+            }
+          },
+        ]
       })
     }
   }
@@ -440,6 +474,44 @@ run "terraform_deployment_attestation_policy_contract" {
       )) == toset(local.terraform_deployment_attestation_object_arns)
     )
     error_message = "The plan identity policy must grant only GetObject on the attestation prefix."
+  }
+
+  assert {
+    condition = (
+      one([
+        for statement in jsondecode(data.aws_iam_policy_document.terraform_plan_state.json).Statement :
+        statement if statement.Sid == "AllowDeploymentAttestationPrefixListing"
+      ]).Effect == "Allow" &&
+      toset(try(
+        tolist(one([
+          for statement in jsondecode(data.aws_iam_policy_document.terraform_plan_state.json).Statement :
+          statement if statement.Sid == "AllowDeploymentAttestationPrefixListing"
+        ]).Action),
+        [one([
+          for statement in jsondecode(data.aws_iam_policy_document.terraform_plan_state.json).Statement :
+          statement if statement.Sid == "AllowDeploymentAttestationPrefixListing"
+        ]).Action]
+      )) == toset(["s3:ListBucket"]) &&
+      toset(try(
+        tolist(one([
+          for statement in jsondecode(data.aws_iam_policy_document.terraform_plan_state.json).Statement :
+          statement if statement.Sid == "AllowDeploymentAttestationPrefixListing"
+        ]).Resource),
+        [one([
+          for statement in jsondecode(data.aws_iam_policy_document.terraform_plan_state.json).Statement :
+          statement if statement.Sid == "AllowDeploymentAttestationPrefixListing"
+        ]).Resource]
+      )) == toset([aws_s3_bucket.terraform_state.arn]) &&
+      jsonencode(one([
+        for statement in jsondecode(data.aws_iam_policy_document.terraform_plan_state.json).Statement :
+        statement if statement.Sid == "AllowDeploymentAttestationPrefixListing"
+      ]).Condition) == jsonencode({
+        StringLike = {
+          "s3:prefix" = local.terraform_deployment_attestation_listing_prefixes
+        }
+      })
+    )
+    error_message = "Plan attestation listing must grant only ListBucket on the state bucket with exact root-prefix restrictions."
   }
 
   assert {

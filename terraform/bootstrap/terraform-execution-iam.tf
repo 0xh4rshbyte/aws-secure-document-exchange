@@ -22,6 +22,16 @@ locals {
     "${aws_s3_bucket.terraform_state.arn}/deployment-attestations/dev/*"
   ]
 
+  terraform_deployment_attestation_listing_prefixes = [
+    for root in [
+      "foundation",
+      "boundary-administration",
+      "oidc-administration",
+      "iam-governance",
+      "workloads",
+    ] : "deployment-attestations/dev/${root}/*"
+  ]
+
   terraform_state_lock_keys = [
     for key in values(local.terraform_state_keys) : "${key}.tflock"
   ]

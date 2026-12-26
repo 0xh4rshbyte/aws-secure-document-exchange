@@ -192,6 +192,19 @@ data "aws_iam_policy_document" "terraform_plan_state" {
     resources = local.terraform_state_lockfile_arns
   }
   statement {
+    sid       = "AllowDeploymentAttestationPrefixListing"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.terraform_state.arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = local.terraform_deployment_attestation_listing_prefixes
+    }
+  }
+
+  statement {
     sid       = "AllowDeploymentAttestationRead"
     effect    = "Allow"
     actions   = ["s3:GetObject"]
