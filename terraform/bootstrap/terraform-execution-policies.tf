@@ -75,6 +75,33 @@ data "aws_iam_policy_document" "terraform_plan_boundary" {
   }
 }
 
+data "aws_iam_policy_document" "terraform_plan_iam_read" {
+  statement {
+    sid     = "ReadProjectBoundaryPolicies"
+    effect  = "Allow"
+    actions = ["iam:GetPolicy", "iam:GetPolicyVersion"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Boundary-*",
+    ]
+  }
+
+  statement {
+    sid       = "ListAccountOIDCProviders"
+    effect    = "Allow"
+    actions   = ["iam:ListOpenIDConnectProviders"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid     = "ReadGitHubOIDCProvider"
+    effect  = "Allow"
+    actions = ["iam:GetOpenIDConnectProvider"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/token.actions.githubusercontent.com",
+    ]
+  }
+}
+
 data "aws_iam_policy_document" "terraform_apply_boundary" {
   #checkov:skip=CKV_AWS_107:Permissions boundary ceiling does not independently grant credential access.
   #checkov:skip=CKV_AWS_110:Broad Allow is limited by identity policies and explicit privilege-escalation denies.
@@ -916,6 +943,19 @@ resource "aws_iam_policy" "terraform_plan_storage" {
   }
 }
 
+resource "aws_iam_policy" "terraform_plan_iam_read" {
+  name        = "CloudSec-Terraform-Plan-IAM-Read"
+  description = "Read-only discovery of project boundary policies and account OIDC providers."
+
+  policy = data.aws_iam_policy_document.terraform_plan_iam_read.json
+
+  tags = {
+    Project     = "AWS-Secure-Infrastructure"
+    Environment = "bootstrap"
+    ManagedBy   = "Terraform"
+  }
+}
+
 resource "aws_iam_policy" "terraform_plan_state_managed" {
   name        = "CloudSec-Terraform-Plan-State"
   description = "Scoped Terraform state, lockfile and deployment attestation access."
@@ -947,6 +987,11 @@ resource "aws_iam_role_policy_attachment" "terraform_plan_application" {
 resource "aws_iam_role_policy_attachment" "terraform_plan_storage" {
   role       = aws_iam_role.terraform_plan.name
   policy_arn = aws_iam_policy.terraform_plan_storage.arn
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_plan_iam_read" {
+  role       = aws_iam_role.terraform_plan.name
+  policy_arn = aws_iam_policy.terraform_plan_iam_read.arn
 }
 
 resource "aws_iam_role_policy_attachment" "terraform_plan_state_managed" {

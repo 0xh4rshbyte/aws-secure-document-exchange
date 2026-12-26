@@ -505,7 +505,7 @@ run "terraform_deployment_attestation_policy_contract" {
       jsonencode(one([
         for statement in jsondecode(data.aws_iam_policy_document.terraform_plan_state.json).Statement :
         statement if statement.Sid == "AllowDeploymentAttestationPrefixListing"
-      ]).Condition) == jsonencode({
+        ]).Condition) == jsonencode({
         StringLike = {
           "s3:prefix" = local.terraform_deployment_attestation_listing_prefixes
         }
@@ -1558,4 +1558,91 @@ run "terraform_plan_managed_policy_migration_contract" {
     error_message = "Every managed Plan policy must remain within the 6144-character IAM policy limit."
   }
 
+}
+
+run "terraform_plan_iam_read_policy_contract" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_iam_policy.terraform_plan_iam_read.name ==
+      "CloudSec-Terraform-Plan-IAM-Read" &&
+      aws_iam_role_policy_attachment.terraform_plan_iam_read.role ==
+      aws_iam_role.terraform_plan.name &&
+      aws_iam_role_policy_attachment.terraform_plan_iam_read.policy_arn ==
+      aws_iam_policy.terraform_plan_iam_read.arn
+    )
+    error_message = "The dedicated IAM read policy must attach to the Terraform Plan executor."
+  }
+
+  assert {
+    condition = (
+      aws_iam_policy.terraform_plan_iam_read.policy ==
+      data.aws_iam_policy_document.terraform_plan_iam_read.json &&
+      toset(flatten([
+        for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
+        statement.actions
+        ])) == toset([
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListOpenIDConnectProviders",
+        "iam:GetOpenIDConnectProvider",
+      ])
+    )
+    error_message = "The Plan IAM read policy must contain exactly the four required read actions."
+  }
+
+  assert {
+    condition = (
+      one([
+        for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
+        statement if statement.sid == "ReadProjectBoundaryPolicies"
+      ]).effect == "Allow" &&
+      toset(one([
+        for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
+        statement if statement.sid == "ReadProjectBoundaryPolicies"
+      ]).actions) == toset(["iam:GetPolicy", "iam:GetPolicyVersion"]) &&
+      toset(one([
+        for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
+        statement if statement.sid == "ReadProjectBoundaryPolicies"
+        ]).resources) == toset([
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/CloudSec-Boundary-*"
+      ])
+    )
+    error_message = "GetPolicy must be restricted to project boundary managed policies."
+  }
+
+  assert {
+    condition = (
+      one([
+        for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
+        statement if statement.sid == "ListAccountOIDCProviders"
+      ]).effect == "Allow" &&
+      toset(one([
+        for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
+        statement if statement.sid == "ListAccountOIDCProviders"
+      ]).resources) == toset(["*"])
+    )
+    error_message = "OIDC provider listing must use its required wildcard resource scope."
+  }
+
+  assert {
+    condition = (
+      one([
+        for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
+        statement if statement.sid == "ReadGitHubOIDCProvider"
+      ]).effect == "Allow" &&
+      toset(one([
+        for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
+        statement if statement.sid == "ReadGitHubOIDCProvider"
+      ]).actions) == toset(["iam:GetOpenIDConnectProvider"]) &&
+      toset(one([
+        for statement in data.aws_iam_policy_document.terraform_plan_iam_read.statement :
+        statement if statement.sid == "ReadGitHubOIDCProvider"
+        ]).resources) == toset([
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/token.actions.githubusercontent.com"
+      ])
+    )
+    error_message = "GitHub OIDC provider reads must be restricted to the configured provider."
+  }
 }
