@@ -31,6 +31,7 @@ MANAGED_POLICY_FILE = (
 MANAGED_POLICY_FRAGMENTS = {
     "terraform_apply_state": ["terraform_apply_managed_state"],
     "terraform_apply_pass_role": ["terraform_apply_managed_pass_role"],
+    "terraform_apply_ecs": ["terraform_apply_managed_ecs"],
     "terraform_apply_apigateway": [
         "terraform_apply_managed_apigateway_part_1",
         "terraform_apply_managed_apigateway_part_2",
@@ -709,20 +710,20 @@ def test_apply_managed_policy_split_preserves_all_original_statements():
         if name.startswith("terraform_apply_managed_")
     }
 
-    assert len(generated_apply) == 20
+    assert len(generated_apply) == 21
 
     statements = [
         statement
         for document in generated_apply.values()
         for statement in document.get("statement", [])
     ]
-    assert len(statements) == 165
+    assert len(statements) == 170
 
     sids = [
         sid for statement in statements for sid in _flatten(statement.get("sid", []))
     ]
-    assert len(sids) == 165
-    assert len(set(sids)) == 165
+    assert len(sids) == 170
+    assert len(set(sids)) == 170
 
 
 def test_general_apply_boundary_policy_version_permissions_are_scoped():
@@ -775,7 +776,7 @@ def test_apply_managed_policy_resources_reference_matching_documents():
     expected_documents = {
         name for name in documents if name.startswith("terraform_apply_managed_")
     }
-    assert len(expected_documents) == 20
+    assert len(expected_documents) == 21
 
     expected_static_policies = expected_documents - {
         "terraform_apply_managed_iam_governance"
@@ -818,7 +819,7 @@ def test_apply_managed_policy_attachments_target_correct_role_and_policy():
         name for name in policies if name.startswith("terraform_apply_managed_")
     }
 
-    assert len(expected_names) == 19
+    assert len(expected_names) == 20
     assert set(attachments) == expected_names
 
     for name in sorted(expected_names):
@@ -1603,3 +1604,73 @@ def test_terraform_plan_iam_read_can_inspect_frontend_deployment_role_policy():
     assert _flatten(statement.get("resources", [])) == [
         "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-GitHubFrontendDeployRole"
     ]
+
+
+def test_apply_ecs_policy_is_scoped_to_the_document_exchange_workload():
+    policy = _load_policy("terraform_apply_ecs")
+
+    register = _statement(
+        policy, "RegisterCloudSecDocumentTaskDefinition"
+    )
+    assert _flatten(register.get("actions", [])) == [
+        "ecs:RegisterTaskDefinition"
+    ]
+    assert any(
+        resource.endswith(":task-definition/cloudsec-document-api:*")
+        for resource in _flatten(register.get("resources", []))
+    )
+
+    tag = _statement(
+        policy, "TagCloudSecDocumentTaskDefinitionOnRegistration"
+    )
+    assert _flatten(tag.get("actions", [])) == ["ecs:TagResource"]
+    assert any(
+        resource.endswith(":task-definition/cloudsec-document-api:*")
+        for resource in _flatten(tag.get("resources", []))
+    )
+
+    conditions = tag.get("condition", [])
+    assert len(conditions) == 1
+    assert _flatten(conditions[0].get("test", [])) == ["StringEquals"]
+    assert _flatten(conditions[0].get("variable", [])) == [
+        "ecs:CreateAction"
+    ]
+    assert _flatten(conditions[0].get("values", [])) == [
+        "RegisterTaskDefinition"
+    ]
+
+    describe = _statement(policy, "DescribeTaskDefinitions")
+    assert _flatten(describe.get("actions", [])) == [
+        "ecs:DescribeTaskDefinition"
+    ]
+    assert _flatten(describe.get("resources", [])) == ["*"]
+
+    service = _statement(policy, "ManageCloudSecDocumentService")
+    assert set(_flatten(service.get("actions", []))) == {
+        "ecs:DescribeServices",
+        "ecs:UpdateService",
+    }
+    assert all(
+        "service/cloudsec-application-cluster/cloudsec-document-api"
+        in resource
+        for resource in _flatten(service.get("resources", []))
+    )
+
+    service_tags = _statement(policy, "TagCloudSecDocumentService")
+    assert set(_flatten(service_tags.get("actions", []))) == {
+        "ecs:TagResource",
+        "ecs:UntagResource",
+    }
+    assert all(
+        resource.endswith(
+            ":service/cloudsec-application-cluster/cloudsec-document-api"
+        )
+        for resource in _flatten(service_tags.get("resources", []))
+    )
+
+    all_actions = {
+        action
+        for statement in policy.get("statement", [])
+        for action in _flatten(statement.get("actions", []))
+    }
+    assert "ecs:*" not in all_actions

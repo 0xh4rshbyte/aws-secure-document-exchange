@@ -459,6 +459,7 @@ jobs:
     environment: terraform-dev-apply
     permissions:
       contents: read
+      actions: read
       id-token: write
 
     steps:
@@ -558,6 +559,57 @@ jobs:
             --commit "$GITHUB_SHA" \
             --run-id "$GITHUB_RUN_ID" \
             --metadata "$TF_ROOT/plan-metadata.json"
+
+      - name: Fetch verified Lambda release manifest
+        if: inputs.root == 'workloads'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAMBDA_SIGNING_ENABLED: ${{ vars.LAMBDA_SIGNING_ENABLED }}
+          LAMBDA_SIGNING_BUCKET: ${{ vars.LAMBDA_SIGNING_BUCKET }}
+          LAMBDA_SIGNING_PROFILE_VERSION_ARN: ${{ vars.LAMBDA_SIGNING_PROFILE_VERSION_ARN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$LAMBDA_SIGNING_ENABLED" != "true" ]]; then
+            echo "::error::Lambda signing must be enabled before the workloads root can be planned."
+            exit 1
+          fi
+
+          test -n "$LAMBDA_SIGNING_BUCKET" || {
+            echo "::error::LAMBDA_SIGNING_BUCKET is missing."
+            exit 1
+          }
+
+          test -n "$LAMBDA_SIGNING_PROFILE_VERSION_ARN" || {
+            echo "::error::LAMBDA_SIGNING_PROFILE_VERSION_ARN is missing."
+            exit 1
+          }
+
+          RUN_ID="$(gh api -X GET \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/lambda-signing.yml/runs" \
+            -f "head_sha=${GITHUB_SHA}" \
+            -f "status=completed" \
+            -F per_page=100 \
+            --jq '.workflow_runs
+              | map(select(
+                  .head_branch == "main" and
+                  .status == "completed" and
+                  .conclusion == "success"
+                ))
+              | sort_by(.run_number, .run_attempt)
+              | last
+              | .id // empty')"
+
+          if [[ -z "$RUN_ID" ]]; then
+            echo "::error::No successful Lambda signing run exists for deployment commit ${GITHUB_SHA}."
+            exit 1
+          fi
+
+          python scripts/fetch_lambda_release_manifest.py \
+            --run-id "$RUN_ID" \
+            --bucket "$LAMBDA_SIGNING_BUCKET" \
+            --profile-version-arn "$LAMBDA_SIGNING_PROFILE_VERSION_ARN"
 
       - name: Apply reviewed saved plan
         run: |

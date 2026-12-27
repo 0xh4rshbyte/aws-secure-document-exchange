@@ -4558,3 +4558,66 @@ resource "aws_iam_role_policy_attachment" "terraform_apply_managed_sns" {
   role       = aws_iam_role.terraform_apply.name
   policy_arn = aws_iam_policy.terraform_apply_managed_sns.arn
 }
+
+
+data "aws_iam_policy_document" "terraform_apply_managed_ecs" {
+  statement {
+    sid     = "RegisterCloudSecDocumentTaskDefinition"
+    effect  = "Allow"
+    actions = ["ecs:RegisterTaskDefinition"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task-definition/cloudsec-document-api:*"
+    ]
+  }
+
+  statement {
+    sid     = "TagCloudSecDocumentTaskDefinitionOnRegistration"
+    effect  = "Allow"
+    actions = ["ecs:TagResource"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task-definition/cloudsec-document-api:*"
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ecs:CreateAction"
+      values   = ["RegisterTaskDefinition"]
+    }
+  }
+
+  statement {
+    sid       = "DescribeTaskDefinitions"
+    effect    = "Allow"
+    actions   = ["ecs:DescribeTaskDefinition"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid     = "ManageCloudSecDocumentService"
+    effect  = "Allow"
+    actions = ["ecs:DescribeServices", "ecs:UpdateService"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:service/cloudsec-application-cluster/cloudsec-document-api"
+    ]
+  }
+
+  statement {
+    sid     = "TagCloudSecDocumentService"
+    effect  = "Allow"
+    actions = ["ecs:TagResource", "ecs:UntagResource"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:service/cloudsec-application-cluster/cloudsec-document-api"
+    ]
+  }
+}
+
+resource "aws_iam_policy" "terraform_apply_managed_ecs" {
+  name        = "CloudSec-Terraform-Apply-ECS"
+  description = "Scoped Terraform apply permissions for the CloudSec document service."
+  policy      = data.aws_iam_policy_document.terraform_apply_managed_ecs.json
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_apply_managed_ecs" {
+  role       = aws_iam_role.terraform_apply.name
+  policy_arn = aws_iam_policy.terraform_apply_managed_ecs.arn
+}

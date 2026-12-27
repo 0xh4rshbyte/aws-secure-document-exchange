@@ -291,3 +291,33 @@ def test_lambda_signing_runs_for_every_main_branch_push():
     assert "paths:" not in push_block
     assert "paths-ignore:" not in push_block
     assert "workflow_dispatch:" in workflow
+
+
+def test_workloads_apply_fetches_verified_lambda_manifest_before_apply():
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    apply_start = workflow.index("\n  apply:")
+    apply = workflow[apply_start:]
+
+    assert (
+        "    permissions:\n"
+        "      contents: read\n"
+        "      actions: read\n"
+        "      id-token: write"
+    ) in apply
+
+    fetch_position = apply.index(
+        "name: Fetch verified Lambda release manifest"
+    )
+    apply_position = apply.index("name: Apply reviewed saved plan")
+    assert fetch_position < apply_position
+
+    fetch_block = apply[fetch_position:apply_position]
+    assert "if: inputs.root == 'workloads'" in fetch_block
+    assert "GH_TOKEN: ${{ github.token }}" in fetch_block
+    assert "head_sha=${GITHUB_SHA}" in fetch_block
+    assert ".head_branch == \"main\"" in fetch_block
+    assert ".conclusion == \"success\"" in fetch_block
+    assert "scripts/fetch_lambda_release_manifest.py" in fetch_block
+    assert '--run-id "$RUN_ID"' in fetch_block
+    assert '--bucket "$LAMBDA_SIGNING_BUCKET"' in fetch_block
+    assert '--profile-version-arn "$LAMBDA_SIGNING_PROFILE_VERSION_ARN"' in fetch_block
