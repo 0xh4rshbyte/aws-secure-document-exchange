@@ -103,6 +103,51 @@ data "aws_iam_policy_document" "terraform_plan_iam_read" {
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/token.actions.githubusercontent.com",
     ]
   }
+
+  statement {
+    sid    = "ReadWorkloadPlanResources"
+    effect = "Allow"
+    actions = [
+      "ecs:DescribeCapacityProviders",
+      "ecs:DescribeServices",
+      "cloudfront:GetCachePolicy",
+      "cloudfront:DescribeFunction",
+      "cloudfront:GetFunction",
+      "cloudfront:GetOriginAccessControl",
+      "cloudfront:GetResponseHeadersPolicy",
+      "logs:ListTagsForResource",
+      "lambda:GetCodeSigningConfig",
+      "lambda:ListTags",
+      "wafv2:GetWebACL",
+      "wafv2:GetLoggingConfiguration",
+      "wafv2:ListTagsForResource",
+      "cloudfront:ListTagsForResource",
+      "cloudfront:GetDistribution",
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:ecs:ap-south-1:${data.aws_caller_identity.current.account_id}:capacity-provider/cloudsec-application-capacity-provider",
+      "arn:${data.aws_partition.current.partition}:ecs:ap-south-1:${data.aws_caller_identity.current.account_id}:service/cloudsec-application-cluster/cloudsec-document-api",
+      "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-source:cloudsec-frontend-access-logs",
+      "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:cache-policy/b6ae973f-bd06-4750-a451-55ece662f93c",
+      "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:cache-policy/699e5bad-5456-477f-87ff-1f421b781ac9",
+      "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:function/cloudsec-frontend-spa-routing",
+      "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:origin-access-control/E2VPFHV42Q30F1",
+      "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:response-headers-policy/bff1d444-e2cf-48f5-8dbf-48b9b0b014a4",
+      "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/E3EWYZ1JT8GJ6E",
+      "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-destination:cloudsec-frontend-access-logs-s3",
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:code-signing-config:csc-04e8011d01e3390ea",
+      "arn:${data.aws_partition.current.partition}:wafv2:ap-south-1:${data.aws_caller_identity.current.account_id}:regional/webacl/cloudsec-application-waf/c5d47bb6-7edc-420a-8482-1dced4123d44",
+    ]
+  }
+
+  statement {
+    sid     = "ReadFrontendDeploymentRolePolicy"
+    effect  = "Allow"
+    actions = ["iam:GetRolePolicy"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-GitHubFrontendDeployRole",
+    ]
+  }
 }
 
 data "aws_iam_policy_document" "terraform_apply_boundary" {
@@ -685,6 +730,21 @@ data "aws_iam_policy_document" "terraform_plan_s3" {
       "arn:${data.aws_partition.current.partition}:s3:::cloudsec-identity-metadata-*",
       "arn:${data.aws_partition.current.partition}:s3:::cloudsec-lambda-signing-${data.aws_caller_identity.current.account_id}-*",
       "arn:${data.aws_partition.current.partition}:s3:::cloudsec-cloudtrail-${data.aws_caller_identity.current.account_id}-*",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "s3:ResourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+  }
+
+  statement {
+    sid     = "ReadSignedLambdaReleaseArtifacts"
+    effect  = "Allow"
+    actions = ["s3:GetObject", "s3:GetObjectVersion", "s3:GetObjectTagging", "s3:GetObjectVersionTagging"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:s3:::cloudsec-lambda-signing-${data.aws_caller_identity.current.account_id}-*/signed/*",
     ]
 
     condition {

@@ -26,6 +26,19 @@ data "aws_iam_policy_document" "terraform_apply_managed_state" {
     resources = local.terraform_state_lockfile_arns
   }
   statement {
+    sid       = "AllowDeploymentAttestationPrefixListing"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.terraform_state.arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = local.terraform_deployment_attestation_listing_prefixes
+    }
+  }
+
+  statement {
     sid       = "AllowDeploymentAttestationRead"
     effect    = "Allow"
     actions   = ["s3:GetObject"]
@@ -3856,6 +3869,23 @@ locals {
 }
 
 
+data "aws_iam_policy_document" "terraform_apply_managed_boundary_policy_versions" {
+  statement {
+    sid    = "ManageApprovedBoundaryPolicyVersionsForGeneralApply"
+    effect = "Allow"
+    actions = [
+      "iam:CreatePolicyVersion",
+      "iam:DeletePolicyVersion",
+      "iam:GetPolicy",
+      "iam:GetPolicyVersion",
+      "iam:ListPolicyVersions",
+      "iam:SetDefaultPolicyVersion",
+    ]
+    resources = local.terraform_apply_iam_boundary_policy_arns
+  }
+}
+
+
 data "aws_iam_policy_document" "terraform_apply_managed_iam_governance" {
   statement {
     sid       = "CreateApprovedBoundaryPolicies"
@@ -4505,6 +4535,17 @@ resource "aws_iam_policy" "terraform_apply_managed_cloudwatch_part_2" {
 resource "aws_iam_role_policy_attachment" "terraform_apply_managed_cloudwatch_part_2" {
   role       = aws_iam_role.terraform_apply.name
   policy_arn = aws_iam_policy.terraform_apply_managed_cloudwatch_part_2.arn
+}
+
+resource "aws_iam_policy" "terraform_apply_managed_boundary_policy_versions" {
+  name        = "CloudSec-Terraform-Apply-BoundaryPolicyVersions"
+  description = "Scoped version-management permissions for approved boundary policies."
+  policy      = data.aws_iam_policy_document.terraform_apply_managed_boundary_policy_versions.json
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_apply_managed_boundary_policy_versions" {
+  role       = aws_iam_role.terraform_apply.name
+  policy_arn = aws_iam_policy.terraform_apply_managed_boundary_policy_versions.arn
 }
 
 resource "aws_iam_policy" "terraform_apply_managed_sns" {

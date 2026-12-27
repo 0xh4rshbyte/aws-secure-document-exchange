@@ -709,20 +709,50 @@ def test_apply_managed_policy_split_preserves_all_original_statements():
         if name.startswith("terraform_apply_managed_")
     }
 
-    assert len(generated_apply) == 19
+    assert len(generated_apply) == 20
 
     statements = [
         statement
         for document in generated_apply.values()
         for statement in document.get("statement", [])
     ]
-    assert len(statements) == 163
+    assert len(statements) == 165
 
     sids = [
         sid for statement in statements for sid in _flatten(statement.get("sid", []))
     ]
-    assert len(sids) == 163
-    assert len(set(sids)) == 163
+    assert len(sids) == 165
+    assert len(set(sids)) == 165
+
+
+
+def test_general_apply_boundary_policy_version_permissions_are_scoped():
+    with MANAGED_POLICY_FILE.open() as stream:
+        config = hcl2.load(stream)
+
+    documents = {}
+    for block in config.get("data", []):
+        documents.update(block.get("aws_iam_policy_document", {}))
+
+    policy = documents["terraform_apply_managed_boundary_policy_versions"]
+    statement = _statement(
+        policy,
+        "ManageApprovedBoundaryPolicyVersionsForGeneralApply",
+    )
+
+    assert _flatten(statement["effect"]) == ["Allow"]
+    assert set(_flatten(statement["actions"])) == {
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListPolicyVersions",
+        "iam:SetDefaultPolicyVersion",
+    }
+    assert _flatten(statement["resources"]) == [
+        "${local.terraform_apply_iam_boundary_policy_arns}"
+    ]
+    assert "iam:DeletePolicy" not in _flatten(statement["actions"])
 
 
 def test_apply_managed_policy_resources_reference_matching_documents():
@@ -746,7 +776,7 @@ def test_apply_managed_policy_resources_reference_matching_documents():
     expected_documents = {
         name for name in documents if name.startswith("terraform_apply_managed_")
     }
-    assert len(expected_documents) == 19
+    assert len(expected_documents) == 20
 
     expected_static_policies = expected_documents - {
         "terraform_apply_managed_iam_governance"
@@ -789,7 +819,7 @@ def test_apply_managed_policy_attachments_target_correct_role_and_policy():
         name for name in policies if name.startswith("terraform_apply_managed_")
     }
 
-    assert len(expected_names) == 18
+    assert len(expected_names) == 19
     assert set(attachments) == expected_names
 
     for name in sorted(expected_names):
@@ -1398,3 +1428,104 @@ def test_executor_boundaries_protect_plan_iam_governance_assumption_policy():
         assert expected_resource in _flatten(statement["resources"]), (
             f"{policy_name} does not protect the Plan IAM governance assumption policy."
         )
+
+
+def test_apply_role_attestation_listing_is_prefix_scoped():
+    policy = _load_policy("terraform_apply_state")
+    statement = _statement(
+        policy,
+        "AllowDeploymentAttestationPrefixListing",
+    )
+
+    assert _flatten(statement["effect"]) == ["Allow"]
+    assert _flatten(statement["actions"]) == ["s3:ListBucket"]
+    assert _flatten(statement["resources"]) == [
+        "${aws_s3_bucket.terraform_state.arn}"
+    ]
+    assert _condition(statement, "s3:prefix") == (
+        ["StringLike"],
+        {"${local.terraform_deployment_attestation_listing_prefixes}"},
+    )
+
+def test_terraform_plan_iam_read_covers_workload_discovery():
+    policy = _load_policy("terraform_plan_iam_read")
+    statement = _statement(policy, "ReadWorkloadPlanResources")
+
+    expected_actions = {
+        "ecs:DescribeCapacityProviders",
+        "ecs:DescribeServices",
+        "cloudfront:GetCachePolicy",
+        "cloudfront:DescribeFunction",
+        "cloudfront:GetFunction",
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:GetResponseHeadersPolicy",
+        "logs:ListTagsForResource",
+        "lambda:GetCodeSigningConfig",
+        "lambda:ListTags",
+        "wafv2:GetWebACL",
+        "wafv2:GetLoggingConfiguration",
+        "wafv2:ListTagsForResource",
+        "cloudfront:ListTagsForResource",
+        "cloudfront:GetDistribution",
+    }
+
+    assert _flatten(statement.get("effect", [])) == ["Allow"]
+    assert set(_flatten(statement.get("actions", []))) == expected_actions
+
+    expected_resources = {
+        "arn:${data.aws_partition.current.partition}:ecs:ap-south-1:${data.aws_caller_identity.current.account_id}:capacity-provider/cloudsec-application-capacity-provider",
+        "arn:${data.aws_partition.current.partition}:ecs:ap-south-1:${data.aws_caller_identity.current.account_id}:service/cloudsec-application-cluster/cloudsec-document-api",
+        "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-source:cloudsec-frontend-access-logs",
+        "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:cache-policy/b6ae973f-bd06-4750-a451-55ece662f93c",
+        "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:cache-policy/699e5bad-5456-477f-87ff-1f421b781ac9",
+        "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:function/cloudsec-frontend-spa-routing",
+        "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:origin-access-control/E2VPFHV42Q30F1",
+        "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:response-headers-policy/bff1d444-e2cf-48f5-8dbf-48b9b0b014a4",
+        "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/E3EWYZ1JT8GJ6E",
+        "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-destination:cloudsec-frontend-access-logs-s3",
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:code-signing-config:csc-04e8011d01e3390ea",
+        "arn:${data.aws_partition.current.partition}:wafv2:ap-south-1:${data.aws_caller_identity.current.account_id}:regional/webacl/cloudsec-application-waf/c5d47bb6-7edc-420a-8482-1dced4123d44",
+    }
+
+    assert set(_flatten(statement.get("resources", []))) == expected_resources
+
+    forbidden_prefixes = (
+        "ecs:Create", "ecs:Update", "ecs:Delete",
+        "cloudfront:Create", "cloudfront:Update", "cloudfront:Delete",
+        "logs:Create", "logs:Put", "logs:Delete",
+        "lambda:Create", "lambda:Update", "lambda:Delete",
+        "wafv2:Create", "wafv2:Update", "wafv2:Delete",
+    )
+    for action in _flatten(statement.get("actions", [])):
+        assert not action.startswith(forbidden_prefixes)
+
+
+def test_terraform_plan_s3_can_read_signed_lambda_release_artifacts():
+    policy = _load_policy("terraform_plan_s3")
+    statement = _statement(policy, "ReadSignedLambdaReleaseArtifacts")
+
+    assert _flatten(statement.get("effect", [])) == ["Allow"]
+    assert set(_flatten(statement.get("actions", []))) == {
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:GetObjectTagging",
+        "s3:GetObjectVersionTagging",
+    }
+    assert _flatten(statement.get("resources", [])) == [
+        "arn:${data.aws_partition.current.partition}:s3:::cloudsec-lambda-signing-${data.aws_caller_identity.current.account_id}-*/signed/*"
+    ]
+    assert _condition(statement, "s3:ResourceAccount") == (
+        ["StringEquals"],
+        {"${data.aws_caller_identity.current.account_id}"},
+    )
+
+
+def test_terraform_plan_iam_read_can_inspect_frontend_deployment_role_policy():
+    policy = _load_policy("terraform_plan_iam_read")
+    statement = _statement(policy, "ReadFrontendDeploymentRolePolicy")
+
+    assert _flatten(statement.get("effect", [])) == ["Allow"]
+    assert _flatten(statement.get("actions", [])) == ["iam:GetRolePolicy"]
+    assert _flatten(statement.get("resources", [])) == [
+        "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-GitHubFrontendDeployRole"
+    ]
