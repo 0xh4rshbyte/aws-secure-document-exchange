@@ -135,8 +135,21 @@ data "aws_iam_policy_document" "terraform_plan_iam_read" {
       "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:response-headers-policy/bff1d444-e2cf-48f5-8dbf-48b9b0b014a4",
       "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/E3EWYZ1JT8GJ6E",
       "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-destination:cloudsec-frontend-access-logs-s3",
+      "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery:g9AputmmFuAgB0vM",
       "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:code-signing-config:csc-04e8011d01e3390ea",
       "arn:${data.aws_partition.current.partition}:wafv2:ap-south-1:${data.aws_caller_identity.current.account_id}:regional/webacl/cloudsec-application-waf/c5d47bb6-7edc-420a-8482-1dced4123d44",
+    ]
+  }
+
+  statement {
+    sid    = "ReadApiGatewayWafAssociation"
+    effect = "Allow"
+    actions = [
+      "wafv2:GetWebACLForResource",
+      "wafv2:GetWebACL",
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:wafv2:ap-south-1:${data.aws_caller_identity.current.account_id}:regional/webacl/*/*",
     ]
   }
 
@@ -146,6 +159,19 @@ data "aws_iam_policy_document" "terraform_plan_iam_read" {
     actions = ["iam:GetRolePolicy"]
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/CloudSec-GitHubFrontendDeployRole",
+    ]
+  }
+
+  statement {
+    sid     = "ReadWorkloadLambdaFunctions"
+    effect  = "Allow"
+    actions = ["lambda:GetFunction"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-cleanup",
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-expiry",
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-finalization",
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-version-hygiene",
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-jwks-sync",
     ]
   }
 }

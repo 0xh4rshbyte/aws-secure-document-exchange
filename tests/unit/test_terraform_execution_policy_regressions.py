@@ -1483,6 +1483,7 @@ def test_terraform_plan_iam_read_covers_workload_discovery():
         "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:response-headers-policy/bff1d444-e2cf-48f5-8dbf-48b9b0b014a4",
         "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/E3EWYZ1JT8GJ6E",
         "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery-destination:cloudsec-frontend-access-logs-s3",
+        "arn:${data.aws_partition.current.partition}:logs:us-east-1:${data.aws_caller_identity.current.account_id}:delivery:g9AputmmFuAgB0vM",
         "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:code-signing-config:csc-04e8011d01e3390ea",
         "arn:${data.aws_partition.current.partition}:wafv2:ap-south-1:${data.aws_caller_identity.current.account_id}:regional/webacl/cloudsec-application-waf/c5d47bb6-7edc-420a-8482-1dced4123d44",
     }
@@ -1498,6 +1499,35 @@ def test_terraform_plan_iam_read_covers_workload_discovery():
     )
     for action in _flatten(statement.get("actions", [])):
         assert not action.startswith(forbidden_prefixes)
+
+
+def test_terraform_plan_iam_read_can_resolve_api_gateway_waf_association():
+    policy = _load_policy("terraform_plan_iam_read")
+    statement = _statement(policy, "ReadApiGatewayWafAssociation")
+
+    assert _flatten(statement.get("effect", [])) == ["Allow"]
+    assert set(_flatten(statement.get("actions", []))) == {
+        "wafv2:GetWebACLForResource",
+        "wafv2:GetWebACL",
+    }
+    assert set(_flatten(statement.get("resources", []))) == {
+        "arn:${data.aws_partition.current.partition}:wafv2:ap-south-1:${data.aws_caller_identity.current.account_id}:regional/webacl/*/*",
+    }
+
+
+def test_terraform_plan_iam_read_can_inspect_workload_lambda_functions():
+    policy = _load_policy("terraform_plan_iam_read")
+    statement = _statement(policy, "ReadWorkloadLambdaFunctions")
+
+    assert _flatten(statement.get("effect", [])) == ["Allow"]
+    assert _flatten(statement.get("actions", [])) == ["lambda:GetFunction"]
+    assert set(_flatten(statement.get("resources", []))) == {
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-cleanup",
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-expiry",
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-finalization",
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-version-hygiene",
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-jwks-sync",
+    }
 
 
 def test_terraform_plan_s3_can_read_signed_lambda_release_artifacts():
