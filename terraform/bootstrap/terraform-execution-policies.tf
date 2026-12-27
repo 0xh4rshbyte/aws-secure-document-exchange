@@ -167,6 +167,7 @@ data "aws_iam_policy_document" "terraform_plan_iam_read" {
     effect = "Allow"
     actions = [
       "lambda:GetFunction",
+      "lambda:GetFunctionCodeSigningConfig",
       "lambda:ListVersionsByFunction",
     ]
     resources = [

@@ -1599,6 +1599,7 @@ run "terraform_plan_iam_read_policy_contract" {
         "ecs:DescribeServices",
         "lambda:GetCodeSigningConfig",
         "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
         "lambda:ListVersionsByFunction",
         "lambda:ListTags",
         "logs:ListTagsForResource",

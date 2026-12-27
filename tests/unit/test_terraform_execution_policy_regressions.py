@@ -1530,6 +1530,7 @@ def test_terraform_plan_iam_read_can_inspect_workload_lambda_functions():
     assert _flatten(statement.get("effect", [])) == ["Allow"]
     assert set(_flatten(statement.get("actions", []))) == {
         "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
         "lambda:ListVersionsByFunction",
     }
     assert set(_flatten(statement.get("resources", []))) == {
