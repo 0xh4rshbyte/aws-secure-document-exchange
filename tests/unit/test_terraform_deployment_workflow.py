@@ -98,6 +98,26 @@ def test_restructured_root_guard_and_shared_cognito_input_are_explicit():
     assert "A valid 1-63 character lowercase Cognito domain prefix" in workflow
 
 
+def test_all_roots_receive_the_canonical_shared_feature_configuration():
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    features = ROOT / "terraform/environments/dev/shared-features.tfvars"
+
+    assert features.is_file()
+    feature_values = features.read_text(encoding="utf-8")
+    assert "enable_frontend_hosting         = true" in feature_values
+    assert "enable_backend_image_publishing = false" in feature_values
+    assert "enable_lambda_signing           = true" in feature_values
+
+    plan_start = workflow.index("name: Initialize roots and generate upstream handoffs")
+    plan_end = workflow.index("name: Upload saved plan and metadata")
+    plan = workflow[plan_start:plan_end]
+
+    assert 'FEATURE_FLAGS_FILE="$GITHUB_WORKSPACE/$BASE/shared-features.tfvars"' in plan
+    assert 'test -s "$FEATURE_FLAGS_FILE"' in plan
+    assert '"-var-file=$FEATURE_FLAGS_FILE"' in plan
+    assert '"-var=enable_frontend_hosting=true"' not in plan
+
+
 def test_plan_artifact_is_bound_to_root_commit_and_workflow_run():
     workflow = WORKFLOW.read_text(encoding="utf-8")
     assert "-out=tfplan" in workflow

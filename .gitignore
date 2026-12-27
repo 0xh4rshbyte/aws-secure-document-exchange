@@ -39,6 +39,7 @@ certs/
 
 # Additional sensitive files
 *.tfvars
+!terraform/environments/dev/shared-features.tfvars
 *.tfvars.json
 *.pem
 *.key

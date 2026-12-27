@@ -218,6 +218,16 @@ jobs:
           set -euo pipefail
 
           BASE=terraform/environments/dev
+          FEATURE_FLAGS_FILE="$GITHUB_WORKSPACE/$BASE/shared-features.tfvars"
+
+          test -s "$FEATURE_FLAGS_FILE" || {
+            echo "::error::Canonical shared feature configuration is missing."
+            exit 1
+          }
+
+          grep -Fxq 'enable_frontend_hosting         = true' "$FEATURE_FLAGS_FILE"
+          grep -Fxq 'enable_backend_image_publishing = false' "$FEATURE_FLAGS_FILE"
+          grep -Fxq 'enable_lambda_signing           = true' "$FEATURE_FLAGS_FILE"
           case "$ROOT" in
             foundation)
               TF_ROOT="$BASE/foundation"
@@ -284,12 +294,12 @@ jobs:
 
           VAR_ARGS=(
             "-var=allow_restructured_root_deployment=true"
+            "-var-file=$FEATURE_FLAGS_FILE"
           )
 
           if [[ "$ROOT" == foundation || "$ROOT" == workloads ]]; then
             VAR_ARGS+=(
               "-var=cognito_domain_prefix=$COGNITO_DOMAIN_PREFIX"
-              "-var=enable_frontend_hosting=true"
             )
           fi
 
