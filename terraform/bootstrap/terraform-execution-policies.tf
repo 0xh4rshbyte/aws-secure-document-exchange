@@ -178,6 +178,32 @@ data "aws_iam_policy_document" "terraform_plan_iam_read" {
       "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-jwks-sync",
     ]
   }
+
+  statement {
+    sid     = "ReadWorkloadLambdaEventInvokeConfigs"
+    effect  = "Allow"
+    actions = ["lambda:GetFunctionEventInvokeConfig"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-cleanup",
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-expiry",
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-finalization",
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-version-hygiene",
+      "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-jwks-sync",
+    ]
+  }
+
+  statement {
+    sid     = "ReadWorkloadEventBridgeSchedules"
+    effect  = "Allow"
+    actions = ["scheduler:GetSchedule"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-document-cleanup",
+      "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-document-expiry",
+      "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-document-finalization",
+      "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-document-version-hygiene",
+      "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-jwks-sync",
+    ]
+  }
 }
 
 data "aws_iam_policy_document" "terraform_apply_boundary" {

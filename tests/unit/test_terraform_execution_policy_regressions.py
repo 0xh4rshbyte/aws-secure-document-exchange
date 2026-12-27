@@ -1542,6 +1542,38 @@ def test_terraform_plan_iam_read_can_inspect_workload_lambda_functions():
     }
 
 
+def test_terraform_plan_iam_read_can_inspect_workload_lambda_event_invoke_configs():
+    policy = _load_policy("terraform_plan_iam_read")
+    statement = _statement(policy, "ReadWorkloadLambdaEventInvokeConfigs")
+
+    assert _flatten(statement.get("effect", [])) == ["Allow"]
+    assert _flatten(statement.get("actions", [])) == [
+        "lambda:GetFunctionEventInvokeConfig"
+    ]
+    assert set(_flatten(statement.get("resources", []))) == {
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-cleanup",
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-expiry",
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-finalization",
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-version-hygiene",
+        "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-jwks-sync",
+    }
+
+
+def test_terraform_plan_iam_read_can_inspect_workload_eventbridge_schedules():
+    policy = _load_policy("terraform_plan_iam_read")
+    statement = _statement(policy, "ReadWorkloadEventBridgeSchedules")
+
+    assert _flatten(statement.get("effect", [])) == ["Allow"]
+    assert _flatten(statement.get("actions", [])) == ["scheduler:GetSchedule"]
+    assert set(_flatten(statement.get("resources", []))) == {
+        "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-document-cleanup",
+        "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-document-expiry",
+        "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-document-finalization",
+        "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-document-version-hygiene",
+        "arn:${data.aws_partition.current.partition}:scheduler:ap-south-1:${data.aws_caller_identity.current.account_id}:schedule/default/cloudsec-jwks-sync",
+    }
+
+
 def test_terraform_plan_s3_can_read_signed_lambda_release_artifacts():
     policy = _load_policy("terraform_plan_s3")
     statement = _statement(policy, "ReadSignedLambdaReleaseArtifacts")
