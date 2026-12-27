@@ -1609,20 +1609,14 @@ def test_terraform_plan_iam_read_can_inspect_frontend_deployment_role_policy():
 def test_apply_ecs_policy_is_scoped_to_the_document_exchange_workload():
     policy = _load_policy("terraform_apply_ecs")
 
-    register = _statement(
-        policy, "RegisterCloudSecDocumentTaskDefinition"
-    )
-    assert _flatten(register.get("actions", [])) == [
-        "ecs:RegisterTaskDefinition"
-    ]
+    register = _statement(policy, "RegisterCloudSecDocumentTaskDefinition")
+    assert _flatten(register.get("actions", [])) == ["ecs:RegisterTaskDefinition"]
     assert any(
         resource.endswith(":task-definition/cloudsec-document-api:*")
         for resource in _flatten(register.get("resources", []))
     )
 
-    tag = _statement(
-        policy, "TagCloudSecDocumentTaskDefinitionOnRegistration"
-    )
+    tag = _statement(policy, "TagCloudSecDocumentTaskDefinitionOnRegistration")
     assert _flatten(tag.get("actions", [])) == ["ecs:TagResource"]
     assert any(
         resource.endswith(":task-definition/cloudsec-document-api:*")
@@ -1632,17 +1626,11 @@ def test_apply_ecs_policy_is_scoped_to_the_document_exchange_workload():
     conditions = tag.get("condition", [])
     assert len(conditions) == 1
     assert _flatten(conditions[0].get("test", [])) == ["StringEquals"]
-    assert _flatten(conditions[0].get("variable", [])) == [
-        "ecs:CreateAction"
-    ]
-    assert _flatten(conditions[0].get("values", [])) == [
-        "RegisterTaskDefinition"
-    ]
+    assert _flatten(conditions[0].get("variable", [])) == ["ecs:CreateAction"]
+    assert _flatten(conditions[0].get("values", [])) == ["RegisterTaskDefinition"]
 
     describe = _statement(policy, "DescribeTaskDefinitions")
-    assert _flatten(describe.get("actions", [])) == [
-        "ecs:DescribeTaskDefinition"
-    ]
+    assert _flatten(describe.get("actions", [])) == ["ecs:DescribeTaskDefinition"]
     assert _flatten(describe.get("resources", [])) == ["*"]
 
     service = _statement(policy, "ManageCloudSecDocumentService")
@@ -1651,8 +1639,7 @@ def test_apply_ecs_policy_is_scoped_to_the_document_exchange_workload():
         "ecs:UpdateService",
     }
     assert all(
-        "service/cloudsec-application-cluster/cloudsec-document-api"
-        in resource
+        "service/cloudsec-application-cluster/cloudsec-document-api" in resource
         for resource in _flatten(service.get("resources", []))
     )
 
@@ -1662,9 +1649,7 @@ def test_apply_ecs_policy_is_scoped_to_the_document_exchange_workload():
         "ecs:UntagResource",
     }
     assert all(
-        resource.endswith(
-            ":service/cloudsec-application-cluster/cloudsec-document-api"
-        )
+        resource.endswith(":service/cloudsec-application-cluster/cloudsec-document-api")
         for resource in _flatten(service_tags.get("resources", []))
     )
 

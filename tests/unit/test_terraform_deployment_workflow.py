@@ -305,9 +305,7 @@ def test_workloads_apply_fetches_verified_lambda_manifest_before_apply():
         "      id-token: write"
     ) in apply
 
-    fetch_position = apply.index(
-        "name: Fetch verified Lambda release manifest"
-    )
+    fetch_position = apply.index("name: Fetch verified Lambda release manifest")
     apply_position = apply.index("name: Apply reviewed saved plan")
     assert fetch_position < apply_position
 
@@ -315,8 +313,8 @@ def test_workloads_apply_fetches_verified_lambda_manifest_before_apply():
     assert "if: inputs.root == 'workloads'" in fetch_block
     assert "GH_TOKEN: ${{ github.token }}" in fetch_block
     assert "head_sha=${GITHUB_SHA}" in fetch_block
-    assert ".head_branch == \"main\"" in fetch_block
-    assert ".conclusion == \"success\"" in fetch_block
+    assert '.head_branch == "main"' in fetch_block
+    assert '.conclusion == "success"' in fetch_block
     assert "scripts/fetch_lambda_release_manifest.py" in fetch_block
     assert '--run-id "$RUN_ID"' in fetch_block
     assert '--bucket "$LAMBDA_SIGNING_BUCKET"' in fetch_block
