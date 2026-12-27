@@ -24,6 +24,7 @@ on:
         default: false
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -153,7 +154,7 @@ jobs:
             exit 1
           }
 
-          RUN_ID="$(gh api \
+          RUN_ID="$(gh api -X GET \
             "repos/${GITHUB_REPOSITORY}/actions/workflows/lambda-signing.yml/runs" \
             -f "head_sha=${GITHUB_SHA}" \
             -f "status=completed" \
