@@ -3,7 +3,10 @@ import re
 import unittest
 
 
-POLICY_FILE = Path(__file__).resolve().parents[1] / "terraform-execution-apply-managed-policies.tf"
+POLICY_FILE = (
+    Path(__file__).resolve().parents[1]
+    / "terraform-execution-apply-managed-policies.tf"
+)
 
 
 class CloudWatchDeliveryPolicyContract(unittest.TestCase):
