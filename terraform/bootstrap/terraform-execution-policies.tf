@@ -163,9 +163,12 @@ data "aws_iam_policy_document" "terraform_plan_iam_read" {
   }
 
   statement {
-    sid     = "ReadWorkloadLambdaFunctions"
-    effect  = "Allow"
-    actions = ["lambda:GetFunction"]
+    sid    = "ReadWorkloadLambdaFunctions"
+    effect = "Allow"
+    actions = [
+      "lambda:GetFunction",
+      "lambda:ListVersionsByFunction",
+    ]
     resources = [
       "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-cleanup",
       "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-expiry",

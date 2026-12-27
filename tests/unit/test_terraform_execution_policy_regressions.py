@@ -1528,7 +1528,10 @@ def test_terraform_plan_iam_read_can_inspect_workload_lambda_functions():
     statement = _statement(policy, "ReadWorkloadLambdaFunctions")
 
     assert _flatten(statement.get("effect", [])) == ["Allow"]
-    assert _flatten(statement.get("actions", [])) == ["lambda:GetFunction"]
+    assert set(_flatten(statement.get("actions", []))) == {
+        "lambda:GetFunction",
+        "lambda:ListVersionsByFunction",
+    }
     assert set(_flatten(statement.get("resources", []))) == {
         "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-cleanup",
         "arn:${data.aws_partition.current.partition}:lambda:ap-south-1:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-expiry",
