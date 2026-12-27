@@ -4609,6 +4609,19 @@ data "aws_iam_policy_document" "terraform_apply_managed_ecs" {
       "arn:${data.aws_partition.current.partition}:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:service/cloudsec-application-cluster/cloudsec-document-api"
     ]
   }
+  statement {
+    sid     = "UpdateCloudSecWorkloadLambdaCode"
+    effect  = "Allow"
+    actions = ["lambda:UpdateFunctionCode"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-cleanup",
+      "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-expiry",
+      "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-finalization",
+      "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-version-hygiene",
+      "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-jwks-sync",
+    ]
+  }
+
 }
 
 resource "aws_iam_policy" "terraform_apply_managed_ecs" {

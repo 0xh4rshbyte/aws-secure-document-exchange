@@ -717,13 +717,13 @@ def test_apply_managed_policy_split_preserves_all_original_statements():
         for document in generated_apply.values()
         for statement in document.get("statement", [])
     ]
-    assert len(statements) == 170
+    assert len(statements) == 171
 
     sids = [
         sid for statement in statements for sid in _flatten(statement.get("sid", []))
     ]
-    assert len(sids) == 170
-    assert len(set(sids)) == 170
+    assert len(sids) == 171
+    assert len(set(sids)) == 171
 
 
 def test_general_apply_boundary_policy_version_permissions_are_scoped():
@@ -1652,6 +1652,26 @@ def test_apply_ecs_policy_is_scoped_to_the_document_exchange_workload():
         resource.endswith(":service/cloudsec-application-cluster/cloudsec-document-api")
         for resource in _flatten(service_tags.get("resources", []))
     )
+
+    lambda_update = _statement(policy, "UpdateCloudSecWorkloadLambdaCode")
+    assert _flatten(lambda_update.get("actions", [])) == [
+        "lambda:UpdateFunctionCode"
+    ]
+    expected_lambda_resources = {
+        f"arn:${{data.aws_partition.current.partition}}:lambda:${{var.aws_region}}:${{data.aws_caller_identity.current.account_id}}:function:{name}"
+        for name in (
+            "cloudsec-document-cleanup",
+            "cloudsec-document-expiry",
+            "cloudsec-document-finalization",
+            "cloudsec-document-version-hygiene",
+            "cloudsec-jwks-sync",
+        )
+    }
+    actual_lambda_resources = set(
+        _flatten(lambda_update.get("resources", []))
+    )
+    assert actual_lambda_resources == expected_lambda_resources
+    assert "*" not in actual_lambda_resources
 
     all_actions = {
         action

@@ -67,7 +67,8 @@ run "apply_managed_policy_contract" {
       aws_iam_role_policy_attachment.terraform_apply_managed_cloudtrail.role == aws_iam_role.terraform_apply.name,
       aws_iam_role_policy_attachment.terraform_apply_managed_cloudwatch_part_1.role == aws_iam_role.terraform_apply.name,
       aws_iam_role_policy_attachment.terraform_apply_managed_cloudwatch_part_2.role == aws_iam_role.terraform_apply.name,
-      aws_iam_role_policy_attachment.terraform_apply_managed_sns.role == aws_iam_role.terraform_apply.name
+      aws_iam_role_policy_attachment.terraform_apply_managed_sns.role == aws_iam_role.terraform_apply.name,
+      aws_iam_role_policy_attachment.terraform_apply_managed_ecs.role == aws_iam_role.terraform_apply.name
     ])
     error_message = "Every apply managed policy must be attached to the Terraform apply role."
   }

@@ -71,3 +71,6 @@ console/results_json.json
 node_modules/
 *.egg-info/
 session-manager-plugin.deb
+
+# Local Terraform plan artifacts
+terraform-dev-plan/
