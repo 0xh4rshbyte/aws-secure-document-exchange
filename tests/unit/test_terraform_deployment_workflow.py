@@ -105,7 +105,7 @@ def test_all_roots_receive_the_canonical_shared_feature_configuration():
     assert features.is_file()
     feature_values = features.read_text(encoding="utf-8")
     assert "enable_frontend_hosting         = true" in feature_values
-    assert "enable_backend_image_publishing = false" in feature_values
+    assert "enable_backend_image_publishing = true" in feature_values
     assert "enable_lambda_signing           = true" in feature_values
 
     plan_start = workflow.index("name: Initialize roots and generate upstream handoffs")

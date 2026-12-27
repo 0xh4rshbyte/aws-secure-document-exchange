@@ -226,7 +226,7 @@ jobs:
           }
 
           grep -Fxq 'enable_frontend_hosting         = true' "$FEATURE_FLAGS_FILE"
-          grep -Fxq 'enable_backend_image_publishing = false' "$FEATURE_FLAGS_FILE"
+          grep -Fxq 'enable_backend_image_publishing = true' "$FEATURE_FLAGS_FILE"
           grep -Fxq 'enable_lambda_signing           = true' "$FEATURE_FLAGS_FILE"
           case "$ROOT" in
             foundation)
