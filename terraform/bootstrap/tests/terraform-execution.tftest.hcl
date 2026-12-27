@@ -1587,9 +1587,27 @@ run "terraform_plan_iam_read_policy_contract" {
         "iam:GetPolicyVersion",
         "iam:ListOpenIDConnectProviders",
         "iam:GetOpenIDConnectProvider",
+        "iam:GetRolePolicy",
+        "cloudfront:DescribeFunction",
+        "cloudfront:GetCachePolicy",
+        "cloudfront:GetDistribution",
+        "cloudfront:GetFunction",
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:GetResponseHeadersPolicy",
+        "cloudfront:ListTagsForResource",
+        "ecs:DescribeCapacityProviders",
+        "ecs:DescribeServices",
+        "lambda:GetCodeSigningConfig",
+        "lambda:GetFunction",
+        "lambda:ListTags",
+        "logs:ListTagsForResource",
+        "wafv2:GetLoggingConfiguration",
+        "wafv2:GetWebACL",
+        "wafv2:GetWebACLForResource",
+        "wafv2:ListTagsForResource",
       ])
     )
-    error_message = "The Plan IAM read policy must contain exactly the four required read actions."
+    error_message = "The Plan IAM read policy must contain exactly the declared read-only discovery actions."
   }
 
   assert {

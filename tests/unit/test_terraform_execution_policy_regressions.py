@@ -725,7 +725,6 @@ def test_apply_managed_policy_split_preserves_all_original_statements():
     assert len(set(sids)) == 165
 
 
-
 def test_general_apply_boundary_policy_version_permissions_are_scoped():
     with MANAGED_POLICY_FILE.open() as stream:
         config = hcl2.load(stream)
@@ -1439,13 +1438,12 @@ def test_apply_role_attestation_listing_is_prefix_scoped():
 
     assert _flatten(statement["effect"]) == ["Allow"]
     assert _flatten(statement["actions"]) == ["s3:ListBucket"]
-    assert _flatten(statement["resources"]) == [
-        "${aws_s3_bucket.terraform_state.arn}"
-    ]
+    assert _flatten(statement["resources"]) == ["${aws_s3_bucket.terraform_state.arn}"]
     assert _condition(statement, "s3:prefix") == (
         ["StringLike"],
         {"${local.terraform_deployment_attestation_listing_prefixes}"},
     )
+
 
 def test_terraform_plan_iam_read_covers_workload_discovery():
     policy = _load_policy("terraform_plan_iam_read")
@@ -1491,11 +1489,21 @@ def test_terraform_plan_iam_read_covers_workload_discovery():
     assert set(_flatten(statement.get("resources", []))) == expected_resources
 
     forbidden_prefixes = (
-        "ecs:Create", "ecs:Update", "ecs:Delete",
-        "cloudfront:Create", "cloudfront:Update", "cloudfront:Delete",
-        "logs:Create", "logs:Put", "logs:Delete",
-        "lambda:Create", "lambda:Update", "lambda:Delete",
-        "wafv2:Create", "wafv2:Update", "wafv2:Delete",
+        "ecs:Create",
+        "ecs:Update",
+        "ecs:Delete",
+        "cloudfront:Create",
+        "cloudfront:Update",
+        "cloudfront:Delete",
+        "logs:Create",
+        "logs:Put",
+        "logs:Delete",
+        "lambda:Create",
+        "lambda:Update",
+        "lambda:Delete",
+        "wafv2:Create",
+        "wafv2:Update",
+        "wafv2:Delete",
     )
     for action in _flatten(statement.get("actions", [])):
         assert not action.startswith(forbidden_prefixes)
