@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/terraform-deploy.yml"
 SIGNING_WORKFLOW = ROOT / ".github/workflows/lambda-signing.yml"
+PUBLISH_WORKFLOW = ROOT / ".github/workflows/backend-image-publish.yml"
 EXPECTED_PLAN_ROLE_ARN = "arn:aws:iam::117088935455:role/CloudSec-Terraform-Plan"
 EXPECTED_APPLY_ROLE_ARN = "arn:aws:iam::117088935455:role/CloudSec-Terraform-Apply"
 ROOTS = (
@@ -240,6 +241,43 @@ def test_workloads_plan_requires_a_verified_manifest_from_the_exact_commit():
     assert '--run-id "$RUN_ID"' in fetch_block
     assert '--bucket "$LAMBDA_SIGNING_BUCKET"' in fetch_block
     assert '--profile-version-arn "$LAMBDA_SIGNING_PROFILE_VERSION_ARN"' in fetch_block
+
+
+def test_backend_image_publisher_uploads_commit_bound_digest_manifest():
+    workflow = PUBLISH_WORKFLOW.read_text(encoding="utf-8")
+
+    assert "name: Write immutable backend image digest manifest" in workflow
+    assert '"source_sha": source_sha' in workflow
+    assert '"image_digest": digest' in workflow
+    assert '"schema_version": 1' in workflow
+    assert "name: backend-image-digest" in workflow
+    assert "retention-days: 30" in workflow
+
+
+def test_workloads_plan_fetches_and_validates_exact_commit_image_digest():
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+
+    fetch_start = workflow.index("name: Fetch verified backend image digest")
+    init_start = workflow.index("name: Initialize roots and generate upstream handoffs")
+    fetch_block = workflow[fetch_start:init_start]
+
+    assert fetch_start < init_start
+    assert "if: inputs.root == 'workloads'" in fetch_block
+    assert "backend-image-publish.yml/runs" in fetch_block
+    assert '.conclusion == "success"' in fetch_block
+    assert "gh run download" in fetch_block
+    assert "--name backend-image-digest" in fetch_block
+    assert 'manifest.get("source_sha") == expected_sha' in fetch_block
+    assert (
+        "No successful backend image publishing artifact matches deployment commit"
+        in fetch_block
+    )
+
+    assert (
+        "APPLICATION_IMAGE_DIGEST: ${{ steps.backend_image.outputs.digest }}"
+        in workflow
+    )
+    assert '"-var=application_image_digest=$APPLICATION_IMAGE_DIGEST"' in workflow
 
 
 def test_lambda_signing_runs_for_every_main_branch_push():

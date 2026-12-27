@@ -355,6 +355,56 @@ jobs:
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "image_uri=${ECR_REPOSITORY_URI}@${DIGEST}" >> "$GITHUB_OUTPUT"
 
+      - name: Write immutable backend image digest manifest
+        env:
+          IMAGE_DIGEST: ${{ steps.push.outputs.digest }}
+          IMAGE_URI: ${{ steps.push.outputs.image_uri }}
+          SOURCE_SHA: ${{ needs.verify-checks.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+
+          python - <<'PYTHON'
+          import json
+          import os
+          import re
+
+          source_sha = os.environ["SOURCE_SHA"]
+          digest = os.environ["IMAGE_DIGEST"]
+          image_uri = os.environ["IMAGE_URI"]
+
+          if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+              raise SystemExit("Invalid source commit SHA.")
+          if not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
+              raise SystemExit("Invalid ECR image digest.")
+
+          repository = (
+              "117088935455.dkr.ecr.ap-south-1.amazonaws.com/"
+              "cloudsec-document-api"
+          )
+          if image_uri != f"{repository}@{digest}":
+              raise SystemExit("Unexpected immutable ECR image URI.")
+
+          manifest = {
+              "schema_version": 1,
+              "source_sha": source_sha,
+              "image_digest": digest,
+              "image_uri": image_uri,
+              "repository": repository,
+          }
+
+          with open("backend-image-digest.json", "w", encoding="utf-8") as handle:
+              json.dump(manifest, handle, sort_keys=True)
+              handle.write("\n")
+          PYTHON
+
+      - name: Upload immutable backend image digest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: backend-image-digest
+          path: backend-image-digest.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Record published image digest
         env:
           IMAGE_DIGEST: ${{ steps.push.outputs.digest }}
