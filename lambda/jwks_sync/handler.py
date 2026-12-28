@@ -365,9 +365,9 @@ def get_existing_object(s3, bucket: str, key: str):
 
 def publish_jwks(s3, bucket: str, key: str, document: bytes) -> bool:
     """
-    Publish a validated JWKS snapshot only when its contents change.
-    The independent CloudWatch heartbeat records every successful sync.
-    Returns True only when a new document was published.
+    Publish a validated JWKS snapshot on every successful sync.
+    Refreshing S3 LastModified maintains the API freshness check.
+    Returns True only when the JWKS contents changed.
     """
     existing_document = get_existing_object(
         s3,
@@ -376,10 +376,6 @@ def publish_jwks(s3, bucket: str, key: str, document: bytes) -> bool:
     )
     changed = existing_document != document
 
-    if not changed:
-        logger.info("JWKS snapshot unchanged; skipping S3 publication")
-        return False
-
     s3.put_object(
         Bucket=bucket,
         Key=key,
@@ -387,8 +383,13 @@ def publish_jwks(s3, bucket: str, key: str, document: bytes) -> bool:
         ContentType="application/json",
         ServerSideEncryption="AES256",
     )
-    logger.info("Published changed JWKS snapshot")
-    return True
+
+    if changed:
+        logger.info("Published changed JWKS snapshot")
+    else:
+        logger.info("Refreshed unchanged JWKS snapshot")
+
+    return changed
 
 
 def emit_success_metric(cloudwatch, namespace: str, user_pool_id: str):

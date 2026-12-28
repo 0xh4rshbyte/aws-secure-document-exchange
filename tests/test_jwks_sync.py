@@ -465,7 +465,7 @@ class TestJWKSStorage(unittest.TestCase):
         self.assertEqual(len(s3.put_calls), 1)
         self.assertEqual(s3.put_calls[0]["Body"], new_document)
 
-    def test_unchanged_jwks_skips_s3_publication(self):
+    def test_unchanged_jwks_refreshes_s3_freshness(self):
         document = b'{"keys":[{"kid":"same-key"}]}'
 
         s3 = FakeS3(existing=document)
@@ -478,7 +478,9 @@ class TestJWKSStorage(unittest.TestCase):
         )
 
         self.assertFalse(changed)
-        self.assertEqual(len(s3.put_calls), 0)
+        self.assertEqual(len(s3.put_calls), 1)
+        self.assertEqual(s3.put_calls[0]["Body"], document)
+        self.assertEqual(s3.put_calls[0]["ServerSideEncryption"], "AES256")
 
     def test_missing_object_creates_initial_jwks(self):
         document = b'{"keys":[{"kid":"initial-key"}]}'
