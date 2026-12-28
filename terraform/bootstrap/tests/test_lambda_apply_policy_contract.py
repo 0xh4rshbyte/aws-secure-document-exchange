@@ -80,6 +80,49 @@ class LambdaApplyPolicyContract(unittest.TestCase):
         )
         self.assertNotIn('"*"', resources.group(1))
 
+    def test_code_signing_config_read_is_exactly_scoped(self):
+        statements = re.findall(
+            r"(?ms)^  statement \{.*?^  \}",
+            self.document,
+        )
+        matches = [
+            statement
+            for statement in statements
+            if re.search(
+                r'(?m)^\s*sid\s*=\s*"ReadWorkloadLambdaCodeSigningConfig"',
+                statement,
+            )
+        ]
+
+        self.assertEqual(len(matches), 1)
+        statement = matches[0]
+
+        actions = re.search(
+            r"(?m)^\s*actions\s*=\s*\[(.*?)\]",
+            statement,
+            re.S,
+        )
+        self.assertIsNotNone(actions)
+        self.assertEqual(
+            re.findall(r'"([^"]+)"', actions.group(1)),
+            ["lambda:GetCodeSigningConfig"],
+        )
+
+        resources = re.search(
+            r"(?m)^\s*resources\s*=\s*\[(.*?)\]",
+            statement,
+            re.S,
+        )
+        self.assertIsNotNone(resources)
+
+        actual = re.findall(r'"([^"]+)"', resources.group(1))
+        self.assertEqual(len(actual), 1)
+        self.assertEqual(
+            actual[0],
+            "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:code-signing-config:csc-04e8011d01e3390ea",
+        )
+        self.assertNotIn('"*"', resources.group(1))
+
     def test_signed_artifact_read_is_scoped_to_version_reads(self):
         statements = re.findall(
             r"(?ms)^  statement \{.*?^  \}",

@@ -4623,6 +4623,15 @@ data "aws_iam_policy_document" "terraform_apply_managed_ecs" {
   }
 
   statement {
+    sid     = "ReadWorkloadLambdaCodeSigningConfig"
+    effect  = "Allow"
+    actions = ["lambda:GetCodeSigningConfig"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:code-signing-config:csc-04e8011d01e3390ea"
+    ]
+  }
+
+  statement {
     sid     = "ReadSignedLambdaReleaseArtifactsForApply"
     effect  = "Allow"
     actions = ["s3:GetObjectVersion"]
