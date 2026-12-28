@@ -4622,6 +4622,31 @@ data "aws_iam_policy_document" "terraform_apply_managed_ecs" {
     ]
   }
 
+  statement {
+    sid     = "ReadSignedLambdaReleaseArtifactsForApply"
+    effect  = "Allow"
+    actions = ["s3:GetObjectVersion"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:s3:::cloudsec-lambda-signing-${data.aws_caller_identity.current.account_id}-*/signed/*"
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "s3:ResourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+  }
+
+
+
+  statement {
+    sid     = "UpdateFrontendResponseHeadersPolicy"
+    effect  = "Allow"
+    actions = ["cloudfront:UpdateResponseHeadersPolicy"]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:response-headers-policy/bff1d444-e2cf-48f5-8dbf-48b9b0b014a4"
+    ]
+  }
 }
 
 resource "aws_iam_policy" "terraform_apply_managed_ecs" {

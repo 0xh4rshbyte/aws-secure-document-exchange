@@ -80,6 +80,44 @@ class LambdaApplyPolicyContract(unittest.TestCase):
         )
         self.assertNotIn('"*"', resources.group(1))
 
+    def test_signed_artifact_read_is_scoped_to_version_reads(self):
+        statements = re.findall(
+            r"(?ms)^  statement \{.*?^  \}",
+            self.document,
+        )
+        matches = [
+            statement
+            for statement in statements
+            if re.search(
+                r'(?m)^\s*sid\s*=\s*"ReadSignedLambdaReleaseArtifactsForApply"',
+                statement,
+            )
+        ]
+
+        self.assertEqual(len(matches), 1)
+        statement = matches[0]
+
+        actions = re.search(
+            r"(?m)^\s*actions\s*=\s*\[(.*?)\]",
+            statement,
+            re.S,
+        )
+        self.assertIsNotNone(actions)
+        self.assertEqual(
+            re.findall(r'"([^"]+)"', actions.group(1)),
+            ["s3:GetObjectVersion"],
+        )
+
+        self.assertIn(
+            "cloudsec-lambda-signing-${data.aws_caller_identity.current.account_id}-*/signed/*",
+            statement,
+        )
+        self.assertIn('variable = "s3:ResourceAccount"', statement)
+        self.assertIn(
+            "values   = [data.aws_caller_identity.current.account_id]",
+            statement,
+        )
+
     def test_standalone_lambda_policy_and_attachment_are_absent(self):
         self.assertNotRegex(
             self.source,

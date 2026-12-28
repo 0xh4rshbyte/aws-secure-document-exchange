@@ -717,13 +717,13 @@ def test_apply_managed_policy_split_preserves_all_original_statements():
         for document in generated_apply.values()
         for statement in document.get("statement", [])
     ]
-    assert len(statements) == 171
+    assert len(statements) == 173
 
     sids = [
         sid for statement in statements for sid in _flatten(statement.get("sid", []))
     ]
-    assert len(sids) == 171
-    assert len(set(sids)) == 171
+    assert len(sids) == 173
+    assert len(set(sids)) == 173
 
 
 def test_general_apply_boundary_policy_version_permissions_are_scoped():
@@ -1675,3 +1675,43 @@ def test_apply_ecs_policy_is_scoped_to_the_document_exchange_workload():
         for action in _flatten(statement.get("actions", []))
     }
     assert "ecs:*" not in all_actions
+
+
+def test_terraform_apply_cloudfront_can_only_update_approved_response_headers_policy():
+    policy = _load_policy("terraform_apply_ecs")
+    statement = _statement(policy, "UpdateFrontendResponseHeadersPolicy")
+
+    assert _flatten(statement.get("actions", [])) == [
+        "cloudfront:UpdateResponseHeadersPolicy"
+    ]
+
+    expected_resource = (
+        "arn:${data.aws_partition.current.partition}:cloudfront::"
+        "${data.aws_caller_identity.current.account_id}:"
+        "response-headers-policy/bff1d444-e2cf-48f5-8dbf-48b9b0b014a4"
+    )
+    assert _flatten(statement.get("resources", [])) == [expected_resource]
+
+
+def test_terraform_apply_ecs_can_read_signed_lambda_artifact_versions():
+    policy = _load_policy("terraform_apply_ecs")
+    statement = _statement(
+        policy,
+        "ReadSignedLambdaReleaseArtifactsForApply",
+    )
+
+    assert _flatten(statement.get("actions", [])) == ["s3:GetObjectVersion"]
+    resources = _flatten(statement.get("resources", []))
+    assert len(resources) == 1
+    assert resources[0] == (
+        "arn:${data.aws_partition.current.partition}:s3:::"
+        "cloudsec-lambda-signing-${data.aws_caller_identity.current.account_id}-*/signed/*"
+    )
+
+    conditions = statement.get("condition", [])
+    assert len(conditions) == 1
+    assert _flatten(conditions[0].get("test", [])) == ["StringEquals"]
+    assert _flatten(conditions[0].get("variable", [])) == ["s3:ResourceAccount"]
+    assert _flatten(conditions[0].get("values", [])) == [
+        "${data.aws_caller_identity.current.account_id}"
+    ]
