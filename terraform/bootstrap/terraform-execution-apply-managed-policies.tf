@@ -4612,7 +4612,7 @@ data "aws_iam_policy_document" "terraform_apply_managed_ecs" {
   statement {
     sid     = "UpdateCloudSecWorkloadLambdaCode"
     effect  = "Allow"
-    actions = ["lambda:UpdateFunctionCode"]
+    actions = ["lambda:GetFunction", "lambda:UpdateFunctionCode"]
     resources = [
       "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-cleanup",
       "arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:cloudsec-document-expiry",
