@@ -166,6 +166,52 @@ class LambdaApplyPolicyContract(unittest.TestCase):
             statement,
         )
 
+    def test_frontend_response_headers_policy_read_and_update_are_scoped(self):
+        statements = re.findall(
+            r"(?ms)^  statement \{.*?^  \}",
+            self.document,
+        )
+        matches = [
+            statement
+            for statement in statements
+            if re.search(
+                r'(?m)^\s*sid\s*=\s*"UpdateFrontendResponseHeadersPolicy"',
+                statement,
+            )
+        ]
+
+        self.assertEqual(len(matches), 1)
+        statement = matches[0]
+
+        actions = re.search(
+            r"(?m)^\s*actions\s*=\s*\[(.*?)\]",
+            statement,
+            re.S,
+        )
+        self.assertIsNotNone(actions)
+        self.assertEqual(
+            re.findall(r'"([^"]+)"', actions.group(1)),
+            [
+                "cloudfront:GetResponseHeadersPolicy",
+                "cloudfront:UpdateResponseHeadersPolicy",
+            ],
+        )
+
+        resources = re.search(
+            r"(?m)^\s*resources\s*=\s*\[(.*?)\]",
+            statement,
+            re.S,
+        )
+        self.assertIsNotNone(resources)
+        self.assertEqual(
+            re.findall(r'"([^"]+)"', resources.group(1)),
+            [
+                "arn:${data.aws_partition.current.partition}:cloudfront::"
+                "${data.aws_caller_identity.current.account_id}:"
+                "response-headers-policy/bff1d444-e2cf-48f5-8dbf-48b9b0b014a4"
+            ],
+        )
+
     def test_standalone_lambda_policy_and_attachment_are_absent(self):
         self.assertNotRegex(
             self.source,

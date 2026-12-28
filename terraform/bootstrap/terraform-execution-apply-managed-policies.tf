@@ -4654,9 +4654,12 @@ data "aws_iam_policy_document" "terraform_apply_managed_ecs" {
 
 
   statement {
-    sid     = "UpdateFrontendResponseHeadersPolicy"
-    effect  = "Allow"
-    actions = ["cloudfront:UpdateResponseHeadersPolicy"]
+    sid    = "UpdateFrontendResponseHeadersPolicy"
+    effect = "Allow"
+    actions = [
+      "cloudfront:GetResponseHeadersPolicy",
+      "cloudfront:UpdateResponseHeadersPolicy",
+    ]
     resources = [
       "arn:${data.aws_partition.current.partition}:cloudfront::${data.aws_caller_identity.current.account_id}:response-headers-policy/bff1d444-e2cf-48f5-8dbf-48b9b0b014a4"
     ]
