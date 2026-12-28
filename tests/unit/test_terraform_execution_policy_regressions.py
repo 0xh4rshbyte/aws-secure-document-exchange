@@ -1687,7 +1687,8 @@ def test_terraform_apply_cloudfront_can_only_update_approved_response_headers_po
     statement = _statement(policy, "UpdateFrontendResponseHeadersPolicy")
 
     assert _flatten(statement.get("actions", [])) == [
-        "cloudfront:UpdateResponseHeadersPolicy"
+        "cloudfront:GetResponseHeadersPolicy",
+        "cloudfront:UpdateResponseHeadersPolicy",
     ]
 
     expected_resource = (
