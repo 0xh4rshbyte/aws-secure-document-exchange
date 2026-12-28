@@ -4610,8 +4610,8 @@ data "aws_iam_policy_document" "terraform_apply_managed_ecs" {
     ]
   }
   statement {
-    sid     = "UpdateCloudSecWorkloadLambdaCode"
-    effect  = "Allow"
+    sid    = "UpdateCloudSecWorkloadLambdaCode"
+    effect = "Allow"
     actions = [
       "lambda:GetFunction",
       "lambda:ListVersionsByFunction",
