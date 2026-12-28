@@ -717,13 +717,13 @@ def test_apply_managed_policy_split_preserves_all_original_statements():
         for document in generated_apply.values()
         for statement in document.get("statement", [])
     ]
-    assert len(statements) == 173
+    assert len(statements) == 174
 
     sids = [
         sid for statement in statements for sid in _flatten(statement.get("sid", []))
     ]
-    assert len(sids) == 173
-    assert len(set(sids)) == 173
+    assert len(sids) == 174
+    assert len(set(sids)) == 174
 
 
 def test_general_apply_boundary_policy_version_permissions_are_scoped():

@@ -204,6 +204,8 @@ jobs:
       - name: Initialize TFLint plugins
         working-directory: ${{ github.workspace }}
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
