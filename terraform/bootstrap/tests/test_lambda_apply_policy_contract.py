@@ -45,7 +45,11 @@ class LambdaApplyPolicyContract(unittest.TestCase):
         self.assertIsNotNone(actions)
         self.assertEqual(
             re.findall(r'"([^"]+)"', actions.group(1)),
-            ["lambda:GetFunction", "lambda:UpdateFunctionCode"],
+            [
+                "lambda:GetFunction",
+                "lambda:ListVersionsByFunction",
+                "lambda:UpdateFunctionCode",
+            ],
         )
 
     def test_exactly_five_named_functions_are_scoped(self):
