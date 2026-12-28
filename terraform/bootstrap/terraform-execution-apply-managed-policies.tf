@@ -4614,6 +4614,7 @@ data "aws_iam_policy_document" "terraform_apply_managed_ecs" {
     effect = "Allow"
     actions = [
       "lambda:GetFunction",
+      "lambda:GetFunctionCodeSigningConfig",
       "lambda:ListVersionsByFunction",
       "lambda:UpdateFunctionCode",
     ]

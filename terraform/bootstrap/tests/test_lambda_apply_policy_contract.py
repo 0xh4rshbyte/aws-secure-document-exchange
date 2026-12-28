@@ -47,6 +47,7 @@ class LambdaApplyPolicyContract(unittest.TestCase):
             re.findall(r'"([^"]+)"', actions.group(1)),
             [
                 "lambda:GetFunction",
+                "lambda:GetFunctionCodeSigningConfig",
                 "lambda:ListVersionsByFunction",
                 "lambda:UpdateFunctionCode",
             ],

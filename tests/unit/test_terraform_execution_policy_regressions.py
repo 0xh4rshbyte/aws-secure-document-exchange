@@ -1656,6 +1656,7 @@ def test_apply_ecs_policy_is_scoped_to_the_document_exchange_workload():
     lambda_update = _statement(policy, "UpdateCloudSecWorkloadLambdaCode")
     assert _flatten(lambda_update.get("actions", [])) == [
         "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
         "lambda:ListVersionsByFunction",
         "lambda:UpdateFunctionCode",
     ]
