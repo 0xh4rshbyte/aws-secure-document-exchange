@@ -1654,7 +1654,10 @@ def test_apply_ecs_policy_is_scoped_to_the_document_exchange_workload():
     )
 
     lambda_update = _statement(policy, "UpdateCloudSecWorkloadLambdaCode")
-    assert _flatten(lambda_update.get("actions", [])) == ["lambda:UpdateFunctionCode"]
+    assert _flatten(lambda_update.get("actions", [])) == [
+        "lambda:GetFunction",
+        "lambda:UpdateFunctionCode",
+    ]
     expected_lambda_resources = {
         f"arn:${{data.aws_partition.current.partition}}:lambda:${{var.aws_region}}:${{data.aws_caller_identity.current.account_id}}:function:{name}"
         for name in (
