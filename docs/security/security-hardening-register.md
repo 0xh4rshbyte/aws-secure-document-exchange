@@ -75,21 +75,20 @@ All items initially remain **Open** unless evidence demonstrates otherwise.
 
 **Observation**
 
-The Terraform configuration and application have undergone local validation, but no AWS infrastructure has been deployed. The Terraform state currently contains zero managed resources.
+The development environment has been deployed, and selected live validations have been completed. The ECS API service and deployed image digest have been verified; WAF sensitive-header redaction and controlled performance testing have also been documented.
 
-Local validation does not prove that AWS service integrations, IAM permissions, network rules, or runtime behavior operate as intended.
+Local validation and these selected live checks do not prove that every AWS service integration, IAM permission, network rule, or runtime security control operates as intended. Comprehensive live assurance remains outstanding.
 
 **Required actions**
 
-1. Review the final Terraform plan.
-2. Confirm the expected AWS account, region, and assumed role.
-3. Review estimated service costs and the deployment budget.
-4. Deploy only after explicit authorization.
-5. Inspect deployed security groups, IAM policies, S3 settings, KMS policies, Cognito configuration, and logging destinations.
-6. Test API authentication and tenant authorization against deployed services.
-7. Verify document upload, completion, download, and lifecycle processing.
-8. Test CloudTrail delivery, alarms, and notification routing.
-9. Record failures, deviations, and remediation evidence.
+1. Reconcile deployed AWS resources against the intended Terraform roots and architecture.
+2. Inspect deployed security groups, IAM policies and permissions boundaries, S3 settings, KMS policies, and Cognito configuration.
+3. Test API authentication and tenant authorization against deployed services.
+4. Verify document upload, completion, download, and lifecycle processing.
+5. Validate CloudTrail delivery, alarms, and notification routing.
+6. Verify Lambda schedules, failure handling, and deployment-signing enforcement.
+7. Assess resource configuration, drift, operational recovery, and cost controls.
+8. Record failures, deviations, residual risks, and remediation evidence.
 
 **Acceptance criteria**
 
@@ -102,10 +101,10 @@ Local validation does not prove that AWS service integrations, IAM permissions, 
 
 **Dependencies**
 
-- Final infrastructure review.
-- Deployment authorization.
+- Deployed-resource inventory and root-by-root Terraform state reconciliation.
+- Access to the development AWS environment and relevant operational evidence.
 - AWS budget and cost controls.
-- Required application artifacts.
+- Required application artifacts and test identities.
 
 **Evidence**
 
@@ -1270,16 +1269,17 @@ Do not mark an item completed based solely on code modification.
 
 ## 15. Current Assessment
 
-At the time of this register's creation:
+As of December 29, 2026:
 
-- No AWS infrastructure has been deployed.
-- Local application and frontend validation has been performed.
-- Terraform formatting and validation have passed.
-- Historical Checkov baseline: 640 passed, 0 failed, and 67 skipped. A later local scan on December 15, 2026 reported 1,509 passed, 0 failed, and 169 skipped across six overlapping invocations; these are aggregate scan counts, not unique findings.
-- Backend authentication, tenant isolation, document workflows, and lifecycle workers have undergone source review and automated testing.
-- Frontend authentication, tenant context, API communication, and browser security have undergone source review and automated testing.
-- No confirmed exploitable backend or frontend vulnerability was identified in the reviewed components.
-- Production frontend hosting, live AWS validation, and complete CI/CD security enforcement remain outstanding.
+- The AWS development environment is deployed, and the ECS API service is running.
+- The deployed container image digest has been verified against the image assessed locally.
+- Selected live validations include WAF sensitive-header redaction and controlled performance testing.
+- The deployed image assessment records 16 unique HIGH-severity CVEs. These findings have been accepted as residual risk; they have not been remediated.
+- Terraform formatting and validation have passed across all six active roots.
+- The latest Checkov aggregate reports 1,215 passed, 0 failed, and 111 skipped across bootstrap and five extracted roots. These are aggregate scan counts, not unique findings.
+- Backend and frontend automated test results are recorded in their respective validation reports; they should not be interpreted as proof of comprehensive live AWS assurance.
+- Comprehensive live validation of IAM, Cognito, KMS, S3, network enforcement, CloudTrail, alerting, Lambda operations, and recovery remains outstanding.
+- Production frontend hosting and complete CI/CD security enforcement remain outstanding.
 
 The open items in this register should be tracked through implementation and evidence collection. Their presence does not imply that each item is an exploitable vulnerability.
 
@@ -1287,7 +1287,7 @@ The open items in this register should be tracked through implementation and evi
 
 This register establishes a practical remediation and validation backlog for the AWS Secure Infrastructure Blueprint.
 
-The immediate focus is to establish secure production deployment prerequisites, validate actual AWS enforcement, complete frontend hosting security, and demonstrate operational monitoring and CI/CD controls.
+The immediate focus is to complete live security assurance for the deployed development environment, address or formally track residual risks, demonstrate operational monitoring and recovery, and establish production readiness. Frontend hosting and complete CI/CD security enforcement remain outstanding.
 
 Further defense-in-depth improvements should be implemented according to their assessed value, operational cost, and impact on the architecture.
 

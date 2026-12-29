@@ -704,9 +704,7 @@ Before treating the deployment path as operationally ready, verify or complete:
 - Operational monitoring, recovery, and rollback procedures.
 - Retention and review of deployment evidence.
 
-No AWS resources have been deployed as part of the current project validation.
-
-The Terraform state contains zero managed resources.
+The development environment is deployed, with selected live validations documented separately. Comprehensive state reconciliation and resource-configuration drift assessment across all Terraform roots remain outstanding.
 
 ## 14. Conclusion
 
@@ -714,10 +712,10 @@ The project maintains separate CI, security-scanning, and Terraform deployment w
 
 CI and security scanning validate application code, Terraform configuration, dependencies, secrets, and container images. Backend and frontend tests provide application-level validation, while Gitleaks, dependency auditing, Checkov, and Trivy extend security coverage.
 
-The Terraform deployment workflow is manually dispatched. It supports saved-plan generation and an explicitly opt-in apply path, with separate OIDC roles and provenance verification before apply. Remote execution and AWS deployment remain unverified.
+The Terraform deployment workflow is manually dispatched. It supports saved-plan generation and an explicitly opt-in apply path, with separate OIDC roles and provenance verification before apply. Remote execution of this workflow remains unverified; the development environment has been deployed, with selected live validations documented separately.
 
 Accepted scanner findings are documented rather than silently treated as resolved.
 
-The current implementation provides substantial local validation and a defined deployment workflow, but it is not evidence of a successfully operated or production-ready AWS deployment process.
+The current implementation provides substantial local validation, a defined deployment workflow, and a deployed development environment. It is not evidence of a production-ready AWS deployment process; comprehensive live security assurance remains outstanding.
 
 A successful pipeline run demonstrates that configured checks passed for that revision. It does not independently prove that deployed AWS infrastructure is secure or production-ready.

@@ -22,7 +22,7 @@ Designs and implements a secure document submission and review system, with tena
 | Network security | **2 Availability Zones** in `ap-south-1`, with private application workloads |
 | Controlled document exchange | **3 supported formats** — PDF, JPEG, PNG — with a **10 MiB upload limit** |
 
-*These figures describe implemented capabilities and infrastructure design, not measured production outcomes. AWS deployment and live validation remain outstanding.*
+*These figures describe implemented capabilities and infrastructure design, not measured production outcomes. The development environment is deployed; selected live validations are complete, while comprehensive security assurance remains outstanding.*
 
 ## Architecture at a glance
 
@@ -249,18 +249,19 @@ Latest recorded local verification:
 
 The eight skipped Python tests require LocalStack (`RUN_LOCALSTACK_TESTS=1`). The 111 skipped Checkov checks are reported by the local scans; skipped checks are not counted as passes.
 
-These results establish local validation only. Full GitHub-hosted CI/security/deployment execution and live AWS integration testing remain outstanding.
+These results establish local validation only. Complete GitHub-hosted workflow execution and comprehensive live AWS integration testing remain outstanding. Selected live checks are documented separately.
 
 ## Deployment and known limitations
 
-- **AWS deployment:** Not completed; no live infrastructure validation is claimed.
-- **Remote workflows:** Workflow definitions were reviewed and locally linted; complete successful remote execution is not established.
-- **Lambda signing:** A remote signing workflow failed because the signing process could not access its S3 bucket. Investigation is deferred; successful signing and deployment enforcement are unverified.
+- **AWS deployment:** The development environment is deployed. The ECS API service is running, and the deployed image digest has been verified.
+- **Live validation:** Selected checks include WAF sensitive-header redaction and controlled performance testing. These do not constitute comprehensive AWS security assurance.
+- **Remote workflows:** Workflow definitions have been reviewed and locally linted; complete successful remote execution is not established.
+- **Lambda signing:** Successful live signing and deployment enforcement have not been independently verified.
 - **Frontend hosting:** Optional S3/CloudFront hosting is configured in Terraform but disabled by default and not live-validated.
-- **Container vulnerabilities:** Historical Trivy assessment identified unfixed HIGH-severity vulnerabilities in some Debian base-image packages. The findings are documented; the project does not claim a vulnerability-free image.
+- **Container vulnerabilities:** The deployed image assessment records 16 unique HIGH-severity CVEs. These findings have been accepted as residual risk, not remediated. See the dated assessment and image-security report.
 - **Transport identity:** HTTPS is configured on internal application paths, but peer-authentication validation remains outstanding.
 - **Document inspection:** File-signature checks are not malware scanning or full sanitization.
-- **Operational controls:** GitHub environment protections, branch-protection enforcement, and post-deployment AWS validation require separate evidence.
+- **Operational controls:** Comprehensive IAM, Cognito, KMS, S3, audit-delivery, alerting, recovery, and production-readiness validation remains outstanding.
 
 ## Detailed documentation
 
@@ -273,6 +274,12 @@ These results establish local validation only. Full GitHub-hosted CI/security/de
 | [Security controls matrix](docs/security/security-controls-matrix.md) | Control implementation and validation status |
 | [Security hardening register](docs/security/security-hardening-register.md) | Open risks, remediation and validation status |
 | [Application threat model](docs/threat-model/application-threat-model.md) | Threats, trust boundaries and mitigations |
+| [Container image security assessment](docs/security/container-image-security-assessment.md) | Deployed image security posture and assessment method |
+| [Current container vulnerability assessment](docs/security/container-vulnerability-risk-assessment-2026-12-29.md) | Deployed image findings and accepted residual risk |
+| [Historical container vulnerability assessment](docs/security/container-vulnerability-risk-assessment.md) | Earlier image assessment |
+| [WAF sensitive-header redaction](docs/security/waf-sensitive-header-redaction.md) | WAF logging redaction configuration and live validation |
+| [Security test report](docs/testing/security/security-test-report.md) | Security test results and limitations |
+| [Performance test report](docs/testing/performance/performance-test-report.md) | Controlled performance test results |
 | [Container vulnerability assessment](docs/security/container-vulnerability-risk-assessment.md) | Container findings and risk treatment |
 | [Tenant-admin provisioning runbook](docs/runbooks/tenant-admin-provisioning.md) | Tenant administrator provisioning procedure |
 

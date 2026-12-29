@@ -24,3 +24,16 @@ Experimental Dockerfiles are maintained in:
 
 The full investigation and residual-risk assessment is documented in:
 `docs/security/container-vulnerability-risk-assessment.md`
+
+## Current deployed image assessment
+
+The deployed `cloudsec-document-api` image was scanned on 2026-12-29.
+The exact-image report is `baseline/trivy-deployed-2026-12-29.json`.
+
+The current risk disposition, including the deployed image digest, HIGH
+CVE inventory, exposure analysis, and project-owner residual-risk acceptance,
+is documented in
+`docs/security/container-vulnerability-risk-assessment-2026-12-29.md`.
+
+Earlier image scans and experiments are retained as historical evidence and
+must not be treated as scan results for the current deployed image.

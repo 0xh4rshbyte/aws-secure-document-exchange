@@ -421,11 +421,9 @@ The previously identified DynamoDB GSI `hash_key`/`range_key` deprecation warnin
 
 ### 14.2 AWS Deployment Status
 
-No AWS infrastructure has been deployed.
+The development environment has been deployed, and selected live validations have been completed. Comprehensive network and infrastructure assurance remains outstanding.
 
-The Terraform state contains zero managed resources.
-
-Consequently, the following remain unverified:
+The following controls still require independent live validation:
 
 - Actual VPC and subnet deployment.
 - Route table behavior.

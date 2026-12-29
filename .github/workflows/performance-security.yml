@@ -1,0 +1,145 @@
+name: Performance and DAST Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_k6:
+        description: Run authenticated k6 API performance test
+        type: boolean
+        required: true
+        default: false
+      k6_profile:
+        description: k6 test profile
+        type: choice
+        required: true
+        default: smoke
+        options:
+          - smoke
+          - baseline
+          - load
+      run_zap:
+        description: Run ZAP baseline against the configured test frontend
+        type: boolean
+        required: true
+        default: false
+
+  schedule:
+    - cron: "30 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  k6:
+    name: k6 API Performance
+    if: github.event_name == 'workflow_dispatch' && inputs.run_k6
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Validate k6 configuration
+        env:
+          K6_BASE_URL: ${{ secrets.K6_BASE_URL }}
+          K6_BEARER_TOKEN: ${{ secrets.K6_BEARER_TOKEN }}
+          K6_PROFILE: ${{ inputs.k6_profile }}
+        run: |
+          set -euo pipefail
+
+          test -n "$K6_BASE_URL" || {
+            echo "::error::Configure the K6_BASE_URL repository secret."
+            exit 1
+          }
+
+          test -n "$K6_BEARER_TOKEN" || {
+            echo "::error::Configure the short-lived K6_BEARER_TOKEN repository secret."
+            exit 1
+          }
+
+          case "$K6_PROFILE" in
+            smoke|baseline|load) ;;
+            *)
+              echo "::error::Unsupported k6 profile."
+              exit 1
+              ;;
+          esac
+
+          case "$K6_BASE_URL" in
+            https://*) ;;
+            *)
+              echo "::error::K6_BASE_URL must use HTTPS."
+              exit 1
+              ;;
+          esac
+
+      - name: Run k6
+        env:
+          K6_BASE_URL: ${{ secrets.K6_BASE_URL }}
+          K6_BEARER_TOKEN: ${{ secrets.K6_BEARER_TOKEN }}
+          K6_PROFILE: ${{ inputs.k6_profile }}
+        run: |
+          set -euo pipefail
+
+          docker run --rm \
+            --env K6_BASE_URL \
+            --env K6_BEARER_TOKEN \
+            --env K6_PROFILE \
+            --volume "$GITHUB_WORKSPACE/tests/performance/k6:/scripts:ro" \
+            grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276 \
+            run --include-system-env-vars /scripts/api-readonly.js
+
+  zap-baseline:
+    name: OWASP ZAP Baseline DAST
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_zap) ||
+      github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Run ZAP baseline scan
+        env:
+          ZAP_TARGET_URL: ${{ secrets.ZAP_TARGET_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$ZAP_TARGET_URL" ]; then
+            echo "::notice::ZAP_TARGET_URL is not configured; skipping scheduled DAST."
+          else
+            case "$ZAP_TARGET_URL" in
+              https://*) ;;
+              *)
+                echo "::error::ZAP_TARGET_URL must use HTTPS."
+                exit 1
+                ;;
+            esac
+
+            mkdir -p tests/security/zap/artifacts
+
+            docker run --rm \
+              --volume "$GITHUB_WORKSPACE/tests/security/zap/artifacts:/zap/wrk/:rw" \
+              ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+              zap-baseline.py \
+              -t "$ZAP_TARGET_URL" \
+              -m 2 \
+              -J zap-report.json \
+              -r zap-report.html
+          fi
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: zap-baseline-reports
+          path: tests/security/zap/artifacts/
+          if-no-files-found: ignore
+          retention-days: 14

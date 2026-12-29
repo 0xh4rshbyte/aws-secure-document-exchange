@@ -13,4 +13,10 @@ resource "aws_wafv2_web_acl_logging_configuration" "application" {
       name = "authorization"
     }
   }
+
+  redacted_fields {
+    single_header {
+      name = "x-cognito-id-token"
+    }
+  }
 }

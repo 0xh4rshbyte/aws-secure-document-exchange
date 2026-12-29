@@ -1,16 +1,17 @@
 # Security Review Overview
 
-**Project:** Secure Multi-Tenant Document Exchange Platform  
-**Document:** Security Review Overview  
-**Version:** 1.0  
-**Status:** Implementation review completed; live AWS validation pending  
-**Cloud Platform:** Amazon Web Services  
-**Primary Region:** `ap-south-1`  
+**Project:** Secure Multi-Tenant Document Exchange Platform
+**Document:** Security Review Overview
+**Version:** 1.0
+**Status:** Implementation review completed; selected live AWS validation completed; remaining assurance work documented
+**Cloud Platform:** Amazon Web Services
+**Primary Region:** `ap-south-1`
 **Related Documents:**
 - `docs/architecture/application-architecture.md`
 - `docs/threat-model/application-threat-model.md`
 - `docs/security/checkov-exceptions.md`
-- `docs/security/container-vulnerability-risk-assessment.md`
+- `docs/security/container-vulnerability-risk-assessment-2026-12-29.md` — current deployed image assessment and accepted residual risk
+- `docs/security/container-vulnerability-risk-assessment.md` — historical image assessment
 - `docs/security/document-version-hygiene.md`
 - `docs/security/jwks-synchronization.md`
 - `docs/security/s3-document-upload-controls.md`
@@ -44,9 +45,9 @@ The principal security controls include:
 
 The reviewed implementation has substantial local test and static-analysis evidence. No confirmed cross-tenant authorization bypass or exploitable authentication vulnerability was identified in the reviewed application code.
 
-However, the AWS infrastructure has not been deployed. Consequently, live AWS enforcement, service integration, operational alert delivery, and production deployment security remain unverified.
+The application infrastructure has been deployed to AWS, and selected live validations have been completed. These include verification of the running ECS service and deployed image digest, live WAF sensitive-header redaction, and controlled application performance testing. These checks provide deployment evidence but do not constitute a comprehensive independent assessment of every AWS security control. Operational alert delivery and other outstanding assurance items must remain explicitly identified as unverified until independently validated.
 
-**Overall assessment:** The reviewed implementation demonstrates a strong security-oriented architecture and substantial application-level controls. Production security assurance remains dependent on deployment validation and remediation of the outstanding hardening items.
+**Overall assessment:** The implementation demonstrates a security-oriented architecture supported by application tests, infrastructure analysis, container assessment, and selected live AWS validation. The deployed image has 16 unique HIGH CVEs accepted as residual risk; they have not been remediated. Production security assurance remains conditional on continued monitoring, reassessment of the accepted container risk, and completion of outstanding operational and control-validation work.
 
 ## 2. Review Scope
 
@@ -130,7 +131,7 @@ The following activities are outside the scope of this completed implementation 
 - External penetration testing.
 - Production DAST.
 - Independent source-code audit.
-- Live AWS configuration assessment.
+- Comprehensive independent live AWS configuration assessment.
 - Production incident-response simulation.
 - Formal compliance certification.
 - Independent cryptographic review.
@@ -589,9 +590,9 @@ Local container testing verified the expected runtime restrictions, including no
 
 ### 5.6 Deployment Status
 
-The AWS infrastructure has not been deployed.
+The AWS infrastructure has been deployed, and selected live AWS security validations have been completed. These include verification of the running ECS service and deployed container image digest, live WAF sensitive-header redaction, and controlled application performance testing.
 
-Terraform validation and static analysis therefore represent local configuration validation, not live AWS security verification.
+Terraform validation and Checkov results remain evidence of local configuration analysis; they are not substitutes for live verification. Not every infrastructure control or operational integration has been independently validated. Outstanding deployment assurance items are identified separately in this review.
 
 ## 6. Confirmed Vulnerabilities and Hardening Opportunities
 
@@ -628,9 +629,15 @@ Detailed remediation tracking should be maintained in:
 
 The following limitations must be considered before production deployment.
 
-### 7.1 No Live AWS Validation
+### 7.1 Selected Live AWS Validation
 
-No deployed AWS infrastructure is available for live security testing.
+The development environment is deployed, and selected live checks have been completed:
+
+- ECS API service status and deployed image digest were verified.
+- WAF sensitive-header redaction was verified.
+- Controlled performance testing was completed and documented.
+
+These checks do not establish comprehensive security assurance. Validation remains outstanding for IAM boundaries, Cognito authentication and authorization, KMS and S3 enforcement, CloudTrail delivery, alarms and SNS notifications, WAF blocking and rate limits, Lambda schedules and failure handling, and production readiness.
 
 ### 7.2 Frontend Hosting
 
@@ -672,7 +679,7 @@ Application audit records and AWS account activity records serve different purpo
 
 ## 8. Recommended Remediation Priorities
 
-### Priority 1 — Before Production Deployment
+### Priority 1 — Remaining Production Assurance
 
 1. Configure production frontend hosting.
 2. Configure frontend CSP and security headers.
@@ -719,9 +726,9 @@ The strongest areas of the implementation are:
 - Defensive lifecycle worker implementation.
 - Automated security testing and infrastructure analysis.
 
-The principal remaining work concerns production deployment security, operational validation, frontend hosting controls, audit coverage, and selected defense-in-depth improvements.
+The principal remaining work concerns comprehensive live security assurance, operational validation, frontend hosting controls, audit coverage, and production readiness.
 
-The project should be described as an extensively reviewed and locally validated security implementation, not as a production-deployed or independently penetration-tested system.
+The project has a deployed development environment and selected live security validations. It should not be described as production-ready or independently penetration-tested; comprehensive live assurance remains outstanding.
 
 ---
 

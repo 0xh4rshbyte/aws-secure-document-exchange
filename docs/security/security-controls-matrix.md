@@ -3,8 +3,8 @@
 **Project:** AWS Secure Infrastructure Blueprint  
 **Document:** Security Controls Matrix  
 **Version:** 1.0  
-**Review date:** 17 December 2026
-**Status:** Local implementation and configuration review completed; AWS deployment and live validation pending.
+**Review date:** 29 December 2026
+**Status:** Development environment deployed; selected live validations completed; comprehensive live security assurance remains outstanding.
 
 ---
 
@@ -272,8 +272,8 @@ The local validation does not prove the same runtime behavior on deployed EC2 in
 
 - Terraform validation confirms configuration consistency, not successful AWS deployment.
 - Checkov results reflect the scanned local configuration and its documented exceptions.
-- The current Terraform state contains zero managed resources.
-- No deployed-resource configuration or drift assessment has been performed.
+- Terraform state must be assessed independently for each root; an empty state snapshot for one root does not establish that the overall AWS environment is undeployed.
+- Selected deployed services have been inspected; comprehensive resource-configuration and drift assessment across all Terraform roots remains outstanding.
 - Terraform validation reported existing DynamoDB `hash_key` deprecation warnings.
 
 ## 11. Logging, Monitoring, and Audit Controls
@@ -397,7 +397,7 @@ The following items are improvement opportunities or deployment dependencies. Th
 
 | ID | Priority | Item | Classification | Required action |
 |---|---|---|---|---|
-| HR-01 | Critical deployment prerequisite | No AWS infrastructure has been deployed. | Validation limitation | Perform controlled deployment and verify actual resource configuration before making operational security claims. |
+| HR-01 | High | Development environment deployed; comprehensive live security assurance remains incomplete. | Validation limitation | Complete outstanding live security, operational, and production-readiness validation. |
 | HR-02 | High | Optional production frontend hosting and security-header configuration are disabled by default. | Deployment dependency | Enable and deploy the existing S3/CloudFront configuration, then validate HTTPS delivery, CSP, HSTS, frame restrictions, and other response headers. |
 | HR-03 | High | Production Cognito callback URLs and frontend origin are pending. | Deployment dependency | Configure and test exact production origins and callback/logout URLs. |
 | HR-04 | High | WAF URI scope-down requires verification. | Configuration validation | Verify the deployed stage path and forwarded URI against the rate-limit rule. |
@@ -451,20 +451,24 @@ Local container runtime validation confirmed the configured security properties,
 
 ### 16.5 AWS Deployment
 
-No AWS infrastructure has been deployed.
+The AWS development environment is deployed. Selected live validations have been completed:
 
-The Terraform state contains zero managed resources. Therefore, the following have not been established:
+- ECS service status and deployed image digest verified.
+- WAF sensitive-header redaction verified.
+- Controlled performance testing completed.
 
-- Live AWS security-group enforcement.
-- Actual Cognito authentication against deployed resources.
-- Actual KMS encryption behavior.
-- Live S3 upload and download behavior.
-- CloudTrail event delivery.
-- CloudWatch alarm triggering.
-- SNS notification delivery.
-- WAF request blocking and rate limiting.
-- Scheduled Lambda execution.
-- EC2 bootstrap and application health in AWS.
+These checks do not establish comprehensive live security assurance. The following still require appropriate live validation:
+
+- Security-group enforcement across deployed network paths.
+- Cognito authentication and authorization behavior.
+- KMS encryption behavior and key-policy enforcement.
+- S3 upload, download, and tenant-isolation behavior.
+- CloudTrail event delivery and coverage.
+- CloudWatch alarm triggering and SNS notification delivery.
+- WAF blocking and rate-limit behavior beyond the validated redaction control.
+- Scheduled Lambda execution and failure handling.
+- IAM permissions and operational role boundaries.
+- Backup, recovery, and other production-readiness controls.
 
 ## 17. Overall Control Assessment
 
@@ -482,18 +486,17 @@ The strongest reviewed areas include:
 - Terraform security configuration.
 - Local backend and frontend automated testing.
 
-The most significant remaining work concerns production deployment and operational validation, frontend hosting security, complete CI/CD enforcement, and selected infrastructure hardening opportunities.
+The most significant remaining work concerns comprehensive live security assurance, production-readiness validation, frontend hosting security, CI/CD enforcement, and outstanding infrastructure hardening.
 
 No confirmed exploitable backend or frontend vulnerability was identified in the reviewed components. This conclusion is limited to the reviewed source code and configuration; it is not a guarantee that the complete system is vulnerability-free.
 
 ## 18. Review Boundaries
 
-This document reflects the project state reviewed on 17 December 2026.
+This document reflects the project state reviewed on 29 December 2026.
 
 It does not claim:
 
-- A completed AWS deployment.
-- Successful live AWS security testing.
+- Comprehensive independent live AWS security testing.
 - Production readiness.
 - Independent third-party penetration testing.
 - Compliance certification.
@@ -510,4 +513,4 @@ The Security Controls Matrix establishes traceability between the project's secu
 
 It provides a consolidated reference for subsequent security hardening, deployment validation, and operational readiness assessment.
 
-The project should proceed to controlled AWS deployment only after the relevant deployment prerequisites and security hardening items have been reviewed. All controls must then be validated against actual AWS resources and application behavior before being described as operational.
+The development environment is deployed, and selected live validations have been completed. The project must not be represented as production-ready until the remaining security controls and operational requirements have been validated against the deployed AWS resources and application behavior.
