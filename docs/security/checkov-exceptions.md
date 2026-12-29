@@ -3,8 +3,8 @@
 **Project:** AWS Secure Infrastructure Blueprint  
 **Document:** Checkov Findings and Accepted Exceptions  
 **Version:** 2.3
-**Review date:** 17 December 2026
-**Status:** Exception register maintained. The latest post-archive local Checkov 3.4.3 validation scanned six roots: bootstrap and five extracted development roots. Aggregate result: 1,215 passed, 0 failed and 111 skipped. These are scanner totals, not unique project-wide findings. The December 15, 2026 scan of the consolidated canonical root and five extracted roots is retained as historical evidence. The separate inline annotation inventory records 87 annotations across 32 unique rule IDs; it is not equivalent to the aggregate skipped-check count.
+**Review date:** 29 December 2026
+**Status:** Exception register maintained. The latest post-archive local Checkov 3.4.3 validation scanned six roots: bootstrap and five extracted development roots. Aggregate result for the six active roots: 1,387 passed, 0 failed and 111 skipped. A separate full Terraform-directory scan identified five failures in the legacy monolith's optional frontend-hosting resources; these are tracked separately and are not included in the active-root result. These are scanner totals, not unique project-wide findings. The December 15, 2026 scan of the consolidated canonical root and five extracted roots is retained as historical evidence. The separate inline annotation inventory records 87 annotations across 32 unique rule IDs; it is not equivalent to the aggregate skipped-check count.
 
 ## Purpose
 

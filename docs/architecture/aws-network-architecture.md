@@ -409,9 +409,9 @@ The Terraform implementation has undergone local formatting and validation.
 
 Checkov scanning has also been performed against the reviewed Terraform configuration.
 
-Latest post-archive local Checkov result — December 17, 2026, Checkov 3.4.3:
+Latest local Checkov result — December 29, 2026, Checkov 3.4.3:
 
-- 1,215 passed across bootstrap and five extracted roots.
+- 1,387 passed across bootstrap and five extracted roots.
 - 0 failed.
 - 111 skipped across the six roots.
 

@@ -276,7 +276,7 @@ Static configuration and local test analysis:
 - The API Gateway stage is associated with the configured WAF web ACL in both Terraform implementations.
 - The canonical extracted Workloads root sets `API_GATEWAY_STAGE_PREFIX` to an empty string in `locals.tf`. The legacy monolith sets the same value in `ecs.tf`.
 - The middleware regression tests in `tests/unit/test_api_gateway_stage.py` cover stage-prefix removal, empty-prefix pass-through, path-boundary mismatches, raw-path consistency, and encoded path preservation. These are middleware unit tests; they do not exercise API Gateway or WAF.
-- Focused API, middleware, and health tests: 28 passed. Full backend suite: 1,940 passed, 55 subtests passed, 8 skipped (LocalStack). Recursive Terraform formatting check passed.
+- Focused API, middleware, and health tests: 28 passed. Historical full backend suite (17 December 2026): 1,940 passed, 55 subtests passed, 8 skipped (LocalStack). Recursive Terraform formatting check passed.
 - These results establish local configuration and application-path consistency only. They do not establish the URI observed by the deployed WAF or prove that the deployed rate-based rule behaves as intended.
 
 Deployment validation still required:
@@ -387,7 +387,7 @@ FastAPI interactive documentation and OpenAPI schema exposure require an explici
 - `tests/unit/test_config.py`: regression test for the production default.
 - `tests/unit/test_main.py`: production endpoint rejection and development endpoint availability tests.
 - Focused configuration and application tests: 65 passed.
-- Full backend test suite: 1,940 passed, 55 subtests passed, 8 skipped (LocalStack).
+- Historical full backend test suite (17 December 2026): 1,940 passed, 55 subtests passed, 8 skipped (LocalStack).
 - Deployment inspection remains pending; no production deployment or live endpoint verification is claimed.
 
 ### HR-007 — Evaluate API Distributed Tracing
@@ -1276,7 +1276,7 @@ As of December 29, 2026:
 - Selected live validations include WAF sensitive-header redaction and controlled performance testing.
 - The deployed image assessment records 16 unique HIGH-severity CVEs. These findings have been accepted as residual risk; they have not been remediated.
 - Terraform formatting and validation have passed across all six active roots.
-- The latest Checkov aggregate reports 1,215 passed, 0 failed, and 111 skipped across bootstrap and five extracted roots. These are aggregate scan counts, not unique findings.
+- The latest Checkov aggregate for the six active roots reports 1,387 passed, 0 failed, and 111 skipped. A separate full Terraform-directory scan reported five failures in the legacy monolith's optional frontend-hosting resources. These are aggregate scan counts, not unique findings.
 - Backend and frontend automated test results are recorded in their respective validation reports; they should not be interpreted as proof of comprehensive live AWS assurance.
 - Comprehensive live validation of IAM, Cognito, KMS, S3, network enforcement, CloudTrail, alerting, Lambda operations, and recovery remains outstanding.
 - Production frontend hosting and complete CI/CD security enforcement remain outstanding.

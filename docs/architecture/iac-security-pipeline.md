@@ -454,7 +454,7 @@ On December 15, 2026, Checkov 3.4.3 completed six local scan invocations using t
 | Failed | 0 |
 | Skipped | 169 |
 
-These are historical aggregate invocation counts, not unique project-wide findings. The December 15 scan included the consolidated canonical root and five extracted roots. Following the root archive, the latest local Checkov validation scanned bootstrap and the five extracted roots: 1,215 passed, 0 failed and 111 skipped. These later counts are also aggregate scanner results, not unique findings.
+These are historical aggregate invocation counts, not unique project-wide findings. The December 15 scan included the consolidated canonical root and five extracted roots. The latest Checkov validation of the six active roots (bootstrap and five extracted development roots) reported 1,387 passed, 0 failed and 111 skipped. A separate full Terraform-directory scan also identified five failures in the legacy monolith's optional frontend-hosting resources. These later counts are also aggregate scanner results, not unique findings.
 
 The skipped checks and accepted exceptions are documented in:
 

@@ -673,7 +673,7 @@ The following tests should be performed before production deployment.
 
 Recorded backend baseline:
 
-- 1,940 tests passed.
+- 1,968 backend tests passed.
 - 55 subtests passed.
 - 8 tests skipped; they require LocalStack (`RUN_LOCALSTACK_TESTS=1`).
 
@@ -689,7 +689,7 @@ Recorded Terraform validation:
 
 - `terraform fmt -check -recursive terraform` passed.
 - `terraform validate -no-color` passed for all six active Terraform roots.
-- Checkov 3.4.3: 1,215 passed, 0 failed, 111 skipped across bootstrap and the five extracted development roots.
+- Checkov 3.4.3: 1,387 passed, 0 failed, 111 skipped across the six active Terraform roots. A separate scan of the legacy monolith reported five failures in optional frontend-hosting resources.
 
 Documented Checkov exceptions are maintained in:
 
@@ -708,7 +708,7 @@ The application container was locally tested for:
 
 ### 11.4 Validation Limitations
 
-The AWS infrastructure has not been deployed.
+The development environment has been deployed to AWS. Selected live validations have been completed; the controls listed below remain subject to live validation.
 
 Therefore, this threat model does not claim:
 
@@ -722,7 +722,7 @@ Therefore, this threat model does not claim:
 - Successful live code-signing enforcement.
 - Successful production penetration testing.
 
-The current evidence establishes implementation and local validation, not production security assurance.
+The current evidence establishes implementation, local validation, and selected live checks. It does not establish comprehensive production security assurance.
 
 ## 12. Conclusion
 

@@ -2,7 +2,7 @@
 
 **Document:** Application Architecture Specification  
 **Version:** 1.1  
-**Status:** Substantially implemented and locally validated — AWS deployment and live validation pending  
+**Status:** Development environment deployed; selected live validations completed; comprehensive security assurance outstanding
 **Platform:** Amazon Web Services  
 **Region:** `ap-south-1` (Mumbai)  
 **Infrastructure as Code:** Terraform  
@@ -849,7 +849,7 @@ However:
 
 These are operational and deployment considerations, not proof of a deployed high-availability service.
 
-The architecture intentionally avoids NAT Gateway costs, but private-instance bootstrap dependencies must be verified before deployment.
+The architecture intentionally avoids NAT Gateway costs. Private-instance bootstrap dependencies and operational behavior must be verified before relying on the environment.
 
 ## 16. Security Validation and Testing
 
@@ -857,7 +857,7 @@ The architecture intentionally avoids NAT Gateway costs, but private-instance bo
 
 The backend test suite has reached:
 
-**1,940 passed, 8 skipped, with 55 subtests passed.**
+**1,968 passed, 8 skipped, with 55 subtests passed.**
 
 The reviewed areas include:
 
@@ -876,7 +876,7 @@ The reviewed areas include:
 
 The frontend test suite has reached:
 
-**203 tests passed across 17 test files.**
+**264 tests passed across 21 test files.**
 
 ESLint and the TypeScript/Vite production build passed in the reviewed baseline.
 
@@ -890,9 +890,9 @@ The reviewed Terraform configuration passed:
 - `terraform validate`.
 - Checkov infrastructure scanning.
 
-Latest post-archive local Checkov 3.4.3 result — December 17, 2026:
+Latest local Checkov 3.4.3 result — December 29, 2026:
 
-- 1,215 passed across bootstrap and five extracted roots.
+- 1,387 passed across bootstrap and five extracted roots.
 - 0 failed.
 - 111 skipped across the six roots.
 
@@ -981,7 +981,7 @@ The following areas have substantial implementation and local validation evidenc
 - Automated backend and frontend tests.
 - Terraform validation and Checkov scanning.
 
-The project is **implemented and locally validated in substantial part, but not deployed or live-validated in AWS**.
+The development environment is **deployed to AWS**, and selected live validations have been completed. Comprehensive validation of deployed security controls and production readiness remains outstanding.
 
 Production hosting, internal transport encryption, deployment verification, operational monitoring validation, and other outstanding requirements must be completed before making production-readiness claims.
 

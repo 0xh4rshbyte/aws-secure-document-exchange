@@ -4,7 +4,7 @@
 
 Designs and implements a secure document submission and review system, with tenant isolation, identity governance, encrypted storage, serverless lifecycle automation, container security, and security-focused infrastructure delivery.
 
-> **Project status:** Local implementation and the verification checks listed below have been completed. AWS infrastructure has not been deployed. GitHub Actions workflow definitions have passed local validation, but complete remote CI, security, deployment, and live AWS validation remain outstanding. The Lambda signing workflow had a failed remote run due to an S3 access error; investigation is deferred.
+> **Project status:** The development environment has been deployed to AWS, and selected live validations have been completed. Local implementation and verification results are documented below. Comprehensive live security assurance, validation of remaining operational controls, and production-readiness assessment remain outstanding.
 
 ## Project demo
 
@@ -231,7 +231,7 @@ Latest recorded local verification:
 
 | Check | Result |
 |---|---:|
-| Python `pytest -q` | **1,940 passed, 8 skipped** |
+| Python `pytest -q` | **1,968 passed, 8 skipped** |
 | Python subtests | **55 passed** |
 | Frontend tests | **264 passed across 21 test files** |
 | TypeScript build | Passed |
@@ -240,7 +240,7 @@ Latest recorded local verification:
 | Terraform formatting | Passed |
 | Terraform validation | Passed across all 6 active roots |
 | Bootstrap Terraform tests | **7 passed, 0 failed** |
-| Checkov 3.4.3 | **1,215 passed, 0 failed, 111 skipped** |
+| Checkov 3.4.3 | **1,387 passed, 0 failed, 111 skipped** |
 | TFLint | Passed across all 6 active roots |
 | GitHub Actions `actionlint` | Passed |
 | Gitleaks | No leaks found in source/config scan; generated caches and virtual environments excluded |
@@ -249,7 +249,7 @@ Latest recorded local verification:
 
 The eight skipped Python tests require LocalStack (`RUN_LOCALSTACK_TESTS=1`). The 111 skipped Checkov checks are reported by the local scans; skipped checks are not counted as passes.
 
-These results establish local validation only. Complete GitHub-hosted workflow execution and comprehensive live AWS integration testing remain outstanding. Selected live checks are documented separately.
+These results establish local validation. The Checkov totals cover the six active Terraform roots; the separate legacy monolith scan reported five failures in optional frontend-hosting resources. Complete GitHub-hosted workflow execution and comprehensive live AWS integration testing remain outstanding. Selected live checks are documented separately.
 
 ## Deployment and known limitations
 

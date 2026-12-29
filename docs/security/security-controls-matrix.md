@@ -49,7 +49,7 @@ The review considers application source code, Terraform configuration, Lambda im
 | Status | Meaning |
 |---|---|
 | Implemented — locally validated | The control exists in application code or local configuration and has supporting local validation evidence. |
-| Configured — deployment pending | The control is defined in Terraform or another deployment configuration, but has not been verified against deployed AWS resources. |
+| Configured — operational validation pending | The control is defined in configuration, but has not been verified as operational. Deployment or live validation may still be outstanding. |
 | Partially implemented | The control exists but has a known limitation or incomplete enforcement scope. |
 | Pending validation | The intended control exists, but its actual behavior requires further testing or evidence. |
 | Hardening recommended | The control is an improvement opportunity rather than a confirmed security defect. |
@@ -63,19 +63,19 @@ A configured Terraform resource must not automatically be treated as a deployed 
 |---|---|---|---|---|---|
 | IAM-01 | Protect AWS root access | Root MFA enabled; root access keys absent. | AWS account configuration | AWS account setup review | Configured — account setup completed |
 | IAM-02 | Protect administrative role assumption | Dedicated IAM user assumes `CloudSecurityProjectAdmin`; the role trust policy requires MFA and limits the trusted principal to that user. | IAM role trust policy and STS | Observed role trust policy and MFA condition review | Configured — live trust observed; role permissions review open |
-| IAM-03 | Authenticate application users | Amazon Cognito User Pool with admin-created users. | Cognito | Terraform configuration review | Configured — deployment pending |
-| IAM-04 | Prevent public-client secret exposure | Browser and native clients are public clients without client secrets. | Cognito application clients | Terraform configuration review | Configured — deployment pending |
-| IAM-05 | Use secure browser authentication | Browser client uses OAuth Authorization Code flow. | Cognito and frontend | Amplify configuration and frontend source review | Implemented locally; AWS deployment pending |
+| IAM-03 | Authenticate application users | Amazon Cognito User Pool with admin-created users. | Cognito | Terraform configuration review | Configured — operational validation pending |
+| IAM-04 | Prevent public-client secret exposure | Browser and native clients are public clients without client secrets. | Cognito application clients | Terraform configuration review | Configured — operational validation pending |
+| IAM-05 | Use secure browser authentication | Browser client uses OAuth Authorization Code flow. | Cognito and frontend | Amplify configuration and frontend source review | Implemented locally; operational validation pending |
 | IAM-06 | Restrict API token type | Backend accepts access tokens rather than ID tokens. | FastAPI authentication | Authentication source review and tests | Implemented — locally validated |
 | IAM-07 | Validate token signature | JWT verification uses RS256 and trusted Cognito JWKS keys. | Backend security module | Authentication and JWKS tests, including duplicate JSON property rejection and refresh-backoff regression tests | Implemented — locally validated |
 | IAM-08 | Validate token claims | Issuer, expiration, issued-at, subject, token use, client ID, and required scope are checked. | Backend security module | Authentication source review and tests | Implemented — locally validated |
-| IAM-09 | Restrict API access scope | API requires `cloudsec-api/access`. | Cognito authorizer and FastAPI | Terraform and backend source review | Configured and implemented; deployment pending |
+| IAM-09 | Restrict API access scope | API requires `cloudsec-api/access`. | Cognito authorizer and FastAPI | Terraform and backend source review | Configured and implemented; operational validation pending |
 | IAM-10 | Limit token abuse through size constraints | JWT and key identifier size limits are enforced. | Backend security module | Authentication source review | Implemented — locally validated |
 | IAM-11 | Protect authentication state | Frontend tracks loading, authenticated, unauthenticated, and error states. | React authentication provider | AuthProvider tests | Implemented — locally validated |
 | IAM-12 | Prevent stale authentication refresh results | Refresh operation sequencing prevents stale asynchronous results from overwriting newer state. | React authentication provider | Refresh-race regression tests | Implemented — locally validated |
 | IAM-13 | Handle invalid authorization scope | Invalid-scope refresh clears user state and cached query data. | React authentication provider | Regression test for invalid-scope refresh | Implemented — locally validated |
 | IAM-14 | Protect JWKS synchronization | Scheduled JWKS synchronization validates HTTPS, rejects redirects, and validates retrieved key material. | JWKS Lambda | Handler source review and tests | Implemented — locally validated |
-| IAM-15 | Protect signing-key synchronization artifacts | JWKS artifacts are stored in a private S3 bucket and published through the configured synchronization process. | Lambda and S3 | Lambda and Terraform review | Configured — deployment pending |
+| IAM-15 | Protect signing-key synchronization artifacts | JWKS artifacts are stored in a private S3 bucket and published through the configured synchronization process. | Lambda and S3 | Lambda and Terraform review | Configured — operational validation pending |
 | IAM-16 | Prevent boundaryless project role creation | Separate role-creation policies require the exact approved permissions boundary for each of the 19 Terraform roles. | Operator IAM policies | Proposed policy review, exact role-to-boundary cross-validation and Access Analyzer validation | Designed locally — live IAM remediation pending |
 | IAM-17 | Separate routine role management from trust and boundary administration | Proposed lifecycle policy excludes role creation, trust-policy updates and boundary-policy administration from routine role management. | Operator IAM policies | Live v6 versus proposed v10 statement comparison | Designed locally — live IAM remediation pending |
 
@@ -101,7 +101,7 @@ A configured Terraform resource must not automatically be treated as a deployed 
 | AUTHZ-08 | Prevent reviewer authorization races | Reviewer membership is checked inside the DynamoDB transaction that performs the workflow transition. | Workflow service and DynamoDB transaction | Transaction authorization tests | Implemented — locally validated |
 | AUTHZ-09 | Enforce workflow transitions | Explicit allowed transitions, ownership, role, and version conditions are checked. | Workflow service and repository | Workflow tests | Implemented — locally validated |
 | AUTHZ-10 | Prevent stale updates | Conditional writes and version checks protect submission state transitions. | DynamoDB repository | Workflow and repository tests | Implemented — locally validated |
-| AUTHZ-11 | Restrict audit modification | Application IAM permissions do not grant audit-table UpdateItem or DeleteItem. | IAM policy | Terraform IAM policy review | Configured — deployment pending |
+| AUTHZ-11 | Restrict audit modification | Application IAM permissions do not grant audit-table UpdateItem or DeleteItem. | IAM policy | Terraform IAM policy review | Configured — operational validation pending |
 | AUTHZ-12 | Avoid trusting frontend role checks | Backend authorization remains authoritative regardless of frontend route or UI state. | Backend API | Backend source review and authorization tests | Implemented — locally validated |
 | AUTHZ-13 | Reduce cursor misuse | Pagination cursors are checked against tenant, user, role, and expected key structure. | Submission service | Source review and pagination tests | Implemented — locally validated |
 
@@ -115,19 +115,19 @@ A configured Terraform resource must not automatically be treated as a deployed 
 
 | ID | Security objective | Control and implementation | Enforcement layer | Validation evidence | Status |
 |---|---|---|---|---|---|
-| API-01 | Authenticate API requests | API Gateway Cognito authorizer and independent FastAPI authentication. | API Gateway and backend | Terraform and backend source review | Configured and implemented; deployment pending |
-| API-02 | Restrict public API exposure | Regional API Gateway is the public API entry point. | API Gateway | Terraform review | Configured — deployment pending |
-| API-03 | Restrict backend network access | Internal ALB is reachable through the configured VPC Link security group. | VPC security groups | Terraform review | Configured — deployment pending |
-| API-04 | Reject unauthorized backend traffic | Application security group accepts TCP 8080 only from the ALB security group. | VPC security groups | Terraform review | Configured — deployment pending |
+| API-01 | Authenticate API requests | API Gateway Cognito authorizer and independent FastAPI authentication. | API Gateway and backend | Terraform and backend source review | Configured and implemented; operational validation pending |
+| API-02 | Restrict public API exposure | Regional API Gateway is the public API entry point. | API Gateway | Terraform review | Configured — operational validation pending |
+| API-03 | Restrict backend network access | Internal ALB is reachable through the configured VPC Link security group. | VPC security groups | Terraform review | Configured — operational validation pending |
+| API-04 | Reject unauthorized backend traffic | Application security group accepts TCP 8080 only from the ALB security group. | VPC security groups | Terraform review | Configured — operational validation pending |
 | API-05 | Restrict API request destinations | Frontend API client validates the intended API target before attaching an access token. | Frontend API client | Source review and frontend tests | Implemented — locally validated |
 | API-06 | Prevent accidental credential forwarding to S3 | Presigned S3 upload uses a separate request without the Cognito bearer-token interceptor. | Frontend upload client | Source review | Implemented — locally validated |
 | API-07 | Limit request duration | Frontend API requests use a configured timeout. | Axios API client | Frontend source review | Implemented — locally validated |
-| API-08 | Restrict cross-origin access | API Gateway and FastAPI CORS configuration define permitted origins, methods, and headers. | API Gateway and FastAPI | Terraform and application source review | Configured — deployment pending |
-| API-09 | Limit abusive API traffic | AWS WAF includes a source-IP rate-based rule. | AWS WAF | Terraform review | Configured — deployment pending |
-| API-10 | Reduce common web attack exposure | AWS managed rules include Known Bad Inputs, Anonymous IP, and Common Rule Set. | AWS WAF | Terraform review | Configured — deployment pending |
-| API-11 | Avoid sensitive request logging | API access logging is configured without intentionally logging authorization headers, request bodies, or document contents. | API Gateway logging | Terraform review | Configured — deployment pending |
+| API-08 | Restrict cross-origin access | API Gateway and FastAPI CORS configuration define permitted origins, methods, and headers. | API Gateway and FastAPI | Terraform and application source review | Configured — operational validation pending |
+| API-09 | Limit abusive API traffic | AWS WAF includes a source-IP rate-based rule. | AWS WAF | Terraform review | Configured — operational validation pending |
+| API-10 | Reduce common web attack exposure | AWS managed rules include Known Bad Inputs, Anonymous IP, and Common Rule Set. | AWS WAF | Terraform review | Configured — operational validation pending |
+| API-11 | Avoid sensitive request logging | API access logging is configured without intentionally logging authorization headers, request bodies, or document contents. | API Gateway logging | Terraform review | Configured — operational validation pending |
 | API-12 | Prevent production documentation exposure | FastAPI `/docs`, `/redoc`, and `/openapi.json` are disabled outside development and test environments. | FastAPI application configuration | `main.py` source review; production and development tests in `tests/unit/test_main.py` | Implemented — locally validated |
-| API-13 | Configure and validate internal transport encryption | VPC Link-to-ALB uses HTTPS on TCP 443, and ALB-to-ECS task targets use HTTPS on TCP 8080. Both paths are restricted by security-group references. | Internal network path, ALB listener/target group, and security groups | Terraform source review; live certificate and connectivity validation pending | HTTPS configured in Terraform; live deployment validation pending |
+| API-13 | Configure and validate internal transport encryption | VPC Link-to-ALB uses HTTPS on TCP 443, and ALB-to-ECS task targets use HTTPS on TCP 8080. Both paths are restricted by security-group references. | Internal network path, ALB listener/target group, and security groups | Terraform source review; live certificate and connectivity validation pending | HTTPS configured in Terraform; live certificate and connectivity validation pending |
 | API-14 | Improve API observability | API Gateway X-Ray tracing is currently disabled. | API Gateway | Terraform review | Not implemented |
 
 ### 5.1 API Security Limitations
@@ -147,7 +147,7 @@ A configured Terraform resource must not automatically be treated as a deployed 
 | DOC-04 | Sanitize uploaded filenames | Filename path components and control characters are removed. | Document service | Source review and tests | Implemented — locally validated |
 | DOC-05 | Restrict upload authorization | Only authorized Submitters can create uploads for their own eligible submissions. | Document service | Document service/API tests | Implemented — locally validated |
 | DOC-06 | Restrict upload content type | Presigned POST policy requires an allowed content type. | S3 presigned POST policy | Storage tests | Implemented — locally validated |
-| DOC-07 | Enforce encryption on upload | Presigned POST policy requires SSE-KMS and the configured application KMS key. | S3 presigned POST policy and bucket policy | Storage tests and Terraform review | Implemented/configured; AWS deployment pending |
+| DOC-07 | Enforce encryption on upload | Presigned POST policy requires SSE-KMS and the configured application KMS key. | S3 presigned POST policy and bucket policy | Storage tests and Terraform review | Implemented/configured; operational validation pending |
 | DOC-08 | Enforce upload size at storage boundary | Presigned POST policy constrains content length. | S3 presigned POST policy | Storage tests | Implemented — locally validated |
 | DOC-09 | Verify uploaded object metadata | Completion flow checks size, type, encryption mode, and exact KMS key. | Document service and storage service | Document service/API tests | Implemented — locally validated |
 | DOC-10 | Bind document metadata to an exact object version | Completion requires a non-null S3 VersionId and validates the exact version. | Document service and S3 | Document service/API tests | Implemented — locally validated |
@@ -173,19 +173,19 @@ A configured Terraform resource must not automatically be treated as a deployed 
 
 | ID | Security objective | Control and implementation | Enforcement layer | Validation evidence | Status |
 |---|---|---|---|---|---|
-| DATA-01 | Encrypt application documents at rest | Application S3 bucket uses default SSE-KMS encryption. | S3 and KMS | Terraform review | Configured — deployment pending |
-| DATA-02 | Encrypt database data at rest | DynamoDB tables use the configured application KMS key. | DynamoDB and KMS | Terraform review | Configured — deployment pending |
-| DATA-03 | Protect cryptographic key lifecycle | KMS key rotation is enabled for configured keys. | AWS KMS | Terraform review | Configured — deployment pending |
-| DATA-04 | Restrict public object access | S3 Block Public Access is enabled at all four settings for application and logging buckets. | S3 | Terraform review | Configured — deployment pending |
-| DATA-05 | Prevent insecure bucket transport | Bucket policies deny requests that do not use secure transport. | S3 bucket policies | Terraform review | Configured — deployment pending |
-| DATA-06 | Enforce application bucket encryption | Bucket policy denies object uploads that do not use the required KMS encryption configuration. | S3 bucket policy | Terraform review | Configured — deployment pending |
-| DATA-07 | Prevent ownership ambiguity | S3 Object Ownership uses BucketOwnerEnforced. | S3 | Terraform review | Configured — deployment pending |
-| DATA-08 | Preserve object recovery capability | Application bucket versioning is enabled. | S3 | Terraform review | Configured — deployment pending |
-| DATA-09 | Protect database recovery | DynamoDB point-in-time recovery is enabled. | DynamoDB | Terraform review | Configured — deployment pending |
-| DATA-10 | Reduce abandoned multipart storage | Incomplete multipart uploads are configured for lifecycle abortion. | S3 lifecycle | Terraform review | Configured — deployment pending |
-| DATA-11 | Limit application data access | IAM policies scope DynamoDB and S3 access to required resources and actions. | IAM | Terraform policy review | Configured — deployment pending |
-| DATA-12 | Preserve audit records | Audit table IAM permissions omit UpdateItem and DeleteItem. | IAM and DynamoDB | Terraform policy review | Configured — deployment pending |
-| DATA-13 | Reduce stored object versions | Lifecycle policies and Stage D cleanup remove eligible old versions. | S3 lifecycle and Lambda | Terraform review and Stage D tests | Configured/implemented; deployment pending |
+| DATA-01 | Encrypt application documents at rest | Application S3 bucket uses default SSE-KMS encryption. | S3 and KMS | Terraform review | Configured — operational validation pending |
+| DATA-02 | Encrypt database data at rest | DynamoDB tables use the configured application KMS key. | DynamoDB and KMS | Terraform review | Configured — operational validation pending |
+| DATA-03 | Protect cryptographic key lifecycle | KMS key rotation is enabled for configured keys. | AWS KMS | Terraform review | Configured — operational validation pending |
+| DATA-04 | Restrict public object access | S3 Block Public Access is enabled at all four settings for application and logging buckets. | S3 | Terraform review | Configured — operational validation pending |
+| DATA-05 | Prevent insecure bucket transport | Bucket policies deny requests that do not use secure transport. | S3 bucket policies | Terraform review | Configured — operational validation pending |
+| DATA-06 | Enforce application bucket encryption | Bucket policy denies object uploads that do not use the required KMS encryption configuration. | S3 bucket policy | Terraform review | Configured — operational validation pending |
+| DATA-07 | Prevent ownership ambiguity | S3 Object Ownership uses BucketOwnerEnforced. | S3 | Terraform review | Configured — operational validation pending |
+| DATA-08 | Preserve object recovery capability | Application bucket versioning is enabled. | S3 | Terraform review | Configured — operational validation pending |
+| DATA-09 | Protect database recovery | DynamoDB point-in-time recovery is enabled. | DynamoDB | Terraform review | Configured — operational validation pending |
+| DATA-10 | Reduce abandoned multipart storage | Incomplete multipart uploads are configured for lifecycle abortion. | S3 lifecycle | Terraform review | Configured — operational validation pending |
+| DATA-11 | Limit application data access | IAM policies scope DynamoDB and S3 access to required resources and actions. | IAM | Terraform policy review | Configured — operational validation pending |
+| DATA-12 | Preserve audit records | Audit table IAM permissions omit UpdateItem and DeleteItem. | IAM and DynamoDB | Terraform policy review | Configured — operational validation pending |
+| DATA-13 | Reduce stored object versions | Lifecycle policies and Stage D cleanup remove eligible old versions. | S3 lifecycle and Lambda | Terraform review and Stage D tests | Configured/implemented; operational validation pending |
 
 ### 7.1 Cryptographic Limitations
 
@@ -198,17 +198,17 @@ A configured Terraform resource must not automatically be treated as a deployed 
 
 | ID | Security objective | Control and implementation | Enforcement layer | Validation evidence | Status |
 |---|---|---|---|---|---|
-| NET-01 | Isolate application resources | VPC with public and private subnets across two Availability Zones. | Amazon VPC | Terraform review | Configured — deployment pending |
-| NET-02 | Keep application compute private | EC2 instances are placed in private subnets without public IP assignment. | EC2 and VPC | Terraform review | Configured — deployment pending |
-| NET-03 | Avoid direct public ALB access | ALB is internal and accepts traffic only from the VPC Link security group. | ALB and security groups | Terraform review | Configured — deployment pending |
-| NET-04 | Restrict VPC Link traffic | VPC Link security group egress is limited to the ALB listener port. | Security groups | Terraform review | Configured — deployment pending |
-| NET-05 | Restrict ALB-to-application traffic | ALB egress is limited to application TCP 8080. | Security groups | Terraform review | Configured — deployment pending |
-| NET-06 | Restrict application ingress | Application security group accepts TCP 8080 only from the ALB security group. | Security groups | Terraform review | Configured — deployment pending |
-| NET-07 | Remove default security-group access | Default security group has empty ingress and egress rules. | VPC security group | Terraform review | Configured — deployment pending |
-| NET-08 | Monitor network traffic | VPC Flow Logs capture ALL traffic and deliver to S3. | VPC Flow Logs | Terraform review | Configured — deployment pending |
-| NET-09 | Provide private AWS service connectivity | S3 and DynamoDB gateway endpoints and selected interface endpoints are configured. | VPC endpoints | Terraform review | Configured — deployment pending |
+| NET-01 | Isolate application resources | VPC with public and private subnets across two Availability Zones. | Amazon VPC | Terraform review | Configured — operational validation pending |
+| NET-02 | Keep application compute private | EC2 instances are placed in private subnets without public IP assignment. | EC2 and VPC | Terraform review | Configured — operational validation pending |
+| NET-03 | Avoid direct public ALB access | ALB is internal and accepts traffic only from the VPC Link security group. | ALB and security groups | Terraform review | Configured — operational validation pending |
+| NET-04 | Restrict VPC Link traffic | VPC Link security group egress is limited to the ALB listener port. | Security groups | Terraform review | Configured — operational validation pending |
+| NET-05 | Restrict ALB-to-application traffic | ALB egress is limited to application TCP 8080. | Security groups | Terraform review | Configured — operational validation pending |
+| NET-06 | Restrict application ingress | Application security group accepts TCP 8080 only from the ALB security group. | Security groups | Terraform review | Configured — operational validation pending |
+| NET-07 | Remove default security-group access | Default security group has empty ingress and egress rules. | VPC security group | Terraform review | Configured — operational validation pending |
+| NET-08 | Monitor network traffic | VPC Flow Logs capture ALL traffic and deliver to S3. | VPC Flow Logs | Terraform review | Configured — operational validation pending |
+| NET-09 | Provide private AWS service connectivity | S3 and DynamoDB gateway endpoints and selected interface endpoints are configured. | VPC endpoints | Terraform review | Configured — operational validation pending |
 | NET-10 | Reduce dependency on internet egress | No NAT Gateway is configured. | VPC routing | Terraform review | Configured; operational validation pending |
-| NET-11 | Preserve network audit evidence | Flow Log bucket uses private access, encryption, lifecycle rules, and access logging. | S3 | Terraform review | Configured — deployment pending |
+| NET-11 | Preserve network audit evidence | Flow Log bucket uses private access, encryption, lifecycle rules, and access logging. | S3 | Terraform review | Configured — operational validation pending |
 
 ### 8.1 Network Limitations
 
@@ -222,23 +222,23 @@ A configured Terraform resource must not automatically be treated as a deployed 
 
 | ID | Security objective | Control and implementation | Enforcement layer | Validation evidence | Status |
 |---|---|---|---|---|---|
-| CMP-01 | Use private compute | EC2 Auto Scaling instances are configured for private subnets. | EC2 and ASG | Terraform review | Configured — deployment pending |
-| CMP-02 | Require IMDSv2 | Instance metadata service requires tokens. | EC2 instance metadata | Terraform review | Configured — deployment pending |
-| CMP-03 | Reduce metadata exposure | Metadata response hop limit is set to one. | EC2 instance metadata | Terraform review | Configured — deployment pending |
-| CMP-04 | Encrypt instance storage | Root EBS volume uses encryption. | EBS | Terraform review | Configured — deployment pending |
-| CMP-05 | Restrict administrative access | SSM instance role and private service endpoints are configured. | IAM, SSM, and VPC | Terraform review | Configured — deployment pending |
+| CMP-01 | Use private compute | EC2 Auto Scaling instances are configured for private subnets. | EC2 and ASG | Terraform review | Configured — operational validation pending |
+| CMP-02 | Require IMDSv2 | Instance metadata service requires tokens. | EC2 instance metadata | Terraform review | Configured — operational validation pending |
+| CMP-03 | Reduce metadata exposure | Metadata response hop limit is set to one. | EC2 instance metadata | Terraform review | Configured — operational validation pending |
+| CMP-04 | Encrypt instance storage | Root EBS volume uses encryption. | EBS | Terraform review | Configured — operational validation pending |
+| CMP-05 | Restrict administrative access | SSM instance role and private service endpoints are configured. | IAM, SSM, and VPC | Terraform review | Configured — operational validation pending |
 | CMP-06 | Avoid privileged application execution | Container runs under UID/GID 10001. | Docker runtime | Local container inspection | Implemented — locally validated |
 | CMP-07 | Reduce container filesystem modification | Container uses a read-only root filesystem. | Docker runtime | Local container inspection | Implemented — locally validated |
 | CMP-08 | Reduce Linux capabilities | Container drops all capabilities. | Docker runtime | Local container inspection | Implemented — locally validated |
 | CMP-09 | Prevent privilege escalation | `no-new-privileges` is enabled. | Docker runtime | Local container inspection | Implemented — locally validated |
 | CMP-10 | Restrict container resources | Memory and PID limits are configured. | Docker runtime | Local container inspection | Implemented — locally validated |
 | CMP-11 | Restrict temporary storage | `/tmp` uses bounded tmpfs with `noexec`, `nosuid`, and `nodev`. | Docker runtime | Docker configuration review | Implemented — locally validated |
-| CMP-12 | Protect container image distribution | ECR repository uses immutable tags, image scanning on push, KMS encryption, and lifecycle rules. | Amazon ECR | Terraform review | Configured — deployment pending |
-| CMP-13 | Restrict image retrieval | Application IAM permissions use scoped ECR pull actions. | IAM and ECR | Terraform review | Configured — deployment pending |
-| CMP-14 | Restrict deployment to trusted Lambda artifacts | Lambda code-signing configuration enforces trusted signing profiles. | AWS Signer and Lambda | Terraform review | Configured — deployment pending |
+| CMP-12 | Protect container image distribution | ECR repository uses immutable tags, image scanning on push, KMS encryption, and lifecycle rules. | Amazon ECR | Terraform review | Configured — operational validation pending |
+| CMP-13 | Restrict image retrieval | Application IAM permissions use scoped ECR pull actions. | IAM and ECR | Terraform review | Configured — operational validation pending |
+| CMP-14 | Restrict deployment to trusted Lambda artifacts | Lambda code-signing configuration enforces trusted signing profiles. | AWS Signer and Lambda | Terraform review | Configured — operational validation pending |
 | CMP-15 | Bound application logs | Container JSON log rotation is configured. | Docker logging | Docker configuration review | Implemented — locally validated |
-| CMP-16 | Configure ECS host bootstrap | User data writes the ECS cluster and task-IAM isolation settings, then enables the ECS agent; runtime packages are supplied by the ECS-optimized AMI. | EC2 user data and ECS agent | Bootstrap template review | Configured — deployment pending |
-| CMP-17 | Protect task-bearing instances from scale-in | ASG maximum capacity is three instances to permit one-at-a-time refresh headroom; scale-in protection, ECS managed termination protection, protected-instance replacement, and managed draining are enabled. | Auto Scaling and ECS capacity provider | Terraform regression test | Configured — deployment pending |
+| CMP-16 | Configure ECS host bootstrap | User data writes the ECS cluster and task-IAM isolation settings, then enables the ECS agent; runtime packages are supplied by the ECS-optimized AMI. | EC2 user data and ECS agent | Bootstrap template review | Configured — operational validation pending |
+| CMP-17 | Protect task-bearing instances from scale-in | ASG maximum capacity is three instances to permit one-at-a-time refresh headroom; scale-in protection, ECS managed termination protection, protected-instance replacement, and managed draining are enabled. | Auto Scaling and ECS capacity provider | Terraform regression test | Configured — operational validation pending |
 | CMP-18 | Control EC2 monitoring cost | Detailed EC2 monitoring remains disabled; basic monitoring is retained. One-minute detailed metrics are not available. | EC2 and CloudWatch | Launch template review | Accepted cost/observability trade-off |
 
 ### 9.1 Container Validation Evidence
@@ -261,7 +261,7 @@ The local validation does not prove the same runtime behavior on deployed EC2 in
 | ID | Security objective | Control and implementation | Enforcement layer | Validation evidence | Status |
 |---|---|---|---|---|---|
 | IaC-01 | Maintain reproducible infrastructure | AWS resources are defined using Terraform. | Terraform | `terraform fmt` and `terraform validate` | Implemented — locally validated |
-| IaC-02 | Detect insecure infrastructure configuration | Checkov scans Terraform resources and policies. | Checkov | Latest post-archive local scan: 1,215 passed, 0 failed, 111 skipped across bootstrap and five extracted roots | Implemented — locally validated |
+| IaC-02 | Detect insecure infrastructure configuration | Checkov scans Terraform resources and policies. | Checkov | Latest local scan of the six active roots: 1,387 passed, 0 failed, 111 skipped | Implemented — locally validated |
 | IaC-03 | Document accepted scanner exceptions | Checkov exceptions are documented in `docs/security/checkov-exceptions.md`. | Security documentation | Documentation review | Implemented |
 | IaC-04 | Detect configuration drift before deployment | Terraform plan is available for reviewing intended changes. | Terraform workflow | Local Terraform validation | Pending deployment workflow validation |
 | IaC-05 | Avoid committing sensitive configuration | `.gitignore` excludes credentials, environment files, and Terraform variable files. | Repository configuration | `.gitignore` review | Implemented — locally validated |
@@ -280,22 +280,22 @@ The local validation does not prove the same runtime behavior on deployed EC2 in
 
 | ID | Security objective | Control and implementation | Enforcement layer | Validation evidence | Status |
 |---|---|---|---|---|---|
-| LOG-01 | Record AWS management activity | Multi-region CloudTrail trail records management read/write events and global service events. | AWS CloudTrail | Terraform review | Configured — deployment pending |
-| LOG-02 | Protect CloudTrail integrity | Log-file validation is enabled. | CloudTrail | Terraform review | Configured — deployment pending |
-| LOG-03 | Protect CloudTrail storage | Private S3 bucket, SSE-KMS, versioning, TLS enforcement, and lifecycle rules. | S3 and KMS | Terraform review | Configured — deployment pending |
-| LOG-04 | Centralize CloudTrail events | CloudTrail is configured to deliver to a CloudWatch Logs group. | CloudTrail and CloudWatch | Terraform review | Configured — deployment pending |
-| LOG-05 | Detect root account usage | Metric filter and alarm are configured. | CloudWatch Logs and Alarms | Terraform review | Configured — deployment pending |
-| LOG-06 | Detect failed console sign-ins | Metric filter and alarm are configured. | CloudWatch Logs and Alarms | Terraform review | Configured — deployment pending |
-| LOG-07 | Detect unauthorized API activity | Metric filter and alarm detect relevant access-denied events. | CloudWatch Logs and Alarms | Terraform review | Configured — deployment pending |
-| LOG-08 | Detect IAM policy changes | Metric filter and alarm monitor relevant IAM changes. | CloudWatch Logs and Alarms | Terraform review | Configured — deployment pending |
-| LOG-09 | Detect identity and credential changes | Metric filter and alarm monitor relevant IAM identity changes. | CloudWatch Logs and Alarms | Terraform review | Configured — deployment pending |
-| LOG-10 | Detect security-group modifications | Metric filter and alarm monitor security-group changes. | CloudWatch Logs and Alarms | Terraform review | Configured — deployment pending |
-| LOG-11 | Detect CloudTrail tampering | Metric filter and alarm monitor selected trail modification and deletion events. | CloudWatch Logs and Alarms | Terraform review | Configured — deployment pending |
-| LOG-12 | Route security alerts | CloudWatch alarms publish to an encrypted SNS topic. | CloudWatch and SNS | Terraform review | Configured — deployment pending |
-| LOG-13 | Record network traffic metadata | VPC Flow Logs deliver traffic metadata to S3. | VPC Flow Logs | Terraform review | Configured — deployment pending |
-| LOG-14 | Preserve ALB request records | ALB access logging is configured to S3. | ALB and S3 | Terraform review | Configured — deployment pending |
-| LOG-15 | Protect WAF visibility | WAF logging is configured to CloudWatch with Authorization-header redaction. | WAF and CloudWatch | Terraform review | Configured — deployment pending |
-| LOG-16 | Monitor scheduled worker failures | Lambda error, queue, and stale-heartbeat alarms are configured for relevant workers. | Lambda and CloudWatch | Terraform review | Configured — deployment pending |
+| LOG-01 | Record AWS management activity | Multi-region CloudTrail trail records management read/write events and global service events. | AWS CloudTrail | Terraform review | Configured — operational validation pending |
+| LOG-02 | Protect CloudTrail integrity | Log-file validation is enabled. | CloudTrail | Terraform review | Configured — operational validation pending |
+| LOG-03 | Protect CloudTrail storage | Private S3 bucket, SSE-KMS, versioning, TLS enforcement, and lifecycle rules. | S3 and KMS | Terraform review | Configured — operational validation pending |
+| LOG-04 | Centralize CloudTrail events | CloudTrail is configured to deliver to a CloudWatch Logs group. | CloudTrail and CloudWatch | Terraform review | Configured — operational validation pending |
+| LOG-05 | Detect root account usage | Metric filter and alarm are configured. | CloudWatch Logs and Alarms | Terraform review | Configured — operational validation pending |
+| LOG-06 | Detect failed console sign-ins | Metric filter and alarm are configured. | CloudWatch Logs and Alarms | Terraform review | Configured — operational validation pending |
+| LOG-07 | Detect unauthorized API activity | Metric filter and alarm detect relevant access-denied events. | CloudWatch Logs and Alarms | Terraform review | Configured — operational validation pending |
+| LOG-08 | Detect IAM policy changes | Metric filter and alarm monitor relevant IAM changes. | CloudWatch Logs and Alarms | Terraform review | Configured — operational validation pending |
+| LOG-09 | Detect identity and credential changes | Metric filter and alarm monitor relevant IAM identity changes. | CloudWatch Logs and Alarms | Terraform review | Configured — operational validation pending |
+| LOG-10 | Detect security-group modifications | Metric filter and alarm monitor security-group changes. | CloudWatch Logs and Alarms | Terraform review | Configured — operational validation pending |
+| LOG-11 | Detect CloudTrail tampering | Metric filter and alarm monitor selected trail modification and deletion events. | CloudWatch Logs and Alarms | Terraform review | Configured — operational validation pending |
+| LOG-12 | Route security alerts | CloudWatch alarms publish to an encrypted SNS topic. | CloudWatch and SNS | Terraform review | Configured — operational validation pending |
+| LOG-13 | Record network traffic metadata | VPC Flow Logs deliver traffic metadata to S3. | VPC Flow Logs | Terraform review | Configured — operational validation pending |
+| LOG-14 | Preserve ALB request records | ALB access logging is configured to S3. | ALB and S3 | Terraform review | Configured — operational validation pending |
+| LOG-15 | Protect WAF visibility | WAF logging is configured to CloudWatch with Authorization-header redaction. | WAF and CloudWatch | Terraform review | Configured — operational validation pending |
+| LOG-16 | Monitor scheduled worker failures | Lambda error, queue, and stale-heartbeat alarms are configured for relevant workers. | Lambda and CloudWatch | Terraform review | Configured — operational validation pending |
 | LOG-17 | Preserve application audit events | Workflow transactions write audit events alongside state changes. | Backend and DynamoDB | Workflow and repository tests | Implemented — locally validated |
 | LOG-18 | Restrict audit access | Tenant audit queries are tenant-scoped and role-restricted. | Backend audit service | Source review and frontend/backend tests | Implemented — locally validated |
 
@@ -317,11 +317,11 @@ The local validation does not prove the same runtime behavior on deployed EC2 in
 | JOB-03 | Remove expired S3 versions | Stage B validates object identity and removes eligible versions and delete markers. | Document cleanup Lambda | Stage B tests and source review | Implemented — locally validated |
 | JOB-04 | Finalize cleaned document records safely | Stage C verifies the exact S3 key is empty before metadata deletion. | Document finalization Lambda | Stage C focused tests | Implemented — locally validated |
 | JOB-05 | Preserve accepted document versions | Stage D deletes unaccepted versions while preserving the accepted version. | Document version hygiene Lambda | Stage D unit and integration tests | Implemented — locally validated |
-| JOB-06 | Prevent overlapping worker execution | Lifecycle workers use reserved concurrency of one where configured. | Lambda | Terraform review | Configured — deployment pending |
-| JOB-07 | Bound worker execution | Worker timeout, memory, batch size, and remaining-time checks are configured. | Lambda | Terraform review and Stage D tests | Implemented/configured; deployment pending |
-| JOB-08 | Retry transient asynchronous failures | Lambda asynchronous retry and maximum event-age settings are configured. | Lambda asynchronous invocation | Terraform review | Configured — deployment pending |
-| JOB-09 | Preserve failed events | Failure destinations and dead-letter queues are configured for relevant workers. | Lambda and SQS | Terraform review | Configured — deployment pending |
-| JOB-10 | Bound scheduled invocation retries | EventBridge Scheduler retry policies and DLQs are configured. | EventBridge Scheduler | Terraform review | Configured — deployment pending |
+| JOB-06 | Prevent overlapping worker execution | Lifecycle workers use reserved concurrency of one where configured. | Lambda | Terraform review | Configured — operational validation pending |
+| JOB-07 | Bound worker execution | Worker timeout, memory, batch size, and remaining-time checks are configured. | Lambda | Terraform review and Stage D tests | Implemented/configured; operational validation pending |
+| JOB-08 | Retry transient asynchronous failures | Lambda asynchronous retry and maximum event-age settings are configured. | Lambda asynchronous invocation | Terraform review | Configured — operational validation pending |
+| JOB-09 | Preserve failed events | Failure destinations and dead-letter queues are configured for relevant workers. | Lambda and SQS | Terraform review | Configured — operational validation pending |
+| JOB-10 | Bound scheduled invocation retries | EventBridge Scheduler retry policies and DLQs are configured. | EventBridge Scheduler | Terraform review | Configured — operational validation pending |
 | JOB-11 | Avoid unsafe cleanup after incomplete processing | Conditional DynamoDB operations and verification checks protect cleanup finalization. | Lambda and DynamoDB | Stage B, C, and D tests | Implemented — locally validated |
 | JOB-12 | Prevent stale candidate processing | Workers validate entity identity, status, timestamps, and expected index attributes. | Lambda handlers | Stage A–D tests | Implemented — locally validated |
 
@@ -346,7 +346,7 @@ The local validation does not prove the same runtime behavior on deployed EC2 in
 | FE-07 | Protect external document links | Download links opened in a new tab use `noopener noreferrer`. | Frontend document UI | Source review | Implemented — locally validated |
 | FE-08 | Restrict direct upload requests | S3 upload requests do not attach the application bearer token. | Frontend upload flow | Source review | Implemented — locally validated |
 | FE-09 | Limit client-side file selection | Client checks file type and size before requesting upload authorization. | Frontend upload component | Component tests | Implemented — locally validated |
-| FE-10 | Protect production browser execution | CSP, HSTS, frame restrictions, and related security headers are configured in the optional S3/CloudFront hosting resources. | CloudFront response headers policy | Terraform configuration review; hosting disabled by default and not live-validated | Configured — deployment pending |
+| FE-10 | Protect production browser execution | CSP, HSTS, frame restrictions, and related security headers are configured in the optional S3/CloudFront hosting resources. | CloudFront response headers policy | Terraform configuration review; hosting disabled by default and not deployed | Configured — disabled by default |
 | FE-11 | Restrict production origins | Production frontend origin and Cognito callback URLs must be explicitly configured. | Frontend hosting and Cognito | Deployment configuration pending | Pending validation |
 | FE-12 | Reduce browser token exposure | Current Amplify local-storage behavior is documented as a residual browser security risk. | Browser authentication storage | Frontend source and dependency review | Hardening recommended |
 
@@ -367,8 +367,8 @@ The local validation does not prove the same runtime behavior on deployed EC2 in
 | CICD-02 | Validate Terraform changes | Terraform formatting, initialization, validation, and TFLint checks are configured in the CI workflow. | Terraform CLI | Local command results and CI workflow inspection | Configured in workflow; remote execution unverified |
 | CICD-03 | Scan infrastructure configuration | Checkov scans the bootstrap and extracted Terraform roots in the security workflow. | Checkov | Recorded local scan results and security workflow inspection | Configured in workflow; remote execution unverified |
 | CICD-04 | Scan container images | The security workflow builds the container image and runs Trivy vulnerability scanning. | Trivy | Container security review and workflow inspection | Configured in workflow; remote execution unverified |
-| CICD-05 | Protect Lambda deployment artifacts | AWS Signer and Lambda code-signing enforcement are configured in Terraform. | AWS Signer and Lambda | Terraform review | Configured — deployment pending |
-| CICD-06 | Protect container distribution | ECR image immutability and scan-on-push configuration are defined. | ECR | Terraform review | Configured — deployment pending |
+| CICD-05 | Protect Lambda deployment artifacts | AWS Signer and Lambda code-signing enforcement are configured in Terraform. | AWS Signer and Lambda | Terraform review | Configured — operational validation pending |
+| CICD-06 | Protect container distribution | ECR image immutability and scan-on-push configuration are defined. | ECR | Terraform review | Configured — operational validation pending |
 | CICD-07 | Avoid publishing credentials | Repository ignore rules exclude sensitive local configuration files. | Git repository configuration | `.gitignore` review | Implemented locally |
 | CICD-08 | Establish deployment approval controls | The Terraform deployment jobs reference separate GitHub environments; required reviewers and environment protection rules have not been independently verified. | GitHub Actions | Workflow inspection; repository settings verification pending | Workflow configured; protection settings unverified |
 | CICD-09 | Establish complete dependency and secret scanning | Gitleaks, Python dependency auditing, and frontend dependency auditing are configured in the security workflow; successful remote execution and branch enforcement remain unverified. | CI pipeline | Workflow inspection; repository settings verification pending | Workflow configured; protection settings unverified |
@@ -421,7 +421,7 @@ The following evidence was available during this review.
 
 ### 16.1 Backend Application
 
-- Latest full backend regression suite (17 December 2026): 1,940 passed, 8 skipped, with 55 subtests passed.
+- Latest full backend regression suite (29 December 2026): 1,968 passed, 8 skipped, with 55 subtests passed. The 8 skipped tests require LocalStack.
 - Focused storage tests: 45 passed.
 - Document service/API integration tests: 111 passed.
 - Authentication regression tests: 12 passed.
@@ -442,7 +442,7 @@ These are results from recorded test runs. They are not necessarily unique test 
 
 - Terraform formatting checks passed.
 - Terraform validation passed.
-- Latest post-archive Checkov 3.4.3 local result: 1,215 passed, 0 failed and 111 skipped across bootstrap and five extracted roots.
+- Latest Checkov 3.4.3 result for the six active roots: 1,387 passed, 0 failed and 111 skipped. A separate full Terraform-directory scan reported five failures in the legacy monolith's optional frontend-hosting resources.
 - The aggregate is not a unique-finding count. Per-root logs were retained under `/tmp/aws-blueprint-checkov-IxFhoy`.
 
 ### 16.4 Container
