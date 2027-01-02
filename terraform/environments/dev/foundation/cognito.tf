@@ -62,7 +62,7 @@ resource "aws_cognito_user_pool" "application" {
   }
 
   # Protect the user directory against accidental deletion.
-  deletion_protection = "INACTIVE"
+  deletion_protection = "ACTIVE"
 
   tags = {
     Name        = "cloudsec-users-dev"
